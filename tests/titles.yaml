@@ -125,3 +125,14 @@ SIT-07: Only merges into unsaved text, and does not save it
 SIT-08: Also picks up saves made outside VS Code
 SIT-09: Keeps changes saved outside VS Code right after its own save
 SIT-10: Does not save text typed at the moment a save finishes
+UT-ICN-01: Every icon name resolves to itself, and no two icons share a name
+UT-ICN-02: Accepts short names, upper case and hyphens as the same icon
+UT-ICN-03: Suggests a close name for an unknown shape
+UT-ICN-04: Creates AWS and Azure icons at the size used in the Draw.io palette
+UT-ICN-05: Reads icons in a diagram by name, and leaves unknown icons without a name
+UT-ICN-06: Switches between plain shapes and icons, keeping the center and leaving no icon style behind
+UT-ICN-07: Does not change the diagram when only the spelling of an icon name changes
+UT-ICN-09: Does not draw added arrows over labels shown below icons
+UT-ICN-08: Does not place new nodes over labels shown below icons
+SIT-11: Typing @ lists shapes and icons
+SA-16: Every shape and icon name is on the site

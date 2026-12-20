@@ -232,6 +232,30 @@ const tests = {
       await until(() => read('web-service.drawio').includes(`書きかけ${i}`), '保存後の反映');
     }
   },
+
+  // @verifies SPEC-VSC-009
+  async 'SIT-11 @ を打つと、形とアイコンの候補が出る'() {
+    const content = 'fn [Fn] @aws.la\nfn -- fn';
+    const doc = await vscode.workspace.openTextDocument({ language: 'drawml', content });
+    const list = async (line, column) => {
+      const at = new vscode.Position(line, column);
+      const command = 'vscode.executeCompletionItemProvider';
+      const { items } = await vscode.commands.executeCommand(command, doc.uri, at);
+      return items.filter((i) => String(i.label).startsWith('@'));
+    };
+    const items = await list(0, 15);
+    const names = items.map((i) => i.label);
+    for (const name of ['@cylinder', '@aws.lambda', '@azure.cosmos_db']) {
+      assert.ok(names.includes(name), name);
+    }
+    const lambda = items.find((i) => i.label === '@aws.lambda');
+    assert.equal(lambda.detail, 'AWS Lambda');
+    const aks = items.find((i) => i.label === '@azure.aks');
+    assert.equal(aks.insertText, '@azure.kubernetes_services');
+    const range = lambda.range.replacing ?? lambda.range;
+    assert.equal(doc.getText(range), '@aws.la');
+    assert.deepEqual(await list(1, 8), []);
+  },
 };
 
 if (process.env.DRAWIO_EXTENSION) {

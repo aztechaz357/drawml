@@ -1,4 +1,5 @@
-import type { Arrow, Shape } from './model';
+import { iconName, iconOf } from './icons';
+import type { Arrow, IconShape, Shape } from './model';
 
 /** Draw.io のスタイル文字列（`ellipse;html=1;`）。値のない項目は undefined を持つ。 */
 type Style = Map<string, string | undefined>;
@@ -28,7 +29,7 @@ export function hasFlag(style: string, flag: string): boolean {
 }
 
 /** 形ごとの、その形だけに関わるスタイル。 */
-const SHAPE_STYLE: Record<Shape, string> = {
+const SHAPE_STYLE: Record<Exclude<Shape, IconShape>, string> = {
   rect: 'rounded=0;',
   rounded: 'rounded=1;',
   ellipse: 'ellipse;',
@@ -63,6 +64,8 @@ const BY_SHAPE_NAME: Record<string, Shape> = {
 // @trace SPEC-PAT-019
 export function shapeOf(style: string): Shape | undefined {
   const map = read(style);
+  const icon = iconName(map.get('resIcon'), map.get('image'));
+  if (icon) return icon;
   const name = map.get('shape');
   if (name !== undefined) return BY_SHAPE_NAME[name];
   if (map.has('ellipse')) return 'ellipse';
@@ -71,17 +74,26 @@ export function shapeOf(style: string): Shape | undefined {
   return map.get('rounded') === '1' ? 'rounded' : undefined;
 }
 
-// @trace SPEC-PAT-004
+// @trace SPEC-PAT-004 SPEC-PAT-020
 export function withShape(style: string, shape: Shape): string {
   const map = read(style);
+  const before = iconOf(shapeOf(style));
+  const icon = iconOf(shape);
+  if (before) {
+    // 色や文字の位置もアイコンの一部なので、次の形に持ち越さない
+    for (const key of read(before.style).keys()) if (key !== 'html') map.delete(key);
+    if (!icon) map.set('whiteSpace', 'wrap');
+  }
+  if (icon) map.delete('whiteSpace');
   if (shapeOf(style) === 'text') {
     // 「text」の枠なし・塗りなしは形の一部なので、次の形に持ち越さない
     for (const key of ['strokeColor', 'fillColor']) if (map.get(key) === 'none') map.delete(key);
   }
   if (shapeOf(style) === 'actor') map.delete('verticalAlign');
   for (const key of SHAPE_KEYS) map.delete(key);
-  const next = read(SHAPE_STYLE[shape]);
-  for (const [k, v] of map) if (!next.has(k) || shape !== 'text') next.set(k, v);
+  const next = read(icon ? icon.style : SHAPE_STYLE[shape as keyof typeof SHAPE_STYLE]);
+  const isWhole = icon !== undefined || shape === 'text';
+  for (const [k, v] of map) if (!next.has(k) || !isWhole) next.set(k, v);
   return write(next);
 }
 

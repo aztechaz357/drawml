@@ -1,5 +1,7 @@
 import type { Cell, DrawioFile, Point, Rect } from './drawio';
 import { textWidth } from './formatter';
+import { iconOf } from './icons';
+import { labelToText } from './label';
 import type { DiagramEdge, DiagramNode } from './model';
 import { grow, hits, type Line } from './router';
 import { hasFlag, styleValue } from './style';
@@ -26,6 +28,8 @@ export interface Placement {
 /** ラベルが入る大きさ。 */
 export function defaultSize(node: DiagramNode): { width: number; height: number } {
   if (node.shape === 'actor') return { width: 30, height: 60 };
+  const icon = iconOf(node.shape);
+  if (icon) return { width: icon.width, height: icon.height };
   const lines = node.label.split('\n');
   const longest = Math.max(...lines.map(textWidth));
   const width = Math.min(260, Math.max(120, Math.ceil((longest * 7 + 24) / 10) * 10));
@@ -36,6 +40,32 @@ export function defaultSize(node: DiagramNode): { width: number; height: number 
   const min = { text: 30, cylinder: 80, diamond: 80, cloud: 80 } as Partial<Record<string, number>>;
   const height = Math.max(min[node.shape ?? ''] ?? 60, wrapped * 16 + 28);
   return { width, height };
+}
+
+/** 図形の下に出るラベルの範囲。r は図形の範囲。ラベルが図形の中に出るなら undefined。 */
+// @trace SPEC-PAT-021
+export function labelBelow(cell: Cell, r: Rect): Rect | undefined {
+  const isBelow =
+    styleValue(cell.style, 'verticalLabelPosition') === 'bottom' || hasFlag(cell.style, 'image');
+  const label = isBelow ? labelToText(cell.label, cell.isHtml) : '';
+  if (label === '') return undefined;
+  const lines = label.split('\n');
+  const width = Math.max(...lines.map((l) => textWidth(l) * 7));
+  const height = lines.length * 16 + 4;
+  return { x: r.x + (r.width - width) / 2, y: r.y + r.height, width, height };
+}
+
+/** 図形と、その下に出るラベルを合わせた範囲。 */
+function footprint(cell: Cell): Rect {
+  const label = labelBelow(cell, cell.rect);
+  return label ? union([cell.rect, label]) : cell.rect;
+}
+
+/** ラベルを合わせた範囲が spot に来るように、図形を動かす。 */
+function putAt(cell: Cell, spot: Point): void {
+  const r = cell.rect;
+  const whole = footprint(cell);
+  cell.rect = { ...r, x: spot.x + r.x - whole.x, y: spot.y + r.y - whole.y };
 }
 
 /** 新しい図形の位置を、内側のグループから順に決める。今ある図形は動かさない。 */
@@ -146,7 +176,7 @@ function arrange(cells: Cell[], links: Link[], left: number, top: number): void 
     column.forEach((item, i) => {
       const y = (positions[c]?.[i] ?? 0) + shift;
       if (item.cell) {
-        item.cell.rect = { ...item.cell.rect, x: x + (width - item.width) / 2, y };
+        putAt(item.cell, { x: x + (width - item.width) / 2, y });
       }
     });
     x += width + GAP_X;
@@ -160,9 +190,10 @@ function intoColumns(cells: Cell[], links: Link[]): Item[][] {
     columns[column] = [...(columns[column] ?? []), item];
   };
   const itemOf = (cell: Cell): Item => {
-    const { width, height } = cell.rect;
+    const { width, height } = footprint(cell);
+    const own = cell.rect.height;
     const heading = hasFlag(cell.style, 'swimlane') ? header(cell) : 0;
-    return { key: cell.id, width, height, middle: heading + (height - heading) / 2, cell };
+    return { key: cell.id, width, height, middle: heading + (own - heading) / 2, cell };
   };
   const inner = links.filter((l) => l.source !== null && l.target !== null);
   if (inner.length === 0) {
@@ -255,7 +286,7 @@ function fill(
   const links = lifted.flatMap((l): [string, string][] =>
     l.source !== null && l.target !== null ? [[l.source, l.target]] : [],
   );
-  const placed = new Map(settled.map((c) => [c.id, c.rect]));
+  const placed = new Map(settled.map((c) => [c.id, footprint(c)]));
   const queue = [...waiting];
   const minX = container.isVertex ? PADDING : 0;
   const minY = container.isVertex ? MARGIN + header(container) : 0;
@@ -279,7 +310,7 @@ function fill(
       links.some(([s, t]) => (s === c.id && placed.has(t)) || (t === c.id && placed.has(s))),
     );
     const cell = queue.splice(Math.max(0, touching), 1)[0] as Cell;
-    const size = cell.rect;
+    const size = footprint(cell);
     const from = links.find(([s, t]) => t === cell.id && placed.has(s))?.[0];
     const to = links.find(([s, t]) => s === cell.id && placed.has(t))?.[1];
     const all = union([...placed.values()]);
@@ -298,7 +329,7 @@ function fill(
       spot = gapInside(container.rect, size, minX, minY, isFree);
     }
     spot ??= down({ ...size, x: Math.max(minX, all.x), y: all.y + all.height + GAP_Y });
-    cell.rect = spot;
+    putAt(cell, spot);
     placed.set(cell.id, spot);
   }
 }
@@ -325,7 +356,7 @@ function gapInside(
 /** グループを中身が収まる大きさにする。今あるグループは、広げるだけで縮めない。 */
 // @trace SPEC-PAT-012
 function resize(container: Cell, kids: Cell[], shrink: boolean): void {
-  const bounds = union(kids.map((c) => c.rect));
+  const bounds = union(kids.map(footprint));
   const width = bounds.x + bounds.width + PADDING;
   const height = bounds.y + bounds.height + PADDING;
   const now = container.rect;

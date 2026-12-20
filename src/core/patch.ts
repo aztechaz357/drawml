@@ -1,5 +1,6 @@
 import { type Cell, DrawioFile, type Rect } from './drawio';
 import { edgeLabelCell, readDiagram } from './extract';
+import { iconOf } from './icons';
 import { labelToText, replaceLabel } from './label';
 import { defaultSize, header, place } from './layout';
 import { matchEdges, samePair } from './match';
@@ -148,7 +149,9 @@ class Patcher {
       node.shape !== before?.shape &&
       (shapeOf(cell.style) ?? 'rect') !== node.shape
     ) {
+      const isIcon = iconOf(shapeOf(cell.style)) !== undefined;
       cell.style = withShape(cell.style, node.shape);
+      if (isIcon || iconOf(node.shape)) this.resize(cell, defaultSize(node));
       this.changed = true;
     }
     if (node.group && !before?.group && !hasFlag(cell.style, 'swimlane')) {
@@ -158,6 +161,13 @@ class Patcher {
       }
     }
     if (node.parent !== (before?.parent ?? null)) this.move(cell, this.parentId(node));
+  }
+
+  /** アイコンは縦横の比が決まっているので、中心を保って大きさを合わせる。 */
+  private resize(cell: Cell, { width, height }: { width: number; height: number }): void {
+    const r = cell.rect;
+    const x = r.x + (r.width - width) / 2;
+    cell.rect = { x, y: r.y + (r.height - height) / 2, width, height };
   }
 
   private setLabel(cell: Cell, text: string, name: string): void {

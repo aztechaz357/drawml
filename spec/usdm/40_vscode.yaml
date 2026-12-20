@@ -29,6 +29,9 @@ requirements:
       - id: SPEC-VSC-006
         text: VS Code の外での保存が自分の保存と重なっても、外での変更を上書きして消さない
         text_en: "If a save outside VS Code overlaps with one by the extension, do not overwrite the outside changes"
+      - id: SPEC-VSC-009
+        text: "@ を打つと、使える形とアイコンの名前を候補に出す"
+        text_en: "Typing @ lists the shapes and icons that can be used"
   - id: REQ-VSC-02
     text: 日本語が読めない人も使えること
     text_en: "People who do not read Japanese can use it"

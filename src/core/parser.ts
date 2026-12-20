@@ -1,3 +1,4 @@
+import { closestShape, resolveShape } from './icons';
 import { t } from './messages';
 import {
   ARROWS,
@@ -6,8 +7,6 @@ import {
   type DiagramEdge,
   type DiagramNode,
   ID_PATTERN,
-  SHAPES,
-  type Shape,
 } from './model';
 
 /** 書き間違い。line は 1 から、start / end は 0 からの桁。 */
@@ -95,14 +94,15 @@ export function parse(text: string): ParseResult {
     const node = NODE.exec(body);
     if (node) {
       const id = node[1] as string;
-      const shape = node[3];
-      if (shape !== undefined && !(SHAPES as readonly string[]).includes(shape)) {
+      const written = node[3];
+      const shape = written === undefined ? undefined : resolveShape(written);
+      if (written !== undefined && !shape) {
         const start = raw.lastIndexOf('@');
-        fail(line, start, shape.length + 1, t().unknownShape(shape));
+        fail(line, start, written.length + 1, t().unknownShape(written, closestShape(written)));
         return;
       }
       const found: DiagramNode = { id, label: unescapeLabel(node[2] ?? ''), parent, group: false };
-      if (shape !== undefined) found.shape = shape as Shape;
+      if (shape !== undefined) found.shape = shape;
       define(found, line, indent);
       return;
     }

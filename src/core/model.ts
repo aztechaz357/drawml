@@ -12,7 +12,9 @@ export const SHAPES = [
   'note',
   'text',
 ] as const;
-export type Shape = (typeof SHAPES)[number];
+/** AWS と Azure のアイコン。使える名前は icons.ts にある。 */
+export type IconShape = `aws.${string}` | `azure.${string}`;
+export type Shape = (typeof SHAPES)[number] | IconShape;
 
 /** 矢印。ダッシュを 1 本足すと点線になる。 */
 export const ARROWS = ['<-->', '<->', '-->', '<--', '---', '->', '<-', '--'] as const;
