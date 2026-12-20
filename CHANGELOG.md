@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0 (2026-12-21)
+
+- Changing an id keeps the shape's position, look and lines. It used to create a new shape
+- Rename Symbol (F2) changes an id everywhere it is used
+
 ## 0.6.1 (2026-12-20)
 
 - Fixed: a shape deleted in an open Draw.io editor and then added back in the text did not appear, and was later removed from the text as well. Restoring a renamed label had the same problem

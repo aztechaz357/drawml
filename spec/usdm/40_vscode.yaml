@@ -32,6 +32,9 @@ requirements:
       - id: SPEC-VSC-010
         text: Draw.io の画面で編集した後でも、テキストの変更をその画面に出す。画面で消したものを足し直したときや、変えたラベルを戻したときも含む
         text_en: "Show text changes in an open Draw.io editor even after edits made there, including adding back a deleted shape or restoring a renamed label"
+      - id: SPEC-VSC-011
+        text: 「シンボルの名前変更」で、id の定義と、矢印やグループでの参照をまとめて変える。使えない名前と、すでにある名前は断る
+        text_en: "Rename Symbol changes an id and every reference to it in arrows and groups at once. Names that are invalid or already in use are refused"
       - id: SPEC-VSC-009
         text: "@ を打つと、使える形とアイコンの名前を候補に出す"
         text_en: "Typing @ lists the shapes and icons that can be used"

@@ -32,6 +32,9 @@ requirements:
       - id: SPEC-PAT-019
         text: 形の名前がない図形（UML・電気など）も、ラベルやつながりを変えたときに、元の形のまま残す
         text_en: "Shapes without a name in the text (UML, electrical and so on) keep their look when their labels or connections change"
+      - id: SPEC-PAT-022
+        text: id を書き換えても、ラベルと所属が同じなら同じ図形とみなし、位置・見た目・つながる線を残す。図の id は新しい名前に付け替える
+        text_en: "If an id is changed but the label and parent stay the same, treat it as the same shape. Keep its position, look and connected lines, and give the diagram the new id"
       - id: SPEC-PAT-020
         text: 名前で指定した AWS と Azure のアイコンを、Draw.io のパレットから置いたときと同じ絵と大きさで作る
         text_en: "Create AWS and Azure icons given by name with the same image and size as when placed from the Draw.io palette"

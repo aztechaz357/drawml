@@ -3,10 +3,11 @@ import { extract } from '../core/extract';
 import { ICONS } from '../core/icons';
 import { type LineEdit, lineEdits } from '../core/lines';
 import { t, useLanguage } from '../core/messages';
-import { SHAPES } from '../core/model';
+import { ID_PATTERN, SHAPES } from '../core/model';
 import { parse } from '../core/parser';
 import { patch } from '../core/patch';
 import { pull } from '../core/pull';
+import { type Mention, mentions } from '../core/rename';
 
 const LANGUAGE = 'drawml';
 const DIAGRAM = /\.(drawio|dio)$/i;
@@ -44,6 +45,10 @@ export function activate(context: vscode.ExtensionContext): void {
       '@',
       '.',
     ),
+    vscode.languages.registerRenameProvider(LANGUAGE, {
+      prepareRename: (doc, position) => rangeOf(mentionAt(doc, position)),
+      provideRenameEdits: renameId,
+    }),
     vscode.commands.registerCommand('drawml.extract', (uri?: vscode.Uri) =>
       report(() => sync.extract(uri ?? activeUri())),
     ),
@@ -75,6 +80,30 @@ function suggestShapes(
       [name, ...aliases].map((label) => item(label, title, name)),
     ),
   ];
+}
+
+const rangeOf = ({ id, line, start }: Mention) =>
+  new vscode.Range(line, start, line, start + id.length);
+
+function mentionAt(doc: vscode.TextDocument, position: vscode.Position): Mention {
+  const found = mentions(doc.getText()).find((m) => rangeOf(m).contains(position));
+  if (!found) throw new Error(t().notAnId);
+  return found;
+}
+
+// @trace SPEC-VSC-011
+function renameId(
+  doc: vscode.TextDocument,
+  position: vscode.Position,
+  name: string,
+): vscode.WorkspaceEdit {
+  const { id } = mentionAt(doc, position);
+  const all = mentions(doc.getText());
+  if (!new RegExp(`^${ID_PATTERN}$`, 'u').test(name)) throw new Error(t().badId(name));
+  if (name !== id && all.some((m) => m.id === name)) throw new Error(t().idInUse(name));
+  const edit = new vscode.WorkspaceEdit();
+  for (const m of all) if (m.id === id) edit.replace(doc.uri, rangeOf(m), name);
+  return edit;
 }
 
 // @trace SPEC-VSC-003
@@ -312,7 +341,7 @@ class Sync {
     const pulled =
       source.trim() === ''
         ? { text, xml: source, base: undefined, conflicts: [] }
-        : pull(source, text, this.base(uri));
+        : pull(source, text, this.base(uri), isDraft);
     const base = pulled.base === undefined ? undefined : parse(pulled.base).diagram;
     const patched = isDraft
       ? { xml: pulled.xml, changed: false, warnings: [] }
@@ -339,7 +368,7 @@ class Sync {
 
     const done = [
       pulled.text !== text ? vscode.workspace.asRelativePath(uri) : '',
-      patched.changed ? vscode.workspace.asRelativePath(target) : '',
+      patched.xml !== source ? vscode.workspace.asRelativePath(target) : '',
     ].filter((m) => m !== '');
     if (done.length > 0) status(`$(check) drawml: ${t().updated(done.join(', '))}`);
     else if (isSavedByUser && !isQuiet) status(`$(check) drawml: ${t().noChanges}`);
