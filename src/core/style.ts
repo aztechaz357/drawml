@@ -60,6 +60,7 @@ const BY_SHAPE_NAME: Record<string, Shape> = {
 };
 
 /** スタイルから形を読む。ふつうの四角と、知らない形は undefined。 */
+// @trace SPEC-PAT-019
 export function shapeOf(style: string): Shape | undefined {
   const map = read(style);
   const name = map.get('shape');

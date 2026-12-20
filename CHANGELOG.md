@@ -5,6 +5,7 @@
 First release on the Visual Studio Marketplace.
 
 - Added an icon
+- The README now says which shapes and diagram types are supported
 
 ## 0.5.0 (2026-12-20)
 

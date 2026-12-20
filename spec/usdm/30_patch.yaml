@@ -29,6 +29,9 @@ requirements:
       - id: SPEC-PAT-017
         text: ラベルの全体にかかる装飾は残す。一部だけにかかる装飾が消えるときは知らせる
         text_en: "Keep formatting that covers a whole label. Tell the user when formatting on part of a label is lost"
+      - id: SPEC-PAT-019
+        text: 形の名前がない図形（UML・電気など）も、ラベルやつながりを変えたときに、元の形のまま残す
+        text_en: "Shapes without a name in the text (UML, electrical and so on) keep their look when their labels or connections change"
   - id: REQ-PAT-02
     text: Draw.io 側だけで加えた変更を、テキストの保存で失わないこと
     text_en: "Saving the text does not lose changes made only in Draw.io"

@@ -76,6 +76,7 @@ UT-PAT-40: Adds no waypoints when nothing is in the way
 UT-PAT-41: A line with a fixed connection point goes around from that point
 UT-PAT-42: Ignores hidden shapes, and adds no waypoints to lines that cannot bend at them
 UT-PAT-43: Does not place new nodes on existing lines
+UT-PAT-45: Keeps UML and electrical shapes as they are when their labels and connections change
 UT-PAT-44: When a straight line avoids everything, fixes its path with two waypoints
 UT-PUL-01: Changes neither side if there is no difference
 UT-PUL-02: Label, shape and arrow changes rewrite only that part of the line
