@@ -1,7 +1,7 @@
 import { type Cell, DrawioFile, type Rect } from './drawio';
 import { edgeLabelCell, readDiagram } from './extract';
 import { labelToText, replaceLabel } from './label';
-import { defaultSize, header, place, route } from './layout';
+import { defaultSize, header, place } from './layout';
 import { matchEdges, samePair } from './match';
 import type { Diagram, DiagramEdge, DiagramNode } from './model';
 import {
@@ -15,6 +15,7 @@ import {
   withArrow,
   withShape,
 } from './style';
+import { drawnLines, wire } from './wiring';
 
 export interface PatchResult {
   xml: string;
@@ -44,7 +45,8 @@ class Patcher {
   private readonly pending = new Set<string>();
   private readonly freshGroups = new Set<string>();
   private readonly anchors = new Map<string, Rect>();
-  private readonly freshEdges = new Map<DiagramEdge, Cell>();
+  /** 新しい線と、つなぎ替えた線。通り道をこれから決める。 */
+  private readonly looseEdges = new Set<Cell>();
   private changed = false;
 
   constructor(
@@ -61,17 +63,21 @@ class Patcher {
   }
 
   run(): PatchResult {
+    const drawn = drawnLines(this.file);
     const nodes = this.parentsFirst();
     for (const node of nodes) this.create(node);
     for (const node of nodes) this.update(node);
     const staleEdges = this.updateEdges();
     this.removeStale(staleEdges);
-    const lanes = place(this.file, this.next.edges, {
+    place(this.file, this.next.edges, {
       pending: this.pending,
       freshGroups: this.freshGroups,
       anchors: this.anchors,
+      lines: [...drawn].flatMap(([edge, line]) =>
+        this.file.cells.has(edge.id) && !this.looseEdges.has(edge) ? [line] : [],
+      ),
     });
-    route(this.file, lanes, this.freshEdges);
+    wire(this.file, this.looseEdges);
     this.putGroupsUnderChildren();
     return {
       xml: this.changed ? this.file.serialize() : this.source,
@@ -236,7 +242,7 @@ class Patcher {
       }
       const { value } = replaceLabel('', edge.label, true);
       const style = newEdgeStyle(edge.arrow);
-      this.freshEdges.set(edge, this.file.addEdge(value, style, edge.source, edge.target));
+      this.looseEdges.add(this.file.addEdge(value, style, edge.source, edge.target));
       this.changed = true;
     });
 
@@ -258,6 +264,7 @@ class Patcher {
       if (edge[end] === before[end] || cell.ref(end) === edge[end]) continue;
       cell.setRef(end, edge[end]);
       cell.clearPoints();
+      this.looseEdges.add(cell);
       this.changed = true;
     }
   }

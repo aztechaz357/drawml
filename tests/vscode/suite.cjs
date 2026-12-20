@@ -61,7 +61,8 @@ const tests = {
     assert.equal(read('new.drawio'), first.replace('value="B"', 'value="B2"'));
     await replace(doc, '\nb [B2]\na -> b', '');
     await doc.save();
-    await until(() => !read('new.drawio').includes('id="b"'), '削除の反映');
+    // 書き込みの途中の空のファイルを、消えたとみなさない
+    await until(() => /^(?![\s\S]*id="b")[\s\S]*<\/mxfile>/.test(read('new.drawio')), '削除の反映');
   },
 
   // @verifies SPEC-VSC-003
