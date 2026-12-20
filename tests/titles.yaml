@@ -140,3 +140,13 @@ SA-16: Every shape and icon name is on the site
 SA-17: Pushing a version tag publishes the tested vsix without a stored key
 SA-18: Does not release when the versions do not match
 SA-19: The current version is the same in every file
+UT-REN-01: Keeps the position, style and lines when an id is changed
+UT-REN-02: Keeps a renamed group and its contents, also when both are renamed at once
+UT-REN-03: Pairs shapes with the same label in order, and treats them as new if the numbers differ
+UT-REN-04: Treats a shape as new if its label or parent also changed
+UT-REN-05: Merges changes made in the diagram to a renamed shape
+UT-REN-06: Does not rename ids in the diagram while the text is unsaved
+UT-REN-07: Does not create duplicate ids when the new id is already used in the diagram
+UT-REN-08: Finds ids in definitions, arrows and groups, but not in labels or comments
+SIT-13: Rename Symbol changes every reference and keeps the look of the diagram
+SIT-14: Renamed shapes stay in the open Draw.io editor and are not lost later

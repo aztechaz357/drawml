@@ -6,10 +6,11 @@ import { t } from './messages';
 import type { Diagram, DiagramEdge, DiagramNode } from './model';
 import { Outline } from './outline';
 import { parse } from './parser';
+import { findRenames, renameDiagram } from './rename';
 
 export interface PullResult {
   text: string;
-  /** 読みにくい id を付け替えた後の図。付け替えがなければ、元の文字列のまま。 */
+  /** id を付け替えた後の図。付け替えがなければ、元の文字列のまま。 */
   xml: string;
   /** 図の今の内容。次に反映するときの「前回のテキスト」になる。 */
   base: string;
@@ -23,28 +24,41 @@ export interface PullResult {
  * base は前回そろえたときのテキスト。base と図の違いを、人が図で変えたところとみなす。
  * base がなければ、今のテキストを base とみなし、削除だけを止める。
  * text に書き間違いがあってはならない。
+ * isDraft なら、テキストで変えた id を図に付け替えない。保存したときに付け替える。
  */
 // @trace SPEC-PUL-006 SPEC-PUL-007
-export function pull(source: string, text: string, base?: string): PullResult {
+export function pull(source: string, text: string, base?: string, isDraft = false): PullResult {
   const current = parse(text).diagram;
-  const old = base === undefined ? current : parse(base).diagram;
-  const known = new Set([...current.nodes, ...old.nodes].map((n) => n.id));
-
+  const written = base === undefined ? current : parse(base).diagram;
   const file = DrawioFile.parse(source);
+  // 図の側を先に新しい id にそろえると、後は id が変わっていないのと同じに扱える
+  const moved = new Map([...findRenames(written, current)].filter(([, id]) => !file.cells.has(id)));
+  const old = renameDiagram(written, moved);
+  const isMoved = [...moved.keys()].some((id) => file.cells.has(id));
+  if (isMoved) file.rename(moved);
+  const known = new Set([...current.nodes, ...old.nodes].map((n) => n.id));
   const renamed = friendlyIds(
     file,
     readDiagram(file, known).diagram.nodes.filter((n) => !known.has(n.id)),
-    known,
+    [...known, ...moved.keys()],
   );
   if (renamed.size > 0) file.rename(renamed);
   const now = readDiagram(file, known).diagram;
 
   const merged = new Merger(text, current, old, now, base !== undefined).run();
+  if (isDraft && isMoved) file.rename(new Map([...moved].map(([from, to]) => [to, from])));
   const broken = parse(merged.text).errors.length > 0;
   return {
     text: broken ? text : merged.text,
-    xml: renamed.size > 0 ? file.serialize() : source,
-    base: format(now),
+    xml: renamed.size > 0 || (isMoved && !isDraft) ? file.serialize() : source,
+    base: format(
+      isDraft
+        ? readDiagram(
+            file,
+            written.nodes.map((n) => n.id),
+          ).diagram
+        : now,
+    ),
     conflicts: broken ? [t().cannotExpress] : merged.conflicts,
   };
 }

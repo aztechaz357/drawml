@@ -48,6 +48,8 @@ Use "Open Diagram to the Side" at the top right to see both at once. Viewing dia
 **Start from an existing diagram**: right-click a `.drawio` file in the Explorer and choose "Create Text (.drawml) from Diagram".
 Unreadable ids such as `sXNEu…-1` are replaced with ids based on the labels. This also changes the `.drawio` file.
 
+**Rename an id**: put the cursor on it and press F2. Every arrow and group that uses it changes too, and the shape keeps its position and look when you save.
+
 ## Syntax
 
 | Element    | How to write it                                                                                                              |
@@ -117,7 +119,7 @@ For details, see the [documentation site](https://aztechaz357.github.io/drawml/)
 - Text can set only 11 basic shapes and the AWS and Azure icons. See [Other shapes](#other-shapes-uml-electrical-and-more)
 - Arrows avoid other shapes only when you add or reconnect them in the text. Moving shapes later does not reroute them
 - Only the first page of a multi-page diagram is used
-- Renaming an id creates a new node
+- Changing an id keeps the shape only if its label and group stay the same. If you change them together, save once in between
 
 ## Display language
 

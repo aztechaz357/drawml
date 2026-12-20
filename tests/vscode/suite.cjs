@@ -290,6 +290,33 @@ const tests = {
     }
   },
 
+  // @verifies SPEC-VSC-011 SPEC-PAT-022
+  async 'SIT-13 名前の変更で、参照もまとめて変わり、図の見た目が残る'() {
+    writeFileSync(path('rename.drawml'), 'a [Alpha]\nb [Beta]\ngroup g [G] {\n  a\n}\n');
+    const doc = await open('rename.drawml');
+    await replace(doc, '}\n', '}\na -> b : a\n');
+    await doc.save();
+    await until(() => existsSync(path('rename.drawio')), '図ができる');
+    const before = read('rename.drawio');
+    const rename = (line, column, name) =>
+      vscode.commands.executeCommand(
+        'vscode.executeDocumentRenameProvider',
+        doc.uri,
+        new vscode.Position(line, column),
+        name,
+      );
+    await assert.rejects(rename(0, 0, 'b'));
+    await assert.rejects(rename(0, 0, 'x y'));
+    await vscode.workspace.applyEdit(await rename(5, 0, '入口'));
+    assert.equal(
+      doc.getText(),
+      '入口 [Alpha]\nb [Beta]\ngroup g [G] {\n  入口\n}\n入口 -> b : a\n',
+    );
+    await doc.save();
+    const after = before.replaceAll('="a"', '="入口"').replace('value="入口"', 'value="a"');
+    await until(() => read('rename.drawio') === after, '図の id だけが変わる');
+  },
+
   // @verifies SPEC-VSC-009
   async 'SIT-11 @ を打つと、形とアイコンの候補が出る'() {
     const content = 'fn [Fn] @aws.la\nfn -- fn';
@@ -413,6 +440,50 @@ if (process.env.DRAWIO_EXTENSION) {
       assert.match(read('view.drawio'), /Alpha[\s\S]*Beta|Beta[\s\S]*Alpha/);
       screen.close();
     };
+
+  // @verifies SPEC-VSC-010 SPEC-PAT-022
+  tests['SIT-14 id を変えた図形が、Draw.io の画面に残り、後で消えない'] = async () => {
+    await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+    writeFileSync(
+      path('ids.drawml'),
+      'a [Alpha]\ngroup g [Area] {\n  b [Beta]\n}\na -> b : link\n',
+    );
+    const doc = await open('ids.drawml');
+    await replace(doc, 'a [Alpha]\n', 'a [Alpha]\nc [Gamma]\n');
+    await doc.save();
+    await until(() => existsSync(path('ids.drawio')), '図ができる');
+    const uri = vscode.Uri.file(path('ids.drawio'));
+    const beside = vscode.ViewColumn.Beside;
+    await vscode.commands.executeCommand(
+      'vscode.openWith',
+      uri,
+      'hediet.vscode-drawio-text',
+      beside,
+    );
+    await new Promise((r) => setTimeout(r, 6000)); // 画面の読み込みを待つ
+    const figure = await vscode.workspace.openTextDocument(uri);
+    const screen = await openedDrawio();
+    const labels = ['Alpha', 'Beta', 'Gamma', 'Area', 'link'];
+    const places = async () => JSON.stringify(await Promise.all(labels.map(screen.find)));
+    const before = await places();
+    assert.ok(!before.includes('null'), before);
+
+    const text =
+      'first [Alpha]\nc [Gamma]\ngroup area [Area] {\n  second [Beta]\n}\nfirst -> second : link\n';
+    await replace(doc, doc.getText(), text);
+    await doc.save();
+    await until(() => read('ids.drawio').includes('id="second"'), '図の id が変わる');
+    await new Promise((r) => setTimeout(r, 1500));
+    assert.equal(await places(), before);
+    await screen.click(await screen.find('Gamma'));
+    await screen.key('ArrowDown', 40);
+    await until(() => figure.isDirty, '画面での移動が図に入る');
+    await figure.save();
+    await new Promise((r) => setTimeout(r, 1500));
+    assert.equal(doc.getText(), text);
+    assert.doesNotMatch(read('ids.drawio'), /"(a|b|g)"/);
+    screen.close();
+  };
 }
 
 exports.run = async () => {

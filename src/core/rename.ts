@@ -1,0 +1,70 @@
+import type { Diagram, DiagramNode } from './model';
+import { EDGE, GROUP, NODE, REF } from './parser';
+
+/** テキストの中で id が書かれているところ。line と start は 0 から。 */
+export interface Mention {
+  id: string;
+  line: number;
+  start: number;
+}
+
+export function mentions(text: string): Mention[] {
+  return text.split(/\r?\n/).flatMap((raw, line) => {
+    const body = raw.trim();
+    const indent = raw.length - raw.trimStart().length;
+    const found = [GROUP, EDGE, NODE, REF].map((form) => form.exec(body)).find((m) => m !== null);
+    if (!found) return [];
+    // 矢印だけは id が 2 つ（1 番目と 3 番目）ある。行の全体が id なら、番号のない一致を使う
+    const parts = EDGE.test(body) && !GROUP.test(body) ? [1, 3] : [found.length > 1 ? 1 : 0];
+    return parts.map((part) => ({
+      id: found[part] as string,
+      line,
+      start: indent + (found.indices?.[part]?.[0] ?? 0),
+    }));
+  });
+}
+
+/**
+ * id だけを書き換えたノードを見つける（前の id → 新しい id）。
+ *
+ * 消えたノードと増えたノードのうち、ラベルと所属が同じものを、同じノードとみなす。
+ * 候補が複数あれば書いてある順に対応させ、数が合わなければ決められないので、別のものとする。
+ */
+// @trace SPEC-PAT-022
+export function findRenames(before: Diagram, after: Diagram): Map<string, string> {
+  const renames = new Map<string, string>();
+  const ids = (d: Diagram) => new Set(d.nodes.map((n) => n.id));
+  const [old, now] = [ids(before), ids(after)];
+  let removed = before.nodes.filter((n) => !now.has(n.id));
+  let added = after.nodes.filter((n) => !old.has(n.id));
+  const keyOf = ({ group, label, parent }: DiagramNode, isOld: boolean) =>
+    JSON.stringify([group, label, isOld ? (renames.get(parent ?? '') ?? parent) : parent]);
+  // 親の対応が決まると、中身の対応も決まる
+  for (let size = -1; size !== renames.size; ) {
+    size = renames.size;
+    for (const key of new Set(removed.map((n) => keyOf(n, true)))) {
+      const from = removed.filter((n) => keyOf(n, true) === key);
+      const to = added.filter((n) => keyOf(n, false) === key);
+      if (from.length !== to.length) continue;
+      from.forEach((n, i) => {
+        renames.set(n.id, (to[i] as DiagramNode).id);
+      });
+    }
+    const matched = new Set(renames.values());
+    removed = removed.filter((n) => !renames.has(n.id));
+    added = added.filter((n) => !matched.has(n.id));
+  }
+  return renames;
+}
+
+export function renameDiagram({ nodes, edges }: Diagram, ids: Map<string, string>): Diagram {
+  const to = (id: string) => ids.get(id) ?? id;
+  return {
+    nodes: nodes.map((n) => ({
+      ...n,
+      id: to(n.id),
+      parent: n.parent === null ? null : to(n.parent),
+    })),
+    edges: edges.map((e) => ({ ...e, source: to(e.source), target: to(e.target) })),
+  };
+}
