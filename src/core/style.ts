@@ -1,0 +1,122 @@
+import type { Arrow, Shape } from './model';
+
+/** Draw.io のスタイル文字列（`ellipse;html=1;`）。値のない項目は undefined を持つ。 */
+type Style = Map<string, string | undefined>;
+
+function read(style: string): Style {
+  const map: Style = new Map();
+  for (const item of style.split(';')) {
+    if (item.trim() === '') continue;
+    const eq = item.indexOf('=');
+    if (eq < 0) map.set(item.trim(), undefined);
+    else map.set(item.slice(0, eq).trim(), item.slice(eq + 1));
+  }
+  return map;
+}
+
+function write(style: Style): string {
+  return [...style].map(([k, v]) => (v === undefined ? `${k};` : `${k}=${v};`)).join('');
+}
+
+export function styleValue(style: string, key: string): string | undefined {
+  return read(style).get(key);
+}
+
+export function hasFlag(style: string, flag: string): boolean {
+  const map = read(style);
+  return map.has(flag) && map.get(flag) === undefined;
+}
+
+/** 形ごとの、その形だけに関わるスタイル。 */
+const SHAPE_STYLE: Record<Shape, string> = {
+  rect: 'rounded=0;',
+  rounded: 'rounded=1;',
+  ellipse: 'ellipse;',
+  diamond: 'rhombus;',
+  hexagon: 'shape=hexagon;perimeter=hexagonPerimeter2;size=0.25;fixedSize=0;',
+  cylinder: 'shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=15;',
+  cloud: 'ellipse;shape=cloud;',
+  actor: 'shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;',
+  document: 'shape=document;boundedLbl=1;',
+  note: 'shape=note;size=15;',
+  text: 'text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;',
+};
+const SHAPE_KEYS = [
+  ...['ellipse', 'rhombus', 'text', 'shape', 'rounded', 'perimeter', 'size', 'fixedSize'],
+  ...['boundedLbl', 'backgroundOutline', 'verticalLabelPosition'],
+];
+const BY_SHAPE_NAME: Record<string, Shape> = {
+  ellipse: 'ellipse',
+  rhombus: 'diamond',
+  hexagon: 'hexagon',
+  cylinder: 'cylinder',
+  cylinder3: 'cylinder',
+  datastore: 'cylinder',
+  cloud: 'cloud',
+  umlActor: 'actor',
+  actor: 'actor',
+  document: 'document',
+  note: 'note',
+};
+
+/** スタイルから形を読む。ふつうの四角と、知らない形は undefined。 */
+export function shapeOf(style: string): Shape | undefined {
+  const map = read(style);
+  const name = map.get('shape');
+  if (name !== undefined) return BY_SHAPE_NAME[name];
+  if (map.has('ellipse')) return 'ellipse';
+  if (map.has('rhombus')) return 'diamond';
+  if (map.has('text')) return 'text';
+  return map.get('rounded') === '1' ? 'rounded' : undefined;
+}
+
+export function withShape(style: string, shape: Shape): string {
+  const map = read(style);
+  if (shapeOf(style) === 'text') {
+    // 「text」の枠なし・塗りなしは形の一部なので、次の形に持ち越さない
+    for (const key of ['strokeColor', 'fillColor']) if (map.get(key) === 'none') map.delete(key);
+  }
+  if (shapeOf(style) === 'actor') map.delete('verticalAlign');
+  for (const key of SHAPE_KEYS) map.delete(key);
+  const next = read(SHAPE_STYLE[shape]);
+  for (const [k, v] of map) if (!next.has(k) || shape !== 'text') next.set(k, v);
+  return write(next);
+}
+
+export function arrowOf(style: string): Arrow {
+  const map = read(style);
+  const start = (map.get('startArrow') ?? 'none') !== 'none';
+  const end = (map.get('endArrow') ?? 'classic') !== 'none';
+  const dashed = map.get('dashed') === '1';
+  const line = dashed ? '--' : '-';
+  if (!start && !end) return dashed ? '---' : '--';
+  return `${start ? '<' : ''}${line}${end ? '>' : ''}` as Arrow;
+}
+
+export function withArrow(style: string, arrow: Arrow): string {
+  const map = read(style);
+  const set = (key: string, on: boolean, fallback: string | undefined) => {
+    if (!on) map.set(key, 'none');
+    else if ((map.get(key) ?? fallback ?? 'none') === 'none') map.set(key, 'classic');
+  };
+  const dashed = arrow === '---' || (arrow.includes('--') && arrow !== '--');
+  if (map.has('startArrow') || arrow.startsWith('<')) {
+    set('startArrow', arrow.startsWith('<'), undefined);
+  }
+  if (map.has('endArrow') || !arrow.endsWith('>')) {
+    set('endArrow', arrow.endsWith('>'), 'classic');
+  }
+  if (dashed) map.set('dashed', '1');
+  else map.delete('dashed');
+  return write(map);
+}
+
+export const DEFAULT_GROUP_STYLE = 'swimlane;whiteSpace=wrap;html=1;startSize=30;rounded=1;';
+
+export function newNodeStyle(shape: Shape | undefined): string {
+  return withShape('whiteSpace=wrap;html=1;', shape ?? 'rect');
+}
+
+export function newEdgeStyle(arrow: Arrow): string {
+  return withArrow('edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;', arrow);
+}

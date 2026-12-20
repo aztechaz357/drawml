@@ -1,0 +1,265 @@
+import { inflateRawSync } from 'node:zlib';
+import { DOMParser, type Document, type Element, XMLSerializer } from '@xmldom/xmldom';
+
+export class DrawioError extends Error {}
+
+const EMPTY = `<mxfile host="drawml">
+  <diagram name="Page-1" id="page-1">
+    <mxGraphModel grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
+`;
+
+export interface Rect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** 図形 1 つまたは線 1 本。UserObject で包まれていれば、id とラベルは外側が持つ。 */
+export class Cell {
+  constructor(
+    readonly outer: Element,
+    readonly inner: Element,
+  ) {}
+
+  get id(): string {
+    return this.outer.getAttribute('id') ?? '';
+  }
+  set id(id: string) {
+    this.outer.setAttribute('id', id);
+  }
+  get label(): string {
+    return this.outer.getAttribute(this.labelName) ?? '';
+  }
+  set label(value: string) {
+    this.outer.setAttribute(this.labelName, value);
+  }
+  get style(): string {
+    return this.inner.getAttribute('style') ?? '';
+  }
+  set style(style: string) {
+    this.inner.setAttribute('style', style);
+  }
+  get isVertex(): boolean {
+    return this.inner.getAttribute('vertex') === '1';
+  }
+  get isEdge(): boolean {
+    return this.inner.getAttribute('edge') === '1';
+  }
+  get isHtml(): boolean {
+    return /(^|;)html=1(;|$)/.test(this.style);
+  }
+
+  ref(name: 'parent' | 'source' | 'target'): string | null {
+    return this.inner.getAttribute(name) || null;
+  }
+  setRef(name: 'parent' | 'source' | 'target', id: string): void {
+    this.inner.setAttribute(name, id);
+  }
+
+  get rect(): Rect {
+    const g = this.geometry;
+    const num = (name: string) => Number(g?.getAttribute(name) ?? 0) || 0;
+    return { x: num('x'), y: num('y'), width: num('width'), height: num('height') };
+  }
+  set rect(rect: Rect) {
+    const g = this.geometry ?? this.newGeometry();
+    for (const key of ['x', 'y', 'width', 'height'] as const) {
+      g.setAttribute(key, String(Math.round(rect[key] * 100) / 100));
+    }
+  }
+
+  private get labelName(): string {
+    return this.outer === this.inner ? 'value' : 'label';
+  }
+  private get geometry(): Element | undefined {
+    return this.inner.getElementsByTagName('mxGeometry')[0] as Element | undefined;
+  }
+  private newGeometry(): Element {
+    const g = (this.inner.ownerDocument as Document).createElement('mxGeometry');
+    g.setAttribute('as', 'geometry');
+    this.inner.appendChild(g);
+    return g;
+  }
+}
+
+/** .drawio ファイルの最初のページ。 */
+export class DrawioFile {
+  readonly cells = new Map<string, Cell>();
+
+  private constructor(
+    private readonly source: string,
+    private readonly doc: Document,
+    private readonly root: Element,
+    readonly pages: number,
+  ) {
+    for (const outer of childElements(root)) {
+      const inner =
+        outer.tagName === 'mxCell'
+          ? outer
+          : childElements(outer).find((e) => e.tagName === 'mxCell');
+      if (!inner) continue;
+      const cell = new Cell(outer, inner);
+      this.cells.set(cell.id, cell);
+    }
+  }
+
+  static parse(source: string): DrawioFile {
+    const text = source.trim() === '' ? EMPTY : source;
+    const doc = parseXml(text);
+    const top = doc.documentElement as Element;
+    if (top.tagName === 'mxGraphModel') return new DrawioFile(text, doc, rootOf(top), 1);
+    if (top.tagName !== 'mxfile') {
+      throw new DrawioError('Draw.io の図ではありません（mxfile がありません）');
+    }
+    const pages = childElements(top).filter((e) => e.tagName === 'diagram');
+    const page = pages[0];
+    if (!page) throw new DrawioError('図にページがありません');
+    let model = childElements(page).find((e) => e.tagName === 'mxGraphModel');
+    if (!model) {
+      model = doc.importNode(inflate(page.textContent ?? ''), true);
+      while (page.firstChild) page.removeChild(page.firstChild);
+      page.appendChild(model);
+      top.removeAttribute('compressed');
+    }
+    return new DrawioFile(text, doc, rootOf(model), pages.length);
+  }
+
+  /** 新しい図形や線を置くレイヤーの id。 */
+  get defaultLayer(): string {
+    for (const cell of this.cells.values()) if (this.isLayer(cell)) return cell.id;
+    throw new DrawioError('図にレイヤーがありません');
+  }
+
+  isLayer(cell: Cell): boolean {
+    const parent = cell.ref('parent');
+    return (
+      parent !== null &&
+      this.cells.get(parent)?.ref('parent') === null &&
+      !cell.isVertex &&
+      !cell.isEdge
+    );
+  }
+
+  children(id: string): Cell[] {
+    return [...this.cells.values()].filter((c) => c.ref('parent') === id);
+  }
+
+  /** ページの左上を基準にした位置。 */
+  absolute(cell: Cell): Rect {
+    const rect = cell.rect;
+    let parent = this.cells.get(cell.ref('parent') ?? '');
+    while (parent?.isVertex) {
+      rect.x += parent.rect.x;
+      rect.y += parent.rect.y;
+      parent = this.cells.get(parent.ref('parent') ?? '');
+    }
+    return rect;
+  }
+
+  addVertex(id: string, value: string, style: string, parent: string, rect: Rect): Cell {
+    const cell = this.add({ id, value, style, parent, vertex: '1' });
+    cell.rect = rect;
+    return cell;
+  }
+
+  addEdge(value: string, style: string, source: string, target: string): Cell {
+    let n = this.cells.size;
+    while (this.cells.has(`edge-${n}`)) n++;
+    const parent = this.defaultLayer;
+    const cell = this.add({ id: `edge-${n}`, value, style, parent, source, target, edge: '1' });
+    const g = this.doc.createElement('mxGeometry');
+    g.setAttribute('relative', '1');
+    g.setAttribute('as', 'geometry');
+    cell.inner.appendChild(g);
+    return cell;
+  }
+
+  /** 図形を消す。中身の図形・線の上のラベルも消える。 */
+  remove(cell: Cell): void {
+    for (const child of this.children(cell.id)) this.remove(child);
+    const space = cell.outer.previousSibling;
+    if (space?.nodeType === 3 && (space.nodeValue ?? '').trim() === '')
+      this.root.removeChild(space);
+    this.root.removeChild(cell.outer);
+    this.cells.delete(cell.id);
+  }
+
+  rename(ids: Map<string, string>): void {
+    for (const cell of [...this.cells.values()]) {
+      for (const name of ['parent', 'source', 'target'] as const) {
+        const next = ids.get(cell.ref(name) ?? '');
+        if (next !== undefined) cell.setRef(name, next);
+      }
+      const id = ids.get(cell.id);
+      if (id !== undefined) cell.id = id;
+    }
+    const all = [...this.cells.values()];
+    this.cells.clear();
+    for (const cell of all) this.cells.set(cell.id, cell);
+  }
+
+  /** XML にする。空白や改行の書き方は、読み込んだファイルに合わせる。 */
+  serialize(): string {
+    let xml = new XMLSerializer().serializeToString(this.doc);
+    if (/[^\s/] \/>/.test(this.source) || !this.source.includes('/>')) {
+      xml = xml.replace(/([^\s])\/>/g, '$1 />');
+    }
+    const newline = /&#(10|x[aA]);/.exec(this.source)?.[0] ?? '&#10;';
+    xml = xml.replace(/&#xA;/gi, newline);
+    return this.source.endsWith('\n') && !xml.endsWith('\n') ? `${xml}\n` : xml;
+  }
+
+  private add(attributes: Record<string, string>): Cell {
+    const element = this.doc.createElement('mxCell');
+    for (const [k, v] of Object.entries(attributes)) element.setAttribute(k, v);
+    const last = this.root.lastChild;
+    const tail = last?.nodeType === 3 ? last : null;
+    const first = this.root.firstChild;
+    if (first?.nodeType === 3) {
+      this.root.insertBefore(this.doc.createTextNode(first.nodeValue ?? ''), tail);
+    }
+    this.root.insertBefore(element, tail);
+    const cell = new Cell(element, element);
+    this.cells.set(cell.id, cell);
+    return cell;
+  }
+}
+
+function childElements(parent: Element): Element[] {
+  return Array.from(parent.childNodes).filter((n): n is Element => n.nodeType === 1);
+}
+
+function parseXml(text: string): Document {
+  try {
+    const onError = (level: string, message: string) => {
+      if (level !== 'warning') throw new Error(message);
+    };
+    return new DOMParser({ onError }).parseFromString(text, 'text/xml');
+  } catch {
+    throw new DrawioError('XML として読めません');
+  }
+}
+
+function rootOf(model: Element): Element {
+  const root = childElements(model).find((e) => e.tagName === 'root');
+  if (!root) throw new DrawioError('図の中身（root）がありません');
+  return root;
+}
+
+function inflate(packed: string): Element {
+  let xml: string;
+  try {
+    xml = decodeURIComponent(inflateRawSync(Buffer.from(packed.trim(), 'base64')).toString('utf8'));
+  } catch {
+    throw new DrawioError('圧縮された図を展開できません');
+  }
+  return parseXml(xml).documentElement as Element;
+}
