@@ -5,6 +5,7 @@ import { format } from '../../src/core/formatter';
 import { ARROWS, type Diagram, type DiagramNode } from '../../src/core/model';
 import { parse } from '../../src/core/parser';
 import { patch } from '../../src/core/patch';
+import { pull } from '../../src/core/pull';
 
 /** 種を決めた乱数（mulberry32）。失敗を同じ形で再現できる。 */
 function random(seed: number): (n: number) => number {
@@ -116,6 +117,42 @@ describe('編集と保存を繰り返す', () => {
         }
         expect(patch(xml, text, text).xml, where).toBe(xml);
         base = text;
+      }
+    }
+  });
+
+  // @verifies SPEC-PUL-007
+  it('AT-02 図とテキストを別々に変えても、取り込んで反映すると同じ構造になる', () => {
+    for (let seed = 1; seed <= 150; seed++) {
+      const rnd = random(seed);
+      let count = 0;
+      const serial = () => ++count;
+      let base = '';
+      let xml = patch('', { nodes: [], edges: [] }).xml;
+      for (let step = 0; step < 8; step++) {
+        const where = `seed ${seed} step ${step}`;
+        const before = parse(base).diagram;
+        const figure = patch(xml, mutate(before, rnd, serial), before).xml;
+        // 奇数回は、テキストを変えずに図だけを変える
+        const both = step % 2 === 0;
+        const edited = both ? format(mutate(before, rnd, serial)) : base;
+        const text = `# メモ ${step}\n${edited}`;
+
+        const pulled = pull(figure, text, base);
+        const merged = parse(pulled.text);
+        expect(merged.errors, where).toEqual([]);
+        expect(pulled.text, where).toContain(`# メモ ${step}`);
+        if (!both) {
+          expect(pulled.conflicts, where).toEqual([]);
+          expect(shape(merged.diagram), where).toEqual(shape(parse(pulled.base).diagram));
+        }
+        const r = patch(pulled.xml, merged.diagram, parse(pulled.base).diagram);
+        expect(r.warnings, where).toEqual([]);
+        const again = pull(r.xml, pulled.text, pulled.text);
+        expect(again.text, where).toBe(pulled.text);
+        expect(shape(parse(again.base).diagram), where).toEqual(shape(merged.diagram));
+        xml = r.xml;
+        base = pulled.text.replace(/^# メモ.*\n/gm, '');
       }
     }
   });
