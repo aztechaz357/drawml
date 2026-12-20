@@ -1,4 +1,4 @@
-# CI: 整形・静的解析 / 型検査 / テスト（Linux・Windows）/ VS Code の結合テスト + vsix
+# CI: 整形・静的解析 / 型検査 / テスト（Linux・Windows）/ VS Code の結合テスト + vsix + 文書サイト
 name: CI
 
 on:
@@ -38,5 +38,9 @@ jobs:
       - run: npm ci
       - run: xvfb-run -a npm run test:vscode
       - run: npm run package
+      - run: npm run site:test
+      - run: npm run site
+      - uses: actions/upload-artifact@v4
+        with: { name: site, path: _site }
       - uses: actions/upload-artifact@v4
         with: { name: drawml-vsix, path: drawml.vsix }

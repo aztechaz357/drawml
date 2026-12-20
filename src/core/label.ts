@@ -18,6 +18,7 @@ function decode(text: string): string {
 }
 
 /** Draw.io のラベルを、改行を残した文字だけにする。 */
+// @trace SPEC-EXT-002
 export function labelToText(value: string, html: boolean): string {
   if (!html) return value;
   let out = '';
@@ -48,6 +49,7 @@ function textToHtml(text: string): string {
 }
 
 /** ラベルの文字を差し替える。全体にかかる装飾は残し、一部だけの装飾は失ったと知らせる。 */
+// @trace SPEC-PAT-017
 export function replaceLabel(
   old: string,
   text: string,

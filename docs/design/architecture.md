@@ -1,81 +1,84 @@
-# 設計書
+# Architecture Design
 
-## 1. ねらい
+## 1. Goal
 
-`.drawio` は見た目（座標・色・線の曲がり）の正本、`.drawml` は構造とラベルを読み書きする窓口とする。
-テキストから図を作り直すのではなく、**人がテキストで変えたところだけを図に書き込む**。
+The `.drawio` file is the source of truth for appearance: positions, colors and line bends. The `.drawml` file is a window for reading and writing structure and labels.
+Instead of recreating the diagram from the text, drawml **writes only what a person changed in the text into the diagram**.
 
-## 2. 層
+## 2. Layers
 
 ```mermaid
 flowchart TD
-    E["extension<br>VS Code のコマンド・保存・波線"] --> C["core<br>構文・図の読み書き・反映"]
+    E["extension<br>VS Code commands, saving, underlines"] --> C["core<br>syntax, diagram reading and writing, applying changes"]
 ```
 
-`core` は文字列を受け取り文字列を返すだけで、`vscode` とファイルに触らない。
-この向きは `tests/static/layers.test.ts` が守る。
+`core` only takes strings and returns strings. It does not touch `vscode` or files.
+`tests/static/layers.test.ts` enforces this direction.
 
-| ファイル                          | 役割                                                               |
-| --------------------------------- | ------------------------------------------------------------------ |
-| `core/model.ts`                   | 図の構造（ノード・矢印）の型                                       |
-| `core/parser.ts` / `formatter.ts` | テキスト ⇔ 構造                                                    |
-| `core/style.ts` / `label.ts`      | Draw.io のスタイル・HTML ラベルの変換                              |
-| `core/drawio.ts`                  | `.drawio` の XML の読み書き（圧縮の展開を含む）                    |
-| `core/extract.ts`                 | 図 → 構造、id の付け替え                                           |
-| `core/patch.ts`                   | 構造の変更を図に反映する                                           |
-| `core/layout.ts`                  | 新しい図形の置き場所を決める                                       |
-| `core/router.ts`                  | 図形を避ける線の道を探す（座標だけを扱う）                         |
-| `core/wiring.ts`                  | 図の中の線に道を付ける。どの線を対象にし、何を避けるかを決める     |
-| `core/messages.ts`                | 画面に出す文言（英語・日本語）。使う言語は拡張機能が起動時に決める |
+| File                              | Role                                                                                    |
+| --------------------------------- | --------------------------------------------------------------------------------------- |
+| `core/model.ts`                   | Types for the diagram structure (nodes and arrows)                                      |
+| `core/parser.ts` / `formatter.ts` | Text ⇔ structure                                                                        |
+| `core/style.ts` / `label.ts`      | Converts Draw.io styles and HTML labels                                                 |
+| `core/drawio.ts`                  | Reads and writes `.drawio` XML, including decompression                                 |
+| `core/extract.ts`                 | Diagram → structure, and replacing ids                                                  |
+| `core/patch.ts`                   | Applies structure changes to the diagram                                                |
+| `core/layout.ts`                  | Decides where new shapes go                                                             |
+| `core/router.ts`                  | Finds paths for lines around shapes (coordinates only)                                  |
+| `core/wiring.ts`                  | Gives paths to lines in the diagram. Decides which lines to route and what to avoid     |
+| `core/pull.ts`                    | Brings diagram changes back into the text                                               |
+| `core/outline.ts` / `lines.ts`    | Edits the text line by line without disturbing how it is written                        |
+| `core/match.ts`                   | Pairs up arrows between two versions                                                    |
+| `core/messages.ts`                | On-screen messages in English and Japanese. The extension picks the language at startup |
 
-## 3. 反映のしくみ（3 点の比較）
+## 3. Applying changes (three-way comparison)
 
-図とテキストの 2 つだけを比べると、違いがどちらの編集で生まれたか分からない。
-そこで、**前回反映したテキスト**（base）を加えた 3 つを比べる。
+Comparing only the diagram and the text does not show which side a difference came from.
+So drawml adds a third version, **the text as of the last sync** (the base).
 
-| base | テキスト | 図   | 動き                                     |
-| ---- | -------- | ---- | ---------------------------------------- |
-| あり | 変更     | —    | 図に書く                                 |
-| あり | 同じ     | 変更 | 図を残す                                 |
-| あり | なし     | あり | 図から消す                               |
-| なし | なし     | あり | 図を残す（Draw.io で足したもの）         |
-| なし | あり     | なし | 図に足す                                 |
-| あり | あり     | なし | 足さずに知らせる（Draw.io で消したもの） |
+| base    | Text    | Diagram | Action                                             |
+| ------- | ------- | ------- | -------------------------------------------------- |
+| Present | Changed | —       | Write to the diagram                               |
+| Present | Same    | Changed | Keep the diagram                                   |
+| Present | Missing | Present | Delete from the diagram                            |
+| Missing | Missing | Present | Keep the diagram (added in Draw.io)                |
+| Missing | Present | Missing | Add to the diagram                                 |
+| Present | Present | Missing | Do not add, and tell the user (deleted in Draw.io) |
 
-base が分からないときは、図の今の内容を base とみなし、削除だけを止める。
+If the base is unknown, the current diagram is treated as the base and only deletion is held back.
 
-base は拡張機能が VS Code の作業領域の記憶（`workspaceState`）に持つ。記憶がなければ、`.drawml` を開いたときの内容を使う。
+The extension keeps the base in VS Code's workspace storage (`workspaceState`). If there is none, it uses the content of the `.drawml` file when it was opened.
 
-### 取り込み（図 → テキスト）
+### Pulling (diagram → text)
 
-どちらを保存しても、同じ手順でそろえる。
+Whichever side is saved, the same steps bring them together.
 
-1. **取り込み**: base と図の違いを、テキストの該当する行にだけ書く。両方で変わっていればテキスト側を残して知らせる
-2. base を図の今の内容にする
-3. **反映**: base とテキストの違いを図に書く（テキストが保存前なら行わない）
+1. **Pull**: write the differences between the base and the diagram into only the matching lines of the text. If both sides changed, keep the text and tell the user
+2. Set the base to the current content of the diagram
+3. **Apply**: write the differences between the base and the text into the diagram (skipped if the text has unsaved edits)
 
-守ること:
+Rules:
 
-- 読んだ後に編集が入っていたら書かず、読み直してやり直す。人の編集を上書きしないため
-- 図を先に、テキストを後に書く。逆の順で途中で止まると、付け替える前の id を二重に取り込むため
-- VS Code が気づいていない外での変更があれば、読み直す。どちらが新しいか分からなければ、書かずに知らせる
-- 保存前の図と、空に見える図（ほかのアプリが保存している途中）は取り込まない
+- If an edit came in after reading, do not write. Read again and retry, so that nobody's edit is overwritten
+- Write the diagram first and the text second. If it stopped halfway in the opposite order, ids from before the replacement would be pulled twice
+- If VS Code has not noticed a change made outside, read again. If it is unclear which is newer, do not write, and tell the user
+- Do not pull from a diagram with unsaved changes, or from one that looks empty (another app may be in the middle of saving)
 
-## 4. 設計の判断
+## 4. Design decisions
 
-| 判断                                                                               | 理由                                                             |
-| ---------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| 拡張子は `.drawml`                                                                 | `.dml` は SQL（Data Manipulation Language）で使われている        |
-| 未定義の id はエラーにする（Mermaid は自動で作る）                                 | id は図との対応のキーなので、打ち間違いが余分な図形になると困る  |
-| 矢印は id を持たず、両端の組で対応づける。同じ組が複数あればラベル、次に順番で選ぶ | 人に矢印の id を書かせないため                                   |
-| 読みにくい id は、テキストを作るときに `.drawio` 側も付け替える                    | 対応表を別に持つと、片方だけが移動・コピーされたときに壊れるため |
-| グループを移したら座標を計算し直す                                                 | 子の座標は親からの相対値なので、親だけ変えると図形が飛ぶため     |
-| 圧縮された図は、反映のとき圧縮なしで書く                                           | Draw.io はそのまま開け、Git の差分も読めるため                   |
+| Decision                                                                          | Reason                                                                                              |
+| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| The file extension is `.drawml`                                                   | `.dml` is used for SQL (Data Manipulation Language)                                                 |
+| An undefined id is an error (Mermaid creates the node automatically)              | Ids are the key to the diagram, so a typo must not become an extra shape                            |
+| Arrows have no id and are matched by their two ends, then by label, then by order | So that people do not have to write arrow ids                                                       |
+| When text is created, unreadable ids are also replaced in the `.drawio` file      | A separate mapping table would break when only one file is moved or copied                          |
+| Coordinates are recalculated when a shape changes groups                          | Child coordinates are relative to the parent, so changing only the parent would make the shape jump |
+| A compressed diagram is written back uncompressed                                 | Draw.io opens it as is, and Git diffs become readable                                               |
 
-## 5. 今の制限
+## 5. Current limitations
 
-- 複数ページの図は、最初のページだけを扱う。ほかのページは変えない
-- ラベルの一部だけにかかる装飾（太字・色）は、そのラベルをテキストで変えると消える（知らせる）。全体にかかる装飾は残る
-- 矢印が図形を避けるのは、足したときとつなぎ替えたときだけ。後から図形を動かしても引き直さない
-- 四方をふさがれて通れるところがない矢印と、曲線など折れ点で道を決められない矢印は、Draw.io の自動の引き方に任せる
-- id を書き換えると、別のノードとして扱う
+- Only the first page of a multi-page diagram is used. Other pages are not changed
+- Formatting on part of a label (bold, color) is lost when that label changes in the text, and the user is told. Formatting of the whole label is kept
+- Arrows avoid shapes only when they are added or reconnected. Moving shapes later does not reroute them
+- Arrows enclosed on all sides, and arrows whose path cannot be set with waypoints such as curves, are left to Draw.io's automatic routing
+- Renaming an id makes it a different node

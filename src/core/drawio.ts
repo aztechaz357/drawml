@@ -29,6 +29,7 @@ export interface Rect {
 }
 
 /** 図形 1 つまたは線 1 本。UserObject で包まれていれば、id とラベルは外側が持つ。 */
+// @trace SPEC-EXT-006
 export class Cell {
   constructor(
     readonly outer: Element,
@@ -160,6 +161,7 @@ export class DrawioFile {
     }
   }
 
+  // @trace SPEC-EXT-001 SPEC-EXT-008
   static parse(source: string): DrawioFile {
     const text = source.trim() === '' ? EMPTY : source;
     const doc = parseXml(text);

@@ -1,0 +1,47 @@
+# USDM: 開発のしかた
+group: DEV
+title: 開発のしかた
+title_en: "Development"
+requirements:
+  - id: REQ-DEV-01
+    text: 変更を重ねても、ソフトウェアの構造と、仕様との対応が崩れないこと
+    text_en: "The software structure and its link to the requirements hold up through changes"
+    reason: 崩れに後から気づくと、直す範囲が広がるため
+    reason_en: "The later a break is noticed, the more there is to fix"
+    status: implemented
+    since: 0.1.0
+    specs:
+      - id: SPEC-DEV-001
+        text: core は、VS Code・ファイル・extension に依存しない
+        text_en: "core does not depend on VS Code, files or the extension"
+        kind: constraint
+      - id: SPEC-DEV-002
+        text: 実装やテストのない仕様、仕様のないテスト、存在しない仕様を指すタグがあれば、CI を失敗にする
+        text_en: "CI fails if a spec has no implementation or no test, a test has no spec, or a tag points to a spec that does not exist"
+        kind: constraint
+  - id: REQ-DEV-02
+    text: 仕様・設計・テストの状態を、誰でもブラウザーで確かめられること
+    text_en: "Anyone can check the requirements, design and test status in a browser"
+    reason: 使うか、開発に加わるかを、ソースを読まずに判断できるようにするため
+    reason_en: "So that people can decide whether to use it or contribute without reading the source"
+    status: implemented
+    since: 0.5.0
+    specs:
+      - id: SPEC-DEV-003
+        text: main に push するたびに、要求仕様書・アーキテクチャ設計書・テスト仕様書・トレーサビリティマトリクス・カバレッジを GitHub Pages に公開する
+        text_en: "On every push to main, publish the requirements, architecture design, test specification, traceability matrix and coverage to GitHub Pages"
+      - id: SPEC-DEV-004
+        text: テスト仕様書に、サイトを作ったときの実行結果を出す。実行していないテストは、未実行と示す
+        text_en: 'Show the results from when the site was built in the test specification. Mark tests that were not run as "not run"'
+  - id: REQ-DEV-03
+    text: 使い方が、説明を読まなくても分かること
+    text_en: "How to use it is clear without reading instructions"
+    reason: 初めて見た人が、何ができるかを短い時間でつかめるようにするため
+    reason_en: "So that first-time visitors quickly grasp what it can do"
+    status: implemented
+    since: 0.5.0
+    specs:
+      - id: SPEC-DEV-005
+        text: テキストから図、図からテキストの両方の操作を、本物の画面で撮った GIF を README とサイトに載せる
+        text_en: "Show a GIF recorded on the real screen in the README and on the site, covering both text to diagram and diagram to text"
+        kind: constraint

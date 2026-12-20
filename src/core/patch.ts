@@ -30,6 +30,7 @@ export interface PatchResult {
  * base は前回反映したテキスト。base と next の違いを、人がテキストで変えたところとみなす。
  * base がなければ、図の今の内容を base とみなし、削除だけを止める。
  */
+// @trace SPEC-PAT-001 SPEC-PAT-002
 export function patch(source: string, next: Diagram, base?: Diagram): PatchResult {
   return new Patcher(source, next, source.trim() === '' ? undefined : base).run();
 }
@@ -101,6 +102,7 @@ class Patcher {
     return result;
   }
 
+  // @trace SPEC-PAT-008 SPEC-PAT-018
   private create(node: DiagramNode): void {
     const existing = this.file.cells.get(node.id);
     if (existing?.isVertex) return;
@@ -134,6 +136,7 @@ class Patcher {
     return cell?.id ?? this.file.defaultLayer;
   }
 
+  // @trace SPEC-PAT-007
   private update(node: DiagramNode): void {
     if (this.skipped.has(node.id) || this.pending.has(node.id)) return;
     const cell = this.file.cells.get(node.id) as Cell;
@@ -167,6 +170,7 @@ class Patcher {
     }
   }
 
+  // @trace SPEC-PAT-003
   private move(cell: Cell, parent: string): void {
     if (cell.ref('parent') === parent) return;
     const absolute = this.file.absolute(cell);
@@ -249,6 +253,7 @@ class Patcher {
       .map(([, n]) => this.now.edgeCells[n] as Cell);
   }
 
+  // @trace SPEC-PAT-005
   private updateEdge(cell: Cell, edge: DiagramEdge, before: DiagramEdge, name: string): void {
     if (edge.label !== before.label) {
       this.setLabel(edgeLabelCell(this.file, cell), edge.label, name);
@@ -266,6 +271,7 @@ class Patcher {
     }
   }
 
+  // @trace SPEC-PAT-006
   private removeStale(edges: Cell[]): void {
     const nodes = [...this.baseNodes.keys()].filter(
       (id) => !this.nextNodes.has(id) && this.file.cells.get(id)?.isVertex,
@@ -296,6 +302,7 @@ class Patcher {
   }
 
   /** 消すグループの中から、テキストが知らない図形と線を外に出す。 */
+  // @trace SPEC-PAT-009
   private rescueChildren(group: Cell, stale: Set<string>): void {
     let home = this.file.cells.get(group.ref('parent') ?? '');
     while (home && stale.has(home.id)) home = this.file.cells.get(home.ref('parent') ?? '');

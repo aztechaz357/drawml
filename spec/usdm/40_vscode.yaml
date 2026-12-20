@@ -1,32 +1,46 @@
 # USDM: VS Code 拡張機能
 group: VSC
 title: VS Code 拡張機能
+title_en: "VS Code extension"
 requirements:
   - id: REQ-VSC-01
     text: VS Code の中で、図とテキストを並べて編集できること
+    text_en: "The diagram and the text can be edited side by side in VS Code"
     reason: 道具を切り替えずに、書いた結果をすぐ確かめるため
+    reason_en: "To check the result right after writing, without switching tools"
     status: implemented
     since: 0.1.0
     specs:
       - id: SPEC-VSC-001
         text: .drawio から、同じ名前の .drawml を作り、横に開く
+        text_en: "Create a .drawml file with the same name from a .drawio file, and open it to the side"
       - id: SPEC-VSC-002
         text: .drawml を保存すると、同じ名前の .drawio に反映する。なければ作る
+        text_en: "When a .drawml file is saved, update the .drawio file with the same name. Create it if it does not exist"
       - id: SPEC-VSC-003
         text: 書き間違いを編集中に波線で示し、直るまで図に反映しない
+        text_en: "Underline mistakes while editing, and do not update the diagram until they are fixed"
       - id: SPEC-VSC-004
         text: 図が保存前の状態で開かれていても、その内容の上に反映する
+        text_en: "If the diagram is open with unsaved changes, apply the text on top of them"
       - id: SPEC-VSC-005
         text: 図を保存すると、同じ名前の .drawml に取り込む。.drawml が保存前なら、その内容に取り込み、保存はしない
+        text_en: "When the diagram is saved, bring its changes into the .drawml file with the same name. If that file has unsaved edits, merge into them and do not save"
       - id: SPEC-VSC-006
         text: VS Code の外での保存が自分の保存と重なっても、外での変更を上書きして消さない
+        text_en: "If a save outside VS Code overlaps with one by the extension, do not overwrite the outside changes"
   - id: REQ-VSC-02
     text: 日本語が読めない人も使えること
+    text_en: "People who do not read Japanese can use it"
     reason: 世界中の人に使ってもらうため
+    reason_en: "So that people around the world can use it"
     status: implemented
     since: 0.4.0
     specs:
       - id: SPEC-VSC-007
         text: 日本語の VS Code では日本語、それ以外の言語では英語で、コマンド名・波線・通知・エラーを表示する
+        text_en: "Show command names, underlines, notifications and errors in Japanese when VS Code is in Japanese, and in English otherwise"
       - id: SPEC-VSC-008
         text: 英語と日本語の README を用意し、互いにリンクする
+        text_en: "Provide English and Japanese READMEs that link to each other"
+        kind: constraint

@@ -52,6 +52,7 @@ export function grow(r: Rect, by: number): Rect {
 }
 
 /** 折れ点のない線を Draw.io が引くときの形。 */
+// @trace SPEC-PAT-015
 export function autoLine(source: Rect, target: Rect): Line {
   const s = { x: source.x + source.width / 2, y: source.y + source.height / 2 };
   const t = { x: target.x + target.width / 2, y: target.y + target.height / 2 };
@@ -74,6 +75,7 @@ export function autoLine(source: Rect, target: Rect): Line {
 }
 
 /** 図形を避けて、縦と横だけでつなぐ。通れるところがなければ undefined。 */
+// @trace SPEC-PAT-013 SPEC-PAT-014
 export function routeLine(
   source: Rect,
   target: Rect,

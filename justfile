@@ -25,3 +25,12 @@ package:
 
 install: package
     code --install-extension drawml.vsix --force
+
+# 文書サイトを _site に作る（VS Code のテスト結果は、先に just test-vscode をしていれば載る）
+site:
+    npm run site:test
+    npm run site
+
+# 使い方の GIF を撮り直す。DRAWIO_EXTENSION に Draw.io 拡張機能のフォルダを指定する
+demo:
+    npm run demo

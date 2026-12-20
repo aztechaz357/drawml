@@ -18,6 +18,7 @@ describe('英語と日本語の表示', () => {
     for (const [key, m] of Object.entries(messages.ja)) expect(say(m), key).toMatch(JAPANESE);
   });
 
+  // @verifies SPEC-VSC-007
   it('SA-06 日本語の環境だけ日本語にし、ほかは英語にする', () => {
     for (const [locale, expected] of [
       ['ja', messages.ja],
@@ -31,6 +32,7 @@ describe('英語と日本語の表示', () => {
     expect(parse('a -> b').errors[0]?.message).toBe('"a" is not defined');
   });
 
+  // @verifies SPEC-VSC-007
   it('SA-07 文言の一覧の外に、日本語の文言を書かない', () => {
     const files = readdirSync('src', { recursive: true, encoding: 'utf8' });
     for (const f of files.filter((f) => f.endsWith('.ts') && !f.endsWith('messages.ts'))) {
@@ -43,6 +45,7 @@ describe('英語と日本語の表示', () => {
     expect(read('package.json')).not.toMatch(JAPANESE);
   });
 
+  // @verifies SPEC-VSC-007
   it('SA-08 package.json の文言が、両方の言語で定義されている', () => {
     const used = [...read('package.json').matchAll(/"%([^%"]+)%"/g)].map((m) => m[1]).sort();
     expect(used.length).toBeGreaterThan(0);

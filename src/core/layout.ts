@@ -127,6 +127,7 @@ interface Item {
 }
 
 /** 矢印の流れに沿って、左から右へ列に並べる。矢印がなければ格子に並べる。 */
+// @trace SPEC-PAT-011
 function arrange(cells: Cell[], links: Link[], left: number, top: number): void {
   const columns = intoColumns(cells, links);
   const positions = columns.map((column) => {
@@ -152,6 +153,7 @@ function arrange(cells: Cell[], links: Link[], left: number, top: number): void 
   });
 }
 
+// @trace SPEC-PAT-011 SPEC-PAT-013
 function intoColumns(cells: Cell[], links: Link[]): Item[][] {
   const columns: Item[][] = [];
   const add = (column: number, item: Item) => {
@@ -242,6 +244,7 @@ function ranks(ids: string[], links: [string, string][]): Map<string, number> {
 }
 
 /** 今ある図形の間に、つながる相手の近くから空きを探して置く。 */
+// @trace SPEC-PAT-010 SPEC-PAT-016
 function fill(
   container: Cell,
   waiting: Cell[],
@@ -320,6 +323,7 @@ function gapInside(
 }
 
 /** グループを中身が収まる大きさにする。今あるグループは、広げるだけで縮めない。 */
+// @trace SPEC-PAT-012
 function resize(container: Cell, kids: Cell[], shrink: boolean): void {
   const bounds = union(kids.map((c) => c.rect));
   const width = bounds.x + bounds.width + PADDING;

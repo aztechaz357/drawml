@@ -1,54 +1,83 @@
 # USDM: テキスト → 図
 group: PAT
 title: テキストの変更を図に反映する
+title_en: "Applying text changes to the diagram"
 requirements:
   - id: REQ-PAT-01
     text: テキストを編集しても、Draw.io で整えた見た目が壊れないこと
+    text_en: "Editing the text does not break the look arranged in Draw.io"
     reason: 作り直すと、手で整えた座標・色・線の曲がりが失われるため
+    reason_en: "Recreating the diagram would lose positions, colors and line bends arranged by hand"
     status: implemented
     since: 0.1.0
     specs:
       - id: SPEC-PAT-001
         text: テキストで変えたところだけを書き換え、ほかの座標・スタイルは変えない
+        text_en: "Rewrite only what changed in the text. Leave all other coordinates and styles alone"
       - id: SPEC-PAT-002
         text: 変更がなければ、.drawio を 1 文字も変えない
+        text_en: "If nothing changed, do not modify a single character of the .drawio file"
       - id: SPEC-PAT-003
         text: グループを移したとき、入り先の中に収まるように置く。グループから出したときは、見た目の位置を保つ
+        text_en: "When a shape moves into a group, place it so that it fits inside. When it moves out of a group, keep its position on the page"
       - id: SPEC-PAT-004
         text: 矢印の向き・点線、または形の指定を変えたときは、それに関わるスタイルだけを変え、色は残す
+        text_en: "When an arrow's direction or dashes, or a node's shape, change, update only the related style and keep the colors"
       - id: SPEC-PAT-005
         text: 矢印の片方の端だけを変えたときは、同じ線をつなぎ替え、スタイルを残す
+        text_en: "When only one end of an arrow changes, reconnect the same line and keep its style"
+      - id: SPEC-PAT-017
+        text: ラベルの全体にかかる装飾は残す。一部だけにかかる装飾が消えるときは知らせる
+        text_en: "Keep formatting that covers a whole label. Tell the user when formatting on part of a label is lost"
   - id: REQ-PAT-02
     text: Draw.io 側だけで加えた変更を、テキストの保存で失わないこと
+    text_en: "Saving the text does not lose changes made only in Draw.io"
     reason: 図とテキストの両方を編集するため、古いテキストの保存で図の作業が消えると困るため
+    reason_en: "Both sides are edited, so saving older text must not wipe out work done in the diagram"
     status: implemented
     since: 0.1.0
     specs:
       - id: SPEC-PAT-006
         text: 前回のテキストにあり、今回のテキストにないものだけを消す。前回が分からないときは何も消さない
+        text_en: "Delete only what was in the previous text and is missing from the current one. If the previous text is unknown, delete nothing"
       - id: SPEC-PAT-007
         text: Draw.io 側で変えたラベルは、テキスト側で同じところを変えていなければ残す
+        text_en: "Keep labels changed in Draw.io unless the same label also changed in the text"
       - id: SPEC-PAT-008
         text: Draw.io 側で消したものを、テキストの保存で復活させない。反映しなかったことを知らせる
+        text_en: "Do not bring back things deleted in Draw.io when the text is saved. Tell the user they were not applied"
       - id: SPEC-PAT-009
         text: グループを消しても、テキストが知らない中身は残す
+        text_en: "When a group is deleted, keep any contents the text does not know about"
+      - id: SPEC-PAT-018
+        text: 図の中で線やレイヤーに使われている id のノードは作らず、知らせる
+        text_en: "Do not create a node whose id is already used by a line or layer in the diagram. Tell the user instead"
   - id: REQ-PAT-03
     text: 新しく書いたものが、そのまま見られる位置に置かれること
+    text_en: "New items appear where they can be read without further arranging"
     reason: 座標をテキストに書かないため、自動で置く必要があるため
+    reason_en: "Coordinates are not written in the text, so shapes have to be placed automatically"
     status: implemented
     since: 0.1.0
     specs:
       - id: SPEC-PAT-010
         text: 新しいノードを、つながる相手の近くの、ほかと重ならない位置に置く
+        text_en: "Place a new node near the shapes it connects to, without overlapping others"
       - id: SPEC-PAT-011
         text: .drawio がないときは、矢印の流れに沿って左から右に並べた図を作る
+        text_en: "If there is no .drawio file, create a diagram laid out from left to right along the arrows"
       - id: SPEC-PAT-012
         text: 中身が増えてはみ出すときは、グループを広げる
+        text_en: "Enlarge a group when its contents no longer fit"
       - id: SPEC-PAT-013
         text: 新しく並べるとき、列をまたぐ矢印は、間の図形を避けて通す
+        text_en: "In a new layout, route arrows that span columns around the shapes in between"
       - id: SPEC-PAT-014
         text: 今ある図に足した矢印と、つなぎ替えた矢印を、ほかの図形を避けて通す。今ある図形とほかの線は動かさない
+        text_en: "Route arrows that are added or reconnected in an existing diagram around other shapes. Do not move existing shapes or other lines"
       - id: SPEC-PAT-015
         text: 間に何もない矢印には折れ点を付けず、Draw.io の自動の引き方に任せる
+        text_en: "If nothing is in the way, add no waypoints and leave routing to Draw.io"
       - id: SPEC-PAT-016
         text: 新しいノードを、今ある線の上に置かない
+        text_en: "Do not place new nodes on top of existing lines"

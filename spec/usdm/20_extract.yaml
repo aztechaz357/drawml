@@ -1,24 +1,37 @@
 # USDM: 図 → テキスト
 group: EXT
 title: 図からテキストを作る
+title_en: "Creating text from a diagram"
 requirements:
   - id: REQ-EXT-01
     text: すでにある .drawio から、重要な部分だけのテキストを作れること
+    text_en: "Text with only the important parts can be created from an existing .drawio file"
     reason: 手元にある図から使い始められるようにするため
+    reason_en: "So that people can start from diagrams they already have"
     status: implemented
     since: 0.1.0
     specs:
       - id: SPEC-EXT-001
         text: 圧縮された .drawio と、圧縮されていない .drawio の両方を読む
+        text_en: "Read both compressed and uncompressed .drawio files"
       - id: SPEC-EXT-002
         text: HTML のラベルを、改行を残した文字だけのラベルにする
+        text_en: "Convert HTML labels to plain text, keeping line breaks"
       - id: SPEC-EXT-003
         text: 親子関係からグループの入れ子を復元する
+        text_en: "Restore nested groups from parent-child relationships"
       - id: SPEC-EXT-004
         text: ラベルがなく、矢印もつながっていない図形（飾り）と、両端がつながっていない線は、テキストに出さない
+        text_en: "Leave out shapes with neither a label nor an arrow (decorations), and lines not connected at both ends"
       - id: SPEC-EXT-005
         text: Draw.io が付けた読みにくい id を、ラベルから作った id に付け替える。参照も同時に直す
+        text_en: "Replace unreadable ids assigned by Draw.io with ids based on labels, and update references at the same time"
       - id: SPEC-EXT-006
         text: リンクなどの追加情報を持つ図形（UserObject・object）も、ふつうの図形と同じに扱う
+        text_en: "Treat shapes with extra data such as links (UserObject, object) like any other shape"
       - id: SPEC-EXT-007
         text: 線の上に別に置いたラベルを、その線のラベルとして読む
+        text_en: "Read a label placed separately on a line as that line's label"
+      - id: SPEC-EXT-008
+        text: 2 ページ以上ある図は、最初のページだけを扱い、ほかのページがあることを知らせる
+        text_en: "For diagrams with two or more pages, use only the first page and tell the user there are others"

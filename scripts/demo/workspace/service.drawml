@@ -1,0 +1,10 @@
+# My service
+client [Web App]
+
+group backend [Backend] {
+  api [API]       @rounded
+  db  [Database]  @cylinder
+}
+
+client -> api : HTTPS
+api    -> db

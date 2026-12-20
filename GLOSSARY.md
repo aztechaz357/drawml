@@ -1,16 +1,17 @@
-# 用語集
+# Glossary
 
-| 用語                | 意味                                                        |
-| ------------------- | ----------------------------------------------------------- |
-| DSL                 | 特定の目的だけに使う小さな言語。ここでは `.drawml` の書き方 |
-| Draw.io / `.drawio` | 作図ソフトと、その図のファイル。中身は XML                  |
-| XML                 | タグで構造を表すテキストの形式                              |
-| mxCell              | `.drawio` の中で、図形 1 つまたは線 1 本を表すタグ          |
-| ノード              | 矢印でつなぐ図形。`.drawml` の 1 行                         |
-| グループ            | ほかのノードを中に入れる図形                                |
-| 飾り                | ラベルも矢印もない図形。`.drawml` には出さない              |
-| base                | 前回、図に反映したテキスト                                  |
-| 反映                | テキストで変えたところを図に書き込むこと                    |
-| vsix                | VS Code 拡張機能の配布用ファイル                            |
-| USDM                | 要求を「要求・理由・仕様」の階層で書く方法                  |
-| TDD                 | 先に失敗するテストを書き、それを通す実装を書く進め方        |
+| Term                | Meaning                                                                    |
+| ------------------- | -------------------------------------------------------------------------- |
+| DSL                 | A small language for one specific purpose. Here, the `.drawml` syntax      |
+| Draw.io / `.drawio` | A diagramming tool and its file format, which is XML                       |
+| XML                 | A text format that expresses structure with tags                           |
+| mxCell              | The tag for one shape or one line inside a `.drawio` file                  |
+| Node                | A shape that arrows connect. One line in `.drawml`                         |
+| Group               | A shape that contains other nodes                                          |
+| Decoration          | A shape with neither a label nor an arrow. Left out of `.drawml`           |
+| base                | The text as of the last sync with the diagram                              |
+| Apply               | Write what changed in the text into the diagram                            |
+| Pull                | Write what changed in the diagram into the text                            |
+| vsix                | The package file of a VS Code extension                                    |
+| USDM                | A way to write requirements as a hierarchy of requirement, reason and spec |
+| TDD                 | Writing a failing test first, then the code that makes it pass             |

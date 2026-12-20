@@ -8,6 +8,8 @@ Draw.io の図（`.drawio`）の**構造とラベルだけ**を、軽いテキ�
 テキストを保存すれば図に、図を保存すればテキストに、**変えたところだけ**が入ります。
 Draw.io で整えた座標・色・線の曲がりも、テキストに書いたコメントや並び順も、そのまま残ります。
 
+![テキストを保存すると図に図形が増え、図で名前を変えるとテキストが変わる](docs/images/demo.gif)
+
 ```text
 client [Web Browser]
 
@@ -69,7 +71,7 @@ Draw.io で図を編集して保存すると、`foo.drawml` に入ります。
 - 両方で同じところを変えたときは、テキスト側を使い、そのことを知らせます
 - 書きかけ（保存前）のテキストには、取り込むだけで、勝手に保存しません
 
-詳しくは[設計書](docs/design/architecture.md)、用語は[用語集](GLOSSARY.md)にあります。
+詳しくは[文書サイト](https://aztechaz357.github.io/drawml/ja/index.html)にあります（要求仕様書・アーキテクチャ設計書・テスト仕様書・トレーサビリティマトリクス・カバレッジ）。
 
 ## 今の制限
 
@@ -88,9 +90,11 @@ npm ci
 just all           # 整形・型検査・テスト・vsix
 just test-vscode   # 本物の VS Code で確かめる
 just install       # vsix を手元の VS Code に入れる
+just site          # 文書サイトを _site に作る
+just demo          # GIF を撮り直す（ffmpeg と Draw.io Integration が要る）
 ```
 
-イシュー駆動 + TDD で進めます。仕様は [spec](spec/README.md)（USDM）にあり、検証するテストのない仕様は CI が失敗にします。
+イシュー駆動 + TDD で進めます。仕様は [spec](spec/README.md)（USDM）にあり、実装やテストのない仕様があると CI が失敗します。
 
 ## ライセンス
 

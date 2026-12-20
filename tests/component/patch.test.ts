@@ -76,6 +76,7 @@ describe('変えたところだけを書き換える', () => {
     expect(r.xml.split('\n')).toHaveLength(SAMPLE.split('\n').length);
   });
 
+  // @verifies SPEC-PAT-001
   it('UT-PAT-02 矢印のラベルを変えても、色と線の曲がりは残る', () => {
     const r = save(SAMPLE, edit(': HTTPS', ': gRPC'), TEXT);
     expect(changedLines(SAMPLE, r.xml)).toHaveLength(1);
@@ -104,6 +105,7 @@ describe('変えたところだけを書き換える', () => {
     expect(cell(r.xml, 'db').rect).toEqual(cell(SAMPLE, 'db').rect);
   });
 
+  // @verifies SPEC-PAT-004
   it('UT-PAT-05 形を書かないときは、図の形を変えない', () => {
     expect(save(SAMPLE, edit('  @cylinder', ''), TEXT).xml).toBe(SAMPLE);
   });
@@ -117,6 +119,7 @@ describe('変えたところだけを書き換える', () => {
     expect(DrawioFile.parse(r.xml).cells.size).toBe(DrawioFile.parse(SAMPLE).cells.size);
   });
 
+  // @verifies SPEC-PAT-005
   it('UT-PAT-07 同じ 2 つの間の矢印を、ラベルで見分ける', () => {
     const xml = wrap(
       [box('a', 'A'), box('b', 'B'), line('e1', 'a', 'b', 'x'), line('e2', 'a', 'b', 'y')].join(
@@ -130,6 +133,7 @@ describe('変えたところだけを書き換える', () => {
     expect(ids).not.toContain('e1');
   });
 
+  // @verifies SPEC-PAT-017
   it('UT-PAT-08 一部だけの装飾が消えるときは知らせる', () => {
     const xml = wrap(box('a', 'A <b>太字</b>'));
     expect(save(xml, 'a [B]', 'a [A 太字]').warnings).toEqual([
@@ -150,6 +154,7 @@ describe('グループの移動', () => {
     expect(at(r.xml, 'db')).toEqual(at(SAMPLE, 'db'));
   });
 
+  // @verifies SPEC-PAT-003
   it('UT-PAT-11 グループに入れると、中に収まり、ほかと重ならない', () => {
     const next = edit('client [Web Browser]\n', '').replace(
       '  api',
@@ -163,6 +168,7 @@ describe('グループの移動', () => {
     expect(at(r.xml, 'api')).toEqual(at(SAMPLE, 'api'));
   });
 
+  // @verifies SPEC-PAT-003
   it('UT-PAT-12 今ある図形を新しいグループで囲むと、図形は動かず、枠がまわりにできる', () => {
     const xml = wrap([box('a', 'A', [100, 100]), box('b', 'B', [400, 250])].join('\n'));
     const r = save(xml, 'group g [G] {\na [A]\nb [B]\nc [C]\n}', 'a [A]\nb [B]');
@@ -175,6 +181,7 @@ describe('グループの移動', () => {
     expect(order.indexOf('g')).toBeLessThan(order.indexOf('a'));
   });
 
+  // @verifies SPEC-PAT-003
   it('UT-PAT-13 ノードをグループに変えて、中身を足せる', () => {
     const r = save(wrap(box('a', 'A', [10, 10])), 'group a [A] {\nb [B]\n}', 'a [A]');
     expect(extract(r.xml).text).toBe('group a [A] {\n  b [B]\n}\n');
@@ -195,6 +202,7 @@ describe('Draw.io 側の変更を失わない', () => {
     expect(ids).toEqual(['0', '1', 'backend', 'api', 'db', 'e2', 'memo', 'e9']);
   });
 
+  // @verifies SPEC-PAT-006
   it('UT-PAT-21 前回が分からないときは何も消さず、知らせる', () => {
     const r = save(SAMPLE, 'client [Browser]');
     expect([...DrawioFile.parse(r.xml).cells.keys()]).toEqual([
@@ -244,6 +252,7 @@ describe('Draw.io 側の変更を失わない', () => {
     expect(r.xml).toContain('<mxPoint x="400" y="250" />');
   });
 
+  // @verifies SPEC-PAT-006
   it('UT-PAT-25 消したノードにつながる線も消える', () => {
     const r = save(
       gui,
@@ -281,6 +290,7 @@ describe('新しいものを置く', () => {
     expect(extract(r.xml).text).toBe(text);
   });
 
+  // @verifies SPEC-PAT-011
   it('UT-PAT-32 グループをまたぐ矢印でも、グループごと並べる', () => {
     const text =
       'web [Web]\n\ngroup g [G] {\n  api [API]\n  db  [DB]  @cylinder\n}\n\nweb -> api : HTTPS\napi --> db\n';
@@ -305,6 +315,7 @@ describe('新しいものを置く', () => {
     expect(at(r.xml, 'api')).toEqual(at(SAMPLE, 'api'));
   });
 
+  // @verifies SPEC-PAT-012
   it('UT-PAT-35 囲んだ枠が中身に合わせて広がり、外の新しいノードと重ならない', () => {
     const xml = wrap(box('a', 'A', [400, 100]));
     const r = save(xml, 'group g [G] {\na [A]\nb [B]\n}\nc [C]\na -> c', 'a [A]');
@@ -335,6 +346,7 @@ describe('新しいものを置く', () => {
     expect(cell(r.xml, 'e1').points).toEqual(cell(xml, 'e1').points);
   });
 
+  // @verifies SPEC-PAT-014
   it('UT-PAT-39 つなぎ替えた矢印も避ける。グループの中に置かれた線でも位置がずれない', () => {
     const inner = line('e1', 'a', 'b', 'x').replace('parent="1"', 'parent="g"');
     const xml = wrap(
@@ -373,6 +385,7 @@ describe('新しいものを置く', () => {
     expectClear(r.xml, ['a', 'b', 'c']);
   });
 
+  // @verifies SPEC-PAT-014
   it('UT-PAT-44 まっすぐ避けられるときは、折れ点 2 つで道を固定する', () => {
     const xml = wrap(
       [
@@ -387,6 +400,7 @@ describe('新しいものを置く', () => {
     expect(points.map((p) => p.y)).toEqual([125, 125]);
   });
 
+  // @verifies SPEC-PAT-014
   it('UT-PAT-42 見えない図形は避けない。折れ点で曲げられない線には付けない', () => {
     const boxes = ['a', 'b', 'c'].map((id, i) => box(id, id, [40 + i * 200, 100]));
     const base = 'a [a]\nb [b]\nc [c]';
@@ -415,11 +429,13 @@ describe('新しいものを置く', () => {
     expectClear(r.xml, ['a', 'b', 'n']);
   });
 
+  // @verifies SPEC-PAT-011
   it('UT-PAT-37 1 対 1 のつながりは、グループの中へもまっすぐ引ける高さに置く', () => {
     const r = save('', 'a [A]\ngroup g [G] {\nb [B]\n}\na -> b');
     expect(at(r.xml, 'a').y).toBe(at(r.xml, 'b').y);
   });
 
+  // @verifies SPEC-PAT-018
   it('UT-PAT-34 線と同じ id のノードは作れないので知らせる', () => {
     expect(save(SAMPLE, `${TEXT}e1 [X]\n`, TEXT).warnings).toEqual([
       '「e1」は図の中で線の id に使われているため、反映しませんでした',

@@ -24,6 +24,7 @@ export interface PullResult {
  * base がなければ、今のテキストを base とみなし、削除だけを止める。
  * text に書き間違いがあってはならない。
  */
+// @trace SPEC-PUL-006 SPEC-PUL-007
 export function pull(source: string, text: string, base?: string): PullResult {
   const current = parse(text).diagram;
   const old = base === undefined ? current : parse(base).diagram;
@@ -81,6 +82,7 @@ class Merger {
   }
 
   /** 今ある矢印の行を直す。ノードがそろってから行う変更は、後で呼ぶ関数にして返す。 */
+  // @trace SPEC-PUL-001 SPEC-PUL-005
   private mergeEdges(): () => void {
     const lines = [...this.outline.edges];
     const toNow = matchEdges(this.old.edges, this.now.edges, true);
@@ -148,6 +150,7 @@ class Merger {
   /** 残す矢印がつながっているノード。 */
   private usedByEdges = new Set<string>();
 
+  // @trace SPEC-PUL-003
   private removeNodes(): void {
     if (!this.canRemove) return;
     for (const before of this.old.nodes) {
@@ -163,6 +166,7 @@ class Merger {
     }
   }
 
+  // @trace SPEC-PUL-001 SPEC-PUL-005
   private updateNodes(): void {
     for (const after of this.now.nodes) {
       const before = this.oldNodes.get(after.id);
@@ -180,6 +184,7 @@ class Merger {
     }
   }
 
+  // @trace SPEC-PUL-002
   private addNodes(): void {
     const add = (node: DiagramNode) => {
       if (this.outline.has(node.id) || this.oldNodes.has(node.id)) return;
@@ -190,6 +195,7 @@ class Merger {
     this.now.nodes.forEach(add);
   }
 
+  // @trace SPEC-PUL-004
   private moveNodes(): void {
     let waiting = this.now.nodes.filter((after) => {
       const before = this.oldNodes.get(after.id);

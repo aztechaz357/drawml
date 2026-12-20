@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { lineEdits } from '../../src/core/lines';
 
 describe('行の差分', () => {
+  // @verifies SPEC-PUL-001
   it.each([
     ['a\nb\nc', 'a\nX\nc', 1],
     ['a\nb\nc\nd', 'a\nc\nd\ne', 2],
