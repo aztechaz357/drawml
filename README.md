@@ -1,5 +1,7 @@
 # drawml
 
+[![CI](https://github.com/aztechaz357/drawml/actions/workflows/ci.yml/badge.svg)](https://github.com/aztechaz357/drawml/actions/workflows/ci.yml)
+
 Draw.io の図（`.drawio`）の**構造とラベルだけ**を、軽いテキスト（`.drawml`）で読み書きする VS Code 拡張機能です。
 保存すると、テキストで変えたところだけが図に入ります。Draw.io で整えた座標・色・線の曲がりは変わりません。
 
@@ -16,6 +18,10 @@ client -> api  : HTTPS
 api    -> auth : JWT 検証
 api   --> db   : SQL クエリ
 ```
+
+[examples/web-service.drawml](examples/web-service.drawml) から作った図:
+
+![作られた図](docs/images/web-service.png)
 
 ## 使い方
 

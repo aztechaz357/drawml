@@ -27,6 +27,21 @@ async function replace(doc, from, to) {
   await vscode.workspace.applyEdit(edit);
 }
 
+/** SCREENSHOT_DIR があれば、VS Code の窓を撮る（run.mjs が開けた検証用のポートを使う）。 */
+async function screenshot(name) {
+  const dir = process.env.SCREENSHOT_DIR;
+  if (!dir) return;
+  const pages = await (await fetch(`http://127.0.0.1:${process.env.CDP_PORT}/json`)).json();
+  const page = pages.find((p) => p.type === 'page' && p.url.includes('workbench'));
+  const socket = new WebSocket(page.webSocketDebuggerUrl);
+  await new Promise((r) => socket.addEventListener('open', r, { once: true }));
+  const answer = new Promise((r) => socket.addEventListener('message', r, { once: true }));
+  socket.send(JSON.stringify({ id: 1, method: 'Page.captureScreenshot', params: {} }));
+  const { result } = JSON.parse((await answer).data);
+  writeFileSync(join(dir, name), Buffer.from(result.data, 'base64'));
+  socket.close();
+}
+
 const tests = {
   // @verifies SPEC-VSC-002
   async 'SIT-01 保存すると .drawio がなければ作り、あれば変えたところだけ反映する'() {
@@ -86,9 +101,39 @@ const tests = {
     await text.save();
     await until(() => read('gui.drawio').includes('value="API v2"'), '反映');
     assert.match(read('gui.drawio'), /value="Aurora"/);
-    assert.ok(!figure.isDirty);
+    await until(() => !figure.isDirty, '図の保存');
   },
 };
+
+if (process.env.DRAWIO_EXTENSION) {
+  tests['SIT-05 Draw.io の画面を開いたままでも反映でき、書き戻されない'] = async () => {
+    const figure = vscode.Uri.file(path('web-service.drawio'));
+    await vscode.commands.executeCommand('vscode.openWith', figure, 'hediet.vscode-drawio-text');
+    await new Promise((r) => setTimeout(r, 6000)); // 画面の読み込みを待つ
+    const text0 = await vscode.workspace.openTextDocument(path('web-service.drawml'));
+    const doc = (await vscode.window.showTextDocument(text0, vscode.ViewColumn.Beside)).document;
+    await screenshot('before.png');
+    for (const [from, to] of [
+      ['[Web Browser]', '[ブラウザー]'],
+      ['[メール送信]', '[通知サービス]'],
+    ]) {
+      await replace(doc, from, to);
+      const start = Date.now();
+      await doc.save();
+      const label = to.slice(1, -1);
+      await until(() => read('web-service.drawio').includes(label), '反映');
+      console.log(`    保存から反映まで ${Date.now() - start} ms`);
+      await new Promise((r) => setTimeout(r, 3000)); // 画面側が書き戻さないかを見る
+      assert.ok(read('web-service.drawio').includes(label));
+    }
+    await screenshot('after.png');
+    const text = await vscode.workspace.openTextDocument(figure);
+    assert.match(text.getText(), /ブラウザー[\s\S]*通知サービス/);
+    console.log(`    図の未保存の変更: ${text.isDirty}`);
+    const tab = vscode.window.tabGroups.all.flatMap((g) => g.tabs).find((t) => t.input?.viewType);
+    assert.equal(tab?.input.viewType, 'hediet.vscode-drawio-text');
+  };
+}
 
 exports.run = async () => {
   let failed = 0;

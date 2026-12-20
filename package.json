@@ -30,7 +30,7 @@
     "test": "vitest run",
     "cov": "vitest run --coverage",
     "test:vscode": "npm run build && node tests/vscode/run.mjs",
-    "package": "npm run build && vsce package --no-dependencies --allow-missing-repository --no-rewrite-relative-links -o drawml.vsix"
+    "package": "npm run build && vsce package --no-dependencies -o drawml.vsix"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
@@ -103,5 +103,9 @@
   },
   "extensionKind": [
     "workspace"
-  ]
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aztechaz357/drawml.git"
+  }
 }
