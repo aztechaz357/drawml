@@ -1,7 +1,9 @@
 import * as vscode from 'vscode';
 import { extract } from '../core/extract';
+import { ICONS } from '../core/icons';
 import { type LineEdit, lineEdits } from '../core/lines';
 import { t, useLanguage } from '../core/messages';
+import { SHAPES } from '../core/model';
 import { parse } from '../core/parser';
 import { patch } from '../core/patch';
 import { pull } from '../core/pull';
@@ -36,12 +38,43 @@ export function activate(context: vscode.ExtensionContext): void {
     }),
     figures,
     figures.onDidChange((uri) => report(() => sync.run(sibling(uri, '.drawml')))),
+    vscode.languages.registerCompletionItemProvider(
+      LANGUAGE,
+      { provideCompletionItems: suggestShapes },
+      '@',
+      '.',
+    ),
     vscode.commands.registerCommand('drawml.extract', (uri?: vscode.Uri) =>
       report(() => sync.extract(uri ?? activeUri())),
     ),
     vscode.commands.registerCommand('drawml.openDiagram', () => report(openDiagram)),
   );
   vscode.workspace.textDocuments.forEach(opened);
+}
+
+// @trace SPEC-VSC-009
+function suggestShapes(
+  doc: vscode.TextDocument,
+  position: vscode.Position,
+): vscode.CompletionItem[] {
+  const before = doc.lineAt(position).text.slice(0, position.character);
+  const at = /^\s*(?!#).*\]\s*(@\S*)$/.exec(before)?.[1];
+  if (at === undefined) return [];
+  const range = new vscode.Range(position.translate(0, -at.length), position);
+  const item = (label: string, detail: string, name = label) => {
+    const found = new vscode.CompletionItem(`@${label}`, vscode.CompletionItemKind.EnumMember);
+    found.detail = detail;
+    found.range = range;
+    found.insertText = `@${name}`;
+    return found;
+  };
+  return [
+    ...SHAPES.map((name) => item(name, '')),
+    // 略称でも探せるように並べ、選んだら正式な名前を入れる
+    ...ICONS.flatMap(({ name, title, aliases }) =>
+      [name, ...aliases].map((label) => item(label, title, name)),
+    ),
+  ];
 }
 
 // @trace SPEC-VSC-003

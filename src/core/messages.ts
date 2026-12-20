@@ -24,7 +24,8 @@ const en = {
   // 書き間違い
   alreadyDefined: (id: string, line: number) => `"${id}" is already defined on line ${line}`,
   unmatchedBrace: 'No matching {',
-  unknownShape: (shape: string) => `Unknown shape "@${shape}"`,
+  unknownShape: (shape: string, close: string | undefined) =>
+    `Unknown shape "@${shape}"${close ? `. Did you mean @${close}?` : ''}`,
   idOutsideGroup: 'A line with only an id must be inside a group',
   unreadableLine: 'Cannot understand this line',
   unclosedGroup: (id: string) => `Group "${id}" is not closed (missing })`,
@@ -84,7 +85,8 @@ const en = {
 const ja: typeof en = {
   alreadyDefined: (id, line) => `「${id}」は ${line} 行目で定義済みです`,
   unmatchedBrace: '対応する { がありません',
-  unknownShape: (shape) => `「@${shape}」という形はありません`,
+  unknownShape: (shape, close) =>
+    `「@${shape}」という形はありません${close ? `。@${close} のことですか？` : ''}`,
   idOutsideGroup: 'id だけの行は、グループの中で使います',
   unreadableLine: '読み取れない行です',
   unclosedGroup: (id) => `グループ「${id}」が閉じられていません（} がありません）`,

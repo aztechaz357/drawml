@@ -19,6 +19,7 @@ flowchart TD
 | --------------------------------- | --------------------------------------------------------------------------------------- |
 | `core/model.ts`                   | Types for the diagram structure (nodes and arrows)                                      |
 | `core/parser.ts` / `formatter.ts` | Text ⇔ structure                                                                        |
+| `core/icons.ts` / `icons.data.ts` | Names of AWS and Azure icons. `scripts/icons.ts` generates the data                     |
 | `core/style.ts` / `label.ts`      | Converts Draw.io styles and HTML labels                                                 |
 | `core/drawio.ts`                  | Reads and writes `.drawio` XML, including decompression                                 |
 | `core/extract.ts`                 | Diagram → structure, and replacing ids                                                  |
@@ -79,7 +80,7 @@ Rules:
 
 - Only the first page of a multi-page diagram is used. Other pages are not changed
 - Formatting on part of a label (bold, color) is lost when that label changes in the text, and the user is told. Formatting of the whole label is kept
-- Only 11 shapes have a name in the text. Other shapes (UML, electrical) keep their style, but cannot be created from text
+- Only 11 basic shapes and the AWS and Azure icons have a name in the text. Other shapes (UML, electrical) keep their style, but cannot be created from text
 - Arrowhead types (inheritance, composition) and terminals of a part are kept in the diagram but not shown in the text
 - Arrows avoid shapes only when they are added or reconnected. Moving shapes later does not reroute them
 - Arrows enclosed on all sides, and arrows whose path cannot be set with waypoints such as curves, are left to Draw.io's automatic routing

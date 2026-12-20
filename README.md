@@ -60,16 +60,31 @@ Unreadable ids such as `sXNEu…-1` are replaced with ids based on the labels. T
 
 Shapes: `rect` `rounded` `ellipse` `diamond` `hexagon` `cylinder` `cloud` `actor` `document` `note` `text`
 
-### Other shapes: AWS, UML, electrical and more
+### AWS and Azure icons
 
-Text can set only the 11 shapes above. Draw.io has far more, and **drawml keeps the ones it does not know as they are**: shape, icon, colors and size do not change, and you can still edit the label and arrows in the text. Such a node simply has no `@shape`.
+Write `@aws.` or `@azure.` and the service name. About 1,000 icons are available. In VS Code, type `@` to search them, or see the [full list](https://aztechaz357.github.io/drawml/shapes.html).
+
+```text
+group vpc [VPC] {
+  fn [Order Function] @aws.lambda
+  db [Orders]         @aws.dynamodb
+}
+
+fn -> db
+```
+
+Draw.io draws the icons. drawml only writes their names into the diagram, so an older Draw.io may show the newest icons as a plain colored square.
+
+### Other shapes: UML, electrical and more
+
+Draw.io has many more shapes, and **drawml keeps the ones it does not know as they are**: shape, colors and size do not change, and you can still edit the label and arrows in the text. Such a node simply has no `@shape`.
 
 You cannot create those shapes from text yet. Draw them in Draw.io, then edit the labels and arrows as text.
 
 | Diagram                           | Editing as text | What to expect                                                                                          |
 | --------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------- |
 | System structure, flowchart, DFD  | Works well      |                                                                                                         |
-| AWS, Azure                        | Works well      | Icons are kept. Nodes added in text are plain shapes, without an icon                                   |
+| AWS, Azure                        | Works well      | Frames such as VPC are kept, but groups added in text are plain frames                                  |
 | State machine, component, package | Works well      | Start and end points appear as nodes with an empty label                                                |
 | Circuit                           | Partly          | Connections are shown, but not which terminal of a part a wire is attached to                           |
 | Class                             | Partly          | Attributes added in text appear as boxes, not rows. Inheritance is shown as a plain `->`                |
@@ -99,7 +114,7 @@ For details, see the [documentation site](https://aztechaz357.github.io/drawml/)
 
 ## Limitations
 
-- Only 11 shapes can be set from text. See [Other shapes](#other-shapes-aws-uml-electrical-and-more)
+- Text can set only 11 basic shapes and the AWS and Azure icons. See [Other shapes](#other-shapes-uml-electrical-and-more)
 - Arrows avoid other shapes only when you add or reconnect them in the text. Moving shapes later does not reroute them
 - Only the first page of a multi-page diagram is used
 - Renaming an id creates a new node
@@ -119,6 +134,7 @@ just test-vscode   # test in a real VS Code
 just install       # install the vsix into your VS Code
 just site          # build the documentation site in _site
 just demo          # record the GIF again (needs ffmpeg and Draw.io Integration)
+node scripts/icons.ts <drawio webapp folder>   # update the icon list from Draw.io
 ```
 
 Development is issue-driven and test-first. Requirements are in [spec](spec/README.md) (USDM), and CI fails if any spec has no implementation or no test.

@@ -1,5 +1,5 @@
 import type { Cell, DrawioFile, Point, Rect } from './drawio';
-import { header } from './layout';
+import { header, labelBelow } from './layout';
 import { type Around, autoLine, grow, hits, type Line, lineLength, routeLine } from './router';
 import { styleValue } from './style';
 
@@ -19,6 +19,7 @@ export function wire(file: DrawioFile, edges: Iterable<Cell>): void {
   const shapes = cells
     .filter((c) => c.isVertex && !file.isOnEdge(c) && !isHidden(c))
     .map((cell) => ({ cell, rect: file.absolute(cell) }));
+  const labels = shapes.flatMap(({ cell, rect }) => labelBelow(cell, rect) ?? []);
   const drawn = drawnLines(file);
   const lines = [...drawn].flatMap(([edge, line]) => (todo.has(edge) ? [] : [line]));
   const blocked: { edge: Cell; source: Rect; target: Rect; auto: Line; obstacles: Rect[] }[] = [];
@@ -26,7 +27,9 @@ export function wire(file: DrawioFile, edges: Iterable<Cell>): void {
     const auto = drawn.get(edge);
     if (!auto) continue;
     const { source, target } = endsOf(file, edge) as Ends;
-    const obstacles = shapes.map((s) => s.rect).filter((r) => isBetween(r, source, target));
+    const obstacles = [...shapes.map((s) => s.rect), ...labels].filter((r) =>
+      isBetween(r, source, target),
+    );
     const isClear = !obstacles.some((r) => hits(auto, grow(r, NEAR)));
     if (isClear || !BENDABLE.includes(styleValue(edge.style, 'edgeStyle'))) lines.push(auto);
     else blocked.push({ edge, source, target, auto, obstacles });

@@ -2,6 +2,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { renderSite, type SiteInput } from '../../scripts/site';
 import { readGroups, readTests, readTraces } from '../../scripts/trace';
+import { ICONS } from '../../src/core/icons';
+import { SHAPES } from '../../src/core/model';
 
 const read = (path: string) => readFileSync(path, 'utf8');
 const doc = (path: string) => ({ en: read(`${path}.md`), ja: read(`${path}.ja.md`) });
@@ -31,7 +33,7 @@ describe('文書サイト', () => {
   // @verifies SPEC-DEV-003
   it('SA-12 すべての文書が両方の言語にあり、サイトの中のリンクが切れていない', () => {
     const names = ['index', 'requirements', 'architecture', 'tests', 'traceability', 'coverage'];
-    for (const name of [...names, 'glossary']) {
+    for (const name of [...names, 'shapes', 'glossary']) {
       const [en, ja] = [page(`${name}.html`), page(`ja/${name}.html`)];
       expect(en).toContain(`href="ja/${name}.html" lang="ja"`);
       expect(ja).toContain(`href="../${name}.html" lang="en"`);
@@ -71,6 +73,16 @@ describe('文書サイト', () => {
     expect(workflow).toMatch(/push:\s+branches: \[main\]/);
     for (const step of ['run site:test', 'run test:vscode', 'run site\n', 'deploy-pages']) {
       expect(workflow).toContain(step);
+    }
+  });
+
+  // @verifies SPEC-DEV-006
+  it('SA-16 使える形とアイコンの名前が、すべて載っている', () => {
+    for (const path of ['shapes.html', 'ja/shapes.html']) {
+      const names = new Set([...page(path).matchAll(/<code>@([\w.]+)<\/code>/g)].map((m) => m[1]));
+      for (const name of [...SHAPES, ...ICONS.map((i) => i.name)]) {
+        expect(names.has(name), name).toBe(true);
+      }
     }
   });
 

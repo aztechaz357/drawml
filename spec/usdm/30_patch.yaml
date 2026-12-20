@@ -32,6 +32,9 @@ requirements:
       - id: SPEC-PAT-019
         text: 形の名前がない図形（UML・電気など）も、ラベルやつながりを変えたときに、元の形のまま残す
         text_en: "Shapes without a name in the text (UML, electrical and so on) keep their look when their labels or connections change"
+      - id: SPEC-PAT-020
+        text: 名前で指定した AWS と Azure のアイコンを、Draw.io のパレットから置いたときと同じ絵と大きさで作る
+        text_en: "Create AWS and Azure icons given by name with the same image and size as when placed from the Draw.io palette"
   - id: REQ-PAT-02
     text: Draw.io 側だけで加えた変更を、テキストの保存で失わないこと
     text_en: "Saving the text does not lose changes made only in Draw.io"
@@ -84,3 +87,6 @@ requirements:
       - id: SPEC-PAT-016
         text: 新しいノードを、今ある線の上に置かない
         text_en: "Do not place new nodes on top of existing lines"
+      - id: SPEC-PAT-021
+        text: 図形の下に出るラベルに、新しいノードも、足した矢印も重ねない
+        text_en: "Do not place new nodes or added arrows over labels shown below a shape"

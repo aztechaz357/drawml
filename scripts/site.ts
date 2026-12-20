@@ -1,5 +1,7 @@
 // 文書サイトのページを作る。ファイルの読み書きは build-site.ts が行う
 import { marked } from 'marked';
+import { ICONS } from '../src/core/icons.ts';
+import { SHAPES } from '../src/core/model.ts';
 import type { Group, Lang, Place, Spec, TestCase, Text, Trace } from './trace.ts';
 
 export type Result = 'passed' | 'failed';
@@ -31,6 +33,7 @@ const NAV = {
   tests: { en: 'Tests', ja: 'テスト仕様書' },
   traceability: { en: 'Traceability', ja: 'トレーサビリティ' },
   coverage: { en: 'Coverage', ja: 'カバレッジ' },
+  shapes: { en: 'Shapes', ja: '形の一覧' },
   glossary: { en: 'Glossary', ja: '用語集' },
 } satisfies Record<string, Text>;
 type Page = keyof typeof NAV;
@@ -209,6 +212,7 @@ ${card('architecture', 'Layers, the three-way comparison, and design decisions.'
 ${card('tests', 'Test levels, and every test case with its latest result.', 'テストレベルと、全テストケースの最新の結果。')}
 ${card('traceability', 'Which code implements each spec, and which tests verify it.', '仕様ごとの、実装した場所と確かめたテスト。')}
 ${card('coverage', 'How much of core the tests run, file by file.', 'テストが core をどれだけ通ったか。ファイルごと。')}
+${card('shapes', 'Every shape and icon name you can use.', '使える形とアイコンの名前。')}
 ${card('glossary', 'Terms used in these documents.', '文書で使う言葉の意味。')}
 </ul>`;
   }
@@ -241,6 +245,34 @@ ${groups.join('\n')}`;
   }
   private glossary(): string {
     return this.markdown(this.input.docs.glossary[this.lang]);
+  }
+
+  // @trace SPEC-DEV-006
+  private shapes(): string {
+    const name = (n: string) => `<code>@${n}</code>`;
+    const icons = (service: string) =>
+      ICONS.filter((i) => i.name.startsWith(`${service}.`))
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map((i) => {
+          const short = i.aliases.map(name).join(' ');
+          return `<tr>${cells('td', [name(i.name), esc(i.title), short])}</tr>`;
+        });
+    const head = [
+      this.say('Name', '名前'),
+      this.say('Service', 'サービス'),
+      this.say('Also accepted', '略称'),
+    ];
+    return `<h1>${this.say('Shapes and icons', '形とアイコンの一覧')}</h1>
+<p class="lead">${this.say(
+      'Names you can write after a label, such as <code>fn [Orders] @aws.lambda</code>. In VS Code, type <code>@</code> to search them.',
+      'ラベルの後ろに書ける名前です（例: <code>fn [注文] @aws.lambda</code>）。VS Code では <code>@</code> を打つと探せます。',
+    )}</p>
+<h2 id="basic">${this.say('Basic shapes', '基本の形')}</h2>
+<p>${SHAPES.map(name).join(' ')}</p>
+<h2 id="aws">AWS</h2>
+${table(head, icons('aws'))}
+<h2 id="azure">Azure</h2>
+${table(head, icons('azure'))}`;
   }
 
   private tests(): string {

@@ -35,3 +35,6 @@ requirements:
       - id: SPEC-EXT-008
         text: 2 ページ以上ある図は、最初のページだけを扱い、ほかのページがあることを知らせる
         text_en: "For diagrams with two or more pages, use only the first page and tell the user there are others"
+      - id: SPEC-EXT-009
+        text: 図にある AWS と Azure のアイコンを、その名前で読む
+        text_en: "Read AWS and Azure icons in a diagram by name"

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 (2026-12-20)
+
+- AWS and Azure icons can be created from text, for example `@aws.lambda` and `@azure.cosmos_db`
+- Typing `@` lists shapes and icons
+- Unknown shape names now come with a suggestion
+- New nodes are not placed over labels shown below icons
+
 ## 0.5.1 (2026-12-20)
 
 First release on the Visual Studio Marketplace.

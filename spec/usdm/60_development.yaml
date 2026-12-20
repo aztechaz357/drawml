@@ -33,6 +33,9 @@ requirements:
       - id: SPEC-DEV-004
         text: テスト仕様書に、サイトを作ったときの実行結果を出す。実行していないテストは、未実行と示す
         text_en: 'Show the results from when the site was built in the test specification. Mark tests that were not run as "not run"'
+      - id: SPEC-DEV-006
+        text: 使える形とアイコンの名前の一覧を、サイトに載せる
+        text_en: "List the names of all shapes and icons on the site"
   - id: REQ-DEV-03
     text: 使い方が、説明を読まなくても分かること
     text_en: "How to use it is clear without reading instructions"
