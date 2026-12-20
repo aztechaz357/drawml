@@ -1,10 +1,18 @@
 import { DrawioFile } from './drawio';
 import { friendlyIds, readDiagram } from './extract';
 import { format } from './formatter';
+import { alignJoints, writtenBalls } from './joint';
 import { matchEdges, samePair } from './match';
 import { t } from './messages';
-import type { Diagram, DiagramEdge, DiagramNode } from './model';
-import { Outline } from './outline';
+import {
+  type Arrow,
+  canonical,
+  type Diagram,
+  type DiagramEdge,
+  type DiagramNode,
+  flipArrow,
+} from './model';
+import { type Item, Outline } from './outline';
 import { parse } from './parser';
 import { findRenames, renameDiagram } from './rename';
 
@@ -33,17 +41,18 @@ export function pull(source: string, text: string, base?: string, isDraft = fals
   const file = DrawioFile.parse(source);
   // 図の側を先に新しい id にそろえると、後は id が変わっていないのと同じに扱える
   const moved = new Map([...findRenames(written, current)].filter(([, id]) => !file.cells.has(id)));
-  const old = renameDiagram(written, moved);
   const isMoved = [...moved.keys()].some((id) => file.cells.has(id));
   if (isMoved) file.rename(moved);
+  const balls = writtenBalls(file, current);
+  const old = alignJoints(file, renameDiagram(written, moved), balls);
   const known = new Set([...current.nodes, ...old.nodes].map((n) => n.id));
   const renamed = friendlyIds(
     file,
-    readDiagram(file, known).diagram.nodes.filter((n) => !known.has(n.id)),
+    readDiagram(file, known, balls).diagram.nodes.filter((n) => !known.has(n.id)),
     [...known, ...moved.keys()],
   );
   if (renamed.size > 0) file.rename(renamed);
-  const now = readDiagram(file, known).diagram;
+  const now = readDiagram(file, known, balls).diagram;
 
   const merged = new Merger(text, current, old, now, base !== undefined).run();
   if (isDraft && isMoved) file.rename(new Map([...moved].map(([from, to]) => [to, from])));
@@ -56,6 +65,7 @@ export function pull(source: string, text: string, base?: string, isDraft = fals
         ? readDiagram(
             file,
             written.nodes.map((n) => n.id),
+            writtenBalls(file, written),
           ).diagram
         : now,
     ),
@@ -68,18 +78,25 @@ const index = (d: Diagram) => new Map(d.nodes.map((n) => [n.id, n]));
 class Merger {
   private readonly outline: Outline;
   private readonly conflicts: string[] = [];
+  private readonly current: Diagram;
+  private readonly old: Diagram;
+  /** -o)- と書いた行か。current の矢印と同じ順。 */
+  private readonly isFlipped: boolean[];
   private readonly currentNodes: Map<string, DiagramNode>;
   private readonly oldNodes: Map<string, DiagramNode>;
   private readonly nowNodes: Map<string, DiagramNode>;
 
   constructor(
     text: string,
-    private readonly current: Diagram,
-    private readonly old: Diagram,
+    current: Diagram,
+    old: Diagram,
     private readonly now: Diagram,
     private readonly canRemove: boolean,
   ) {
     this.outline = new Outline(text);
+    this.isFlipped = current.edges.map((e) => e.arrow === '-o)-');
+    this.current = { ...current, edges: current.edges.map(canonical) };
+    this.old = { ...old, edges: old.edges.map(canonical) };
     this.currentNodes = index(current);
     this.oldNodes = index(old);
     this.nowNodes = index(now);
@@ -131,7 +148,7 @@ class Merger {
         later.push(() => {
           const isEnd = part === 'source' || part === 'target';
           if (!isEnd || this.outline.has(after[part]))
-            this.outline.setEdge(line, part, after[part]);
+            this.setEdge(line, part, after[part], this.isFlipped[c] ?? false);
         });
       }
     });
@@ -159,6 +176,14 @@ class Merger {
     return () => {
       for (const change of later) change();
     };
+  }
+
+  /** 矢印の行の一部を変える。-o)- と書いた行では、向きを合わせる。 */
+  private setEdge(line: Item, part: keyof DiagramEdge, value: string, isFlipped: boolean): void {
+    const other = { source: 'target', target: 'source', label: 'label', arrow: 'arrow' } as const;
+    if (!isFlipped) this.outline.setEdge(line, part, value);
+    else if (part === 'arrow') this.outline.setEdge(line, part, flipArrow(value as Arrow));
+    else this.outline.setEdge(line, other[part], value);
   }
 
   /** 残す矢印がつながっているノード。 */

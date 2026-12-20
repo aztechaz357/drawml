@@ -97,6 +97,34 @@ export function withShape(style: string, shape: Shape): string {
   return write(next);
 }
 
+/** 線の端。始点の側か、終点の側か。 */
+export type Side = 'start' | 'end';
+
+/** 線の端の形（classic・oval など）。何も付いていなければ none。 */
+export function headOf(style: string, side: Side): string {
+  return read(style).get(`${side}Arrow`) ?? (side === 'end' ? 'classic' : 'none');
+}
+
+/** 2 本の線の、端の形と大きさだけを入れ替える。 */
+export function swapHeads(a: [string, Side], b: [string, Side]): [string, string] {
+  const [from, to] = [read(a[0]), read(b[0])];
+  for (const part of ['Arrow', 'Fill', 'Size']) {
+    const [keyA, keyB] = [a[1] + part, b[1] + part];
+    const [x, y] = [from.get(keyA), to.get(keyB)];
+    if (y === undefined) from.delete(keyA);
+    else from.set(keyA, y);
+    if (x === undefined) to.delete(keyB);
+    else to.set(keyB, x);
+  }
+  return [write(from), write(to)];
+}
+
+export function withStyles(style: string, values: Record<string, string>): string {
+  const map = read(style);
+  for (const [key, value] of Object.entries(values)) map.set(key, value);
+  return write(map);
+}
+
 export function arrowOf(style: string): Arrow {
   const map = read(style);
   const start = (map.get('startArrow') ?? 'none') !== 'none';

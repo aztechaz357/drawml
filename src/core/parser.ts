@@ -1,7 +1,7 @@
 import { closestShape, resolveShape } from './icons';
 import { t } from './messages';
 import {
-  ARROWS,
+  ARROW_PATTERN,
   type Arrow,
   type Diagram,
   type DiagramEdge,
@@ -26,7 +26,7 @@ export interface ParseResult {
 export const GROUP = new RegExp(`^group\\s+(${ID_PATTERN})\\s*(?:\\[(.*)\\])?\\s*\\{$`, 'du');
 export const NODE = new RegExp(`^(${ID_PATTERN})\\s*\\[(.*)\\]\\s*(?:@(\\S+))?$`, 'du');
 export const EDGE = new RegExp(
-  `^(${ID_PATTERN})\\s*(${ARROWS.join('|')})\\s*(${ID_PATTERN})\\s*(?::\\s*(.*))?$`,
+  `^(${ID_PATTERN})\\s*(${ARROW_PATTERN})\\s*(${ID_PATTERN})\\s*(?::\\s*(.*))?$`,
   'du',
 );
 export const REF = new RegExp(`^${ID_PATTERN}$`, 'du');

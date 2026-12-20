@@ -155,3 +155,15 @@ UT-CMP-02: Lists nothing in definitions, labels, comments and group names
 UT-CMP-03: Covers the whole id when the cursor is in the middle of it
 UT-CMP-04: Does not list ids when a space is typed at the start of a line
 SIT-15: Defined ids are listed with their labels while writing an arrow
+UT-JNT-01: Reads and writes -(o- and -o)-, and underlines misspelled ones
+UT-JNT-02: Reads the circle and its two lines from a diagram as one line
+UT-JNT-03: Reads forms that do not fit on one line as a shape and arrows
+UT-JNT-04: Swaps the required and provided sides without moving anything
+UT-JNT-05: Swaps the right one when the same two shapes are connected twice
+UT-JNT-06: Changes the label and the connected shape on the same circle
+UT-JNT-07: Creates the same form as the palette in a free spot between the shapes
+UT-JNT-08: Removes the circle and both lines with the line, the shape or the arrow kind
+UT-JNT-09: Brings changes made in the diagram back, also into lines written as -o)-
+UT-JNT-10: Keeps older text that writes the circle as a shape, and allows rewriting it
+UT-JNT-11: Does not mix up a new shape that uses the id of a hidden circle
+SIT-16: Swapping the sides in text shows up in the open Draw.io editor

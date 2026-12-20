@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DrawioFile } from '../../src/core/drawio';
 import { readDiagram } from '../../src/core/extract';
 import { format } from '../../src/core/formatter';
-import { ARROWS, type Diagram, type DiagramNode } from '../../src/core/model';
+import { ARROWS, canonical, type Diagram, type DiagramNode } from '../../src/core/model';
 import { parse } from '../../src/core/parser';
 import { patch } from '../../src/core/patch';
 import { pull } from '../../src/core/pull';
@@ -79,7 +79,10 @@ function mutate(d: Diagram, rnd: (n: number) => number, serial: () => number): D
 
 const shape = (d: Diagram) => ({
   nodes: d.nodes.map((n) => [n.id, n.label, n.parent, n.group, n.shape].join('|')).sort(),
-  edges: d.edges.map((e) => [e.source, e.arrow, e.target, e.label].join('|')).sort(),
+  edges: d.edges
+    .map(canonical)
+    .map((e) => [e.source, e.arrow, e.target, e.label].join('|'))
+    .sort(),
 });
 
 // 多くの組み合わせを試すので、遅い CI でも時間切れにしない

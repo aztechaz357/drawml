@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.0 (2026-12-21)
+
+- Connections between required and provided interfaces can be written on one line: `a -(o- b`. Writing `-o)-` swaps the sides
+- Text created from a diagram now uses this form. Existing text that writes the circle as a shape keeps working
+
 ## 0.8.0 (2026-12-21)
 
 - Defined ids are listed with their labels while you write arrows and group members. Search them by id or label

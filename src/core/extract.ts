@@ -1,5 +1,6 @@
 import { type Cell, DrawioFile } from './drawio';
 import { format } from './formatter';
+import { findJoints, Joint, labelOf } from './joint';
 import { labelToText } from './label';
 import { type Diagram, type DiagramEdge, type DiagramNode, ID_PATTERN } from './model';
 import { arrowOf, hasFlag, shapeOf, styleValue } from './style';
@@ -13,10 +14,10 @@ export interface ExtractResult {
   pages: number;
 }
 
-/** 図から読んだ構造と、矢印ごとの元の線（edges と同じ順）。 */
+/** 図から読んだ構造と、矢印ごとの元の線か接続（edges と同じ順）。 */
 export interface Reading {
   diagram: Diagram;
-  edgeCells: Cell[];
+  wires: (Cell | Joint)[];
   hidden: number;
 }
 
@@ -29,23 +30,26 @@ export function extract(source: string): ExtractResult {
   return { text: format(diagram), xml, hidden, pages: file.pages };
 }
 
-/** 線のラベルを持つもの。線そのものか、線の上に 1 つだけ置いたラベル。 */
-// @trace SPEC-EXT-007
-export function edgeLabelCell(file: DrawioFile, edge: Cell): Cell {
-  if (edge.label !== '') return edge;
-  const labels = file.children(edge.id).filter((c) => c.isVertex && c.label !== '');
-  return labels.length === 1 ? (labels[0] as Cell) : edge;
-}
-
-/** keep にある id は、ラベルも矢印もなくても残す。 */
-// @trace SPEC-EXT-003 SPEC-EXT-004
-export function readDiagram(file: DrawioFile, keep: Iterable<string> = []): Reading {
+/** keep にある id は、ラベルも矢印もなくても残す。balls にある丸は、1 行にまとめず図形として読む。 */
+// @trace SPEC-EXT-003 SPEC-EXT-004 SPEC-EXT-010
+export function readDiagram(
+  file: DrawioFile,
+  keep: Iterable<string> = [],
+  balls: Set<string> = new Set(),
+): Reading {
+  const joints = findJoints(file).filter((j) => !balls.has(j.id));
+  const jointOf = new Map(joints.flatMap((j) => j.cells.map((c) => [c, j] as const)));
   const all = [...file.cells.values()];
-  const vertices = all.filter((c) => c.isVertex && !file.isOnEdge(c));
+  const vertices = all.filter((c) => c.isVertex && !file.isOnEdge(c) && !jointOf.has(c));
   const isVertex = new Set(vertices.map((c) => c.id));
-  const edgeCells = all.filter(
-    (c) => c.isEdge && isVertex.has(c.ref('source') ?? '') && isVertex.has(c.ref('target') ?? ''),
-  );
+  const isWire = (c: Cell) =>
+    c.isEdge && isVertex.has(c.ref('source') ?? '') && isVertex.has(c.ref('target') ?? '');
+  const wires = [...new Set(all.flatMap((c) => jointOf.get(c) ?? (isWire(c) ? c : [])))];
+  const edges = wires.map((w): DiagramEdge => {
+    if (w instanceof Joint) return w.edge;
+    const [source, target] = [w.ref('source') as string, w.ref('target') as string];
+    return { source, target, label: textOf(labelOf(file, w)), arrow: arrowOf(w.style) };
+  });
 
   // ラベルがあるか、矢印がつながるものと、それらを入れているグループだけを残す
   const shown = new Set<string>();
@@ -60,9 +64,9 @@ export function readDiagram(file: DrawioFile, keep: Iterable<string> = []): Read
   };
   for (const id of keep) show(id);
   for (const c of vertices) if (textOf(c) !== '') show(c.id);
-  for (const e of edgeCells) {
-    show(e.ref('source'));
-    show(e.ref('target'));
+  for (const e of edges) {
+    show(e.source);
+    show(e.target);
   }
 
   const nodes = vertices
@@ -83,17 +87,10 @@ export function readDiagram(file: DrawioFile, keep: Iterable<string> = []): Read
       if (shape) node.shape = shape;
       return node;
     });
-  const edges = edgeCells.map(
-    (c): DiagramEdge => ({
-      source: c.ref('source') as string,
-      target: c.ref('target') as string,
-      label: textOf(edgeLabelCell(file, c)),
-      arrow: arrowOf(c.style),
-    }),
-  );
-  const edgeCount = all.filter((c) => c.isEdge).length;
+  // 接続 1 つは、線 2 本でできている
+  const edgeCount = all.filter((c) => c.isEdge).length - joints.length;
   const hidden = vertices.length - nodes.length + edgeCount - edges.length;
-  return { diagram: { nodes, edges }, edgeCells, hidden };
+  return { diagram: { nodes, edges }, wires, hidden };
 }
 
 function textOf(cell: Cell): string {

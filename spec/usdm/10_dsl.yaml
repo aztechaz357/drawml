@@ -35,6 +35,9 @@ requirements:
       - id: SPEC-DSL-008
         text: "AWS と Azure のアイコンを「@aws.名前」「@azure.名前」で書く。略称と、大文字・小文字やハイフンの違いを受け入れる"
         text_en: 'Write AWS and Azure icons as "@aws.name" and "@azure.name". Accept short names, and differences in case and hyphens'
+      - id: SPEC-DSL-010
+        text: "要求インターフェースと提供インターフェースの接続を「要求する側 -(o- 提供する側 : ラベル」の 1 行で書く。逆向きは -o)- と書く"
+        text_en: 'Write a connection between a required and a provided interface on one line, as "requirer -(o- provider : label". The reverse is -o)-'
       - id: SPEC-DSL-009
         text: 形の名前を間違えたときは、近い名前を示す
         text_en: "When a shape name is wrong, suggest the closest one"
