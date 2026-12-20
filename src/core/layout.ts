@@ -8,6 +8,17 @@ const GAP_Y = 40;
 const PADDING = 30;
 const MARGIN = 20;
 const PAGE_ORIGIN = 40;
+/** 矢印の通り道の高さ。ラベルが 1 行入る。 */
+const LANE = 30;
+
+/** 列をまたぐ矢印の通り道。位置は container の中での値。 */
+export interface Lane {
+  edge: DiagramEdge;
+  container: Cell;
+  left: number;
+  right: number;
+  y: number;
+}
 
 export interface Placement {
   /** 置き場所をこれから決める図形。 */
@@ -34,7 +45,8 @@ export function defaultSize(node: DiagramNode): { width: number; height: number 
 }
 
 /** 新しい図形の位置を、内側のグループから順に決める。今ある図形は動かさない。 */
-export function place(file: DrawioFile, edges: DiagramEdge[], todo: Placement): void {
+export function place(file: DrawioFile, edges: DiagramEdge[], todo: Placement): Lane[] {
+  const lanes: Lane[] = [];
   const { pending, freshGroups, anchors } = todo;
   const parents = new Set<string>();
   for (const id of [...pending, ...anchors.keys()]) {
@@ -80,77 +92,167 @@ export function place(file: DrawioFile, edges: DiagramEdge[], todo: Placement): 
     const links = liftEdges(file, edges, id);
     if (settled.length === 0) {
       const left = container.isVertex ? PADDING : PAGE_ORIGIN;
-      arrange(waiting, links, left, left + header(container));
+      lanes.push(...arrange(container, waiting, links, left, left + header(container)));
     } else {
       fill(container, waiting, settled, links);
     }
-    if (container.isVertex && kids.length > 0)
+    if (container.isVertex && kids.length > 0) {
       resize(container, kids, fresh && anchored.length === 0);
+      if (fresh && anchored.length > 0) anchors.set(id, container.rect);
+    }
   }
+  return lanes;
 }
 
-/** 矢印を、同じ親の子どうしのつながりに直す。 */
-function liftEdges(file: DrawioFile, edges: DiagramEdge[], parent: string): [string, string][] {
+/** 同じ親の子どうしに直した矢印。親の外につながる端は null。 */
+interface Link {
+  source: string | null;
+  target: string | null;
+  edge: DiagramEdge;
+}
+
+function liftEdges(file: DrawioFile, edges: DiagramEdge[], parent: string): Link[] {
   const lift = (id: string): string | null => {
     for (let c = file.cells.get(id); c; c = file.cells.get(c.ref('parent') ?? '')) {
       if (c.ref('parent') === parent) return c.id;
     }
     return null;
   };
-  const links: [string, string][] = [];
-  for (const e of edges) {
-    const [s, t] = [lift(e.source), lift(e.target)];
-    if (s !== null && t !== null && s !== t) links.push([s, t]);
-  }
-  return links;
+  return edges
+    .map((edge) => ({ source: lift(edge.source), target: lift(edge.target), edge }))
+    .filter((l) => l.source !== l.target);
+}
+
+/** 列に並べるもの。図形か、列をまたぐ矢印の通り道。 */
+interface Item {
+  key: string;
+  width: number;
+  height: number;
+  /** 上端から、左右の列と高さを揃える点まで。 */
+  middle: number;
+  cell?: Cell;
+  edge?: DiagramEdge;
 }
 
 /** 矢印の流れに沿って、左から右へ列に並べる。矢印がなければ格子に並べる。 */
-function arrange(cells: Cell[], links: [string, string][], left: number, top: number): void {
-  const columns: Cell[][] = [];
-  if (links.length === 0) {
+function arrange(container: Cell, cells: Cell[], links: Link[], left: number, top: number): Lane[] {
+  const columns = intoColumns(cells, links);
+  const positions = columns.map((column) => {
+    const height = column.reduce((h, i) => h + i.height, 0) + GAP_Y * (column.length - 1);
+    let y = column.length === 1 ? -(column[0] as Item).middle : -height / 2;
+    return column.map((item) => {
+      const at = y;
+      y += item.height + GAP_Y;
+      return at;
+    });
+  });
+  const shift = top - Math.min(0, ...positions.flat());
+  const lanes: Lane[] = [];
+  let x = left;
+  columns.forEach((column, c) => {
+    const width = Math.max(...column.map((i) => i.width));
+    column.forEach((item, i) => {
+      const y = (positions[c]?.[i] ?? 0) + shift;
+      if (item.cell) {
+        item.cell.rect = { ...item.cell.rect, x: x + (width - item.width) / 2, y };
+      } else if (item.edge) {
+        lanes.push({
+          edge: item.edge,
+          container,
+          left: x,
+          right: x + width,
+          y: y + item.height / 2,
+        });
+      }
+    });
+    x += width + GAP_X;
+  });
+  return lanes;
+}
+
+function intoColumns(cells: Cell[], links: Link[]): Item[][] {
+  const columns: Item[][] = [];
+  const add = (column: number, item: Item) => {
+    columns[column] = [...(columns[column] ?? []), item];
+  };
+  const itemOf = (cell: Cell): Item => {
+    const { width, height } = cell.rect;
+    const heading = hasFlag(cell.style, 'swimlane') ? header(cell) : 0;
+    return { key: cell.id, width, height, middle: heading + (height - heading) / 2, cell };
+  };
+  const inner = links.filter((l) => l.source !== null && l.target !== null);
+  if (inner.length === 0) {
     const perRow = Math.ceil(Math.sqrt(cells.length));
     cells.forEach((c, i) => {
-      const column = i % perRow;
-      columns[column] = [...(columns[column] ?? []), c];
+      add(i % perRow, itemOf(c));
     });
-  } else {
-    const rank = ranks(
-      cells.map((c) => c.id),
-      links,
-    );
-    for (const c of cells) {
-      const r = rank.get(c.id) ?? 0;
-      columns[r] = [...(columns[r] ?? []), c];
-    }
-    // 交差を減らすため、前の列のつながる相手の順に並べる
-    const row = new Map<string, number>();
-    for (const column of columns) {
-      const key = (c: Cell) => {
-        const from = links.flatMap(([s, t]) =>
-          t === c.id && row.has(s) ? [row.get(s) as number] : [],
-        );
-        return from.length > 0 ? from.reduce((a, b) => a + b, 0) / from.length : Number.MAX_VALUE;
-      };
-      const keys = new Map(column.map((c) => [c, key(c)]));
-      column.sort((a, b) => (keys.get(a) as number) - (keys.get(b) as number));
-      column.forEach((c, i) => {
-        row.set(c.id, i);
-      });
-    }
+    return columns;
   }
-  const heightOf = (column: Cell[]) =>
-    column.reduce((h, c) => h + c.rect.height, 0) + GAP_Y * (column.length - 1);
-  const tallest = Math.max(0, ...columns.map(heightOf));
-  let x = left;
-  for (const column of columns) {
-    const width = Math.max(...column.map((c) => c.rect.width));
-    let y = top + (tallest - heightOf(column)) / 2;
-    for (const c of column) {
-      c.rect = { ...c.rect, x: x + (width - c.rect.width) / 2, y };
-      y += c.rect.height + GAP_Y;
+
+  const rank = ranks(
+    cells.map((c) => c.id),
+    inner.map((l) => [l.source as string, l.target as string]),
+  );
+  for (const c of cells) add(rank.get(c.id) ?? 0, itemOf(c));
+  const last = columns.length;
+  const before = new Map<string, string[]>();
+  const follow = (key: string, from: string) => before.set(key, [...(before.get(key) ?? []), from]);
+  links.forEach(({ source, target, edge }, n) => {
+    // 外に出る矢印は右へ抜け、外から入る矢印は左から来るとみなす
+    const ends = [
+      source === null ? -1 : (rank.get(source) ?? 0),
+      target === null ? last : (rank.get(target) ?? 0),
+    ] as const;
+    const [from, to] = ends[0] <= ends[1] ? [source, target] : [target, source];
+    let previous = from;
+    for (let c = Math.min(...ends) + 1; c < Math.max(...ends); c++) {
+      const key = `lane ${n} ${c}`;
+      add(c, { key, width: 0, height: LANE, middle: LANE / 2, edge });
+      if (previous !== null) follow(key, previous);
+      previous = key;
     }
-    x += width + GAP_X;
+    if (previous !== null && to !== null) follow(to, previous);
+  });
+
+  // 交差を減らすため、前の列のつながる相手の順に並べる
+  const row = new Map<string, number>();
+  for (const column of columns) {
+    const keys = new Map(
+      column.map((item, i) => {
+        const rows = (before.get(item.key) ?? []).flatMap((k) => row.get(k) ?? []);
+        const mean = rows.reduce((a, b) => a + b, 0) / rows.length;
+        return [item, rows.length > 0 ? mean : i];
+      }),
+    );
+    column.sort((a, b) => (keys.get(a) as number) - (keys.get(b) as number));
+    column.forEach((item, i) => {
+      row.set(item.key, i);
+    });
+  }
+  return columns;
+}
+
+/** 新しい線に、通り道を通る折れ点を付ける。 */
+export function route(file: DrawioFile, lanes: Lane[], lines: Map<DiagramEdge, Cell>): void {
+  for (const [edge, line] of lines) {
+    const [source, target] = [edge.source, edge.target].map((id) =>
+      file.absolute(file.cells.get(id) as Cell),
+    ) as [Rect, Rect];
+    const forward = source.x <= target.x;
+    const [l, r] = forward ? [source, target] : [target, source];
+    const points = lanes
+      .filter((lane) => lane.edge === edge)
+      .map((lane) => {
+        const o = lane.container.isVertex ? file.absolute(lane.container) : { x: 0, y: 0 };
+        return { left: o.x + lane.left, right: o.x + lane.right, y: o.y + lane.y };
+      })
+      .filter((lane) => lane.left >= l.x + l.width && lane.right <= r.x)
+      .sort((a, b) => a.left - b.left)
+      .flatMap(({ left, right, y }) => [
+        { x: left - MARGIN, y },
+        { x: right + MARGIN, y },
+      ]);
+    if (points.length > 0) line.points = forward ? points : points.reverse();
   }
 }
 
@@ -182,7 +284,10 @@ function ranks(ids: string[], links: [string, string][]): Map<string, number> {
 }
 
 /** 今ある図形の間に、つながる相手の近くから空きを探して置く。 */
-function fill(container: Cell, waiting: Cell[], settled: Cell[], links: [string, string][]): void {
+function fill(container: Cell, waiting: Cell[], settled: Cell[], lifted: Link[]): void {
+  const links = lifted.flatMap((l): [string, string][] =>
+    l.source !== null && l.target !== null ? [[l.source, l.target]] : [],
+  );
   const placed = new Map(settled.map((c) => [c.id, c.rect]));
   const queue = [...waiting];
   const minX = container.isVertex ? PADDING : 0;

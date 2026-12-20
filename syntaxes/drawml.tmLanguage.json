@@ -1,0 +1,54 @@
+{
+  "scopeName": "source.drawml",
+  "patterns": [
+    {
+      "match": "^\\s*#.*$",
+      "name": "comment.line.number-sign.drawml"
+    },
+    {
+      "match": "^\\s*(group)\\s+([\\p{L}\\p{N}_]+(?:-[\\p{L}\\p{N}_]+)*)\\s*(?:(\\[.*\\])\\s*)?\\{",
+      "captures": {
+        "1": {
+          "name": "keyword.control.drawml"
+        },
+        "2": {
+          "name": "entity.name.type.drawml"
+        },
+        "3": {
+          "name": "string.unquoted.drawml"
+        }
+      }
+    },
+    {
+      "match": "^\\s*([\\p{L}\\p{N}_]+(?:-[\\p{L}\\p{N}_]+)*)\\s*(\\[.*\\])\\s*(@\\S+)?\\s*$",
+      "captures": {
+        "1": {
+          "name": "variable.other.drawml"
+        },
+        "2": {
+          "name": "string.unquoted.drawml"
+        },
+        "3": {
+          "name": "support.type.drawml"
+        }
+      }
+    },
+    {
+      "match": "^\\s*([\\p{L}\\p{N}_]+(?:-[\\p{L}\\p{N}_]+)*)\\s*(<-->|<->|-->|<--|---|->|<-|--)\\s*([\\p{L}\\p{N}_]+(?:-[\\p{L}\\p{N}_]+)*)\\s*(?::\\s*(.*))?$",
+      "captures": {
+        "1": {
+          "name": "variable.other.drawml"
+        },
+        "2": {
+          "name": "keyword.operator.drawml"
+        },
+        "3": {
+          "name": "variable.other.drawml"
+        },
+        "4": {
+          "name": "string.unquoted.drawml"
+        }
+      }
+    }
+  ]
+}

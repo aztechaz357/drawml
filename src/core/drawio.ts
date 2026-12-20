@@ -15,6 +15,11 @@ const EMPTY = `<mxfile host="drawml">
 </mxfile>
 `;
 
+export interface Point {
+  x: number;
+  y: number;
+}
+
 export interface Rect {
   x: number;
   y: number;
@@ -83,6 +88,28 @@ export class Cell {
       p.setAttribute('x', String(Number(p.getAttribute('x') ?? 0) + dx));
       p.setAttribute('y', String(Number(p.getAttribute('y') ?? 0) + dy));
     }
+  }
+
+  /** 線の折れ点。 */
+  get points(): Point[] {
+    const list = this.inner.getElementsByTagName('Array')[0];
+    return Array.from(list?.getElementsByTagName('mxPoint') ?? []).map((p) => ({
+      x: Number(p.getAttribute('x') ?? 0),
+      y: Number(p.getAttribute('y') ?? 0),
+    }));
+  }
+  set points(points: Point[]) {
+    this.clearPoints();
+    const doc = this.inner.ownerDocument as Document;
+    const list = doc.createElement('Array');
+    list.setAttribute('as', 'points');
+    for (const { x, y } of points) {
+      const p = doc.createElement('mxPoint');
+      p.setAttribute('x', String(Math.round(x)));
+      p.setAttribute('y', String(Math.round(y)));
+      list.appendChild(p);
+    }
+    this.geometry?.appendChild(list);
   }
 
   /** 線の折れ点を消して、引き直させる。 */

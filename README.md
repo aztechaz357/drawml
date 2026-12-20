@@ -1,0 +1,64 @@
+# drawml
+
+Draw.io の図（`.drawio`）の**構造とラベルだけ**を、軽いテキスト（`.drawml`）で読み書きする VS Code 拡張機能です。
+保存すると、テキストで変えたところだけが図に入ります。Draw.io で整えた座標・色・線の曲がりは変わりません。
+
+```text
+client [Web Browser]
+
+group backend [Backend Cluster] {
+  api  [API Gateway]   @rounded
+  auth [認証サービス]  @hexagon
+  db   [PostgreSQL]    @cylinder
+}
+
+client -> api  : HTTPS
+api    -> auth : JWT 検証
+api   --> db   : SQL クエリ
+```
+
+## 使い方
+
+**新しく書く**: `foo.drawml` を作って保存すると、同じフォルダに `foo.drawio` ができます。
+右上の「図を横に開く」で並べて見られます（図の表示には [Draw.io Integration](https://marketplace.visualstudio.com/items?itemName=hediet.vscode-drawio) が必要です）。
+
+**今ある図から始める**: エクスプローラーで `.drawio` を右クリックし、「図からテキスト（.drawml）を作る」を選びます。
+`sXNEu…-1` のような読みにくい id は、ラベルから作った id に付け替わります（`.drawio` 側も変わります）。
+
+## 書き方
+
+| 書くもの | 書き方                                                                                                       |
+| -------- | ------------------------------------------------------------------------------------------------------------ |
+| ノード   | `id [ラベル]`、形を付けるなら `id [ラベル] @cylinder`                                                        |
+| グループ | `group id [ラベル] { … }`（入れ子にできる）                                                                  |
+| 矢印     | `a -> b : ラベル`。`<-`・`<->`・`--`（矢じりなし）。ダッシュを 1 本足すと点線（`-->`・`<--`・`<-->`・`---`） |
+| 改行     | `\n`                                                                                                         |
+| コメント | 行頭の `#`                                                                                                   |
+
+形: `rect` `rounded` `ellipse` `diamond` `hexagon` `cylinder` `cloud` `actor` `document` `note` `text`
+
+## 図を壊さないしくみ
+
+テキスト・図に加えて「前回反映したテキスト」を比べ、人がテキストで変えたところだけを見分けます。
+
+- Draw.io だけで足した図形や変えたラベルは、テキストを保存しても消えません
+- 消えるのは、テキストから自分で消した行だけです
+
+詳しくは[設計書](docs/design/architecture.md)、用語は[用語集](GLOSSARY.md)にあります。
+
+## 今の制限
+
+- Draw.io での変更は、テキストに自動では戻りません
+- 複数ページの図は、最初のページだけを扱います
+- id を書き換えると、別のノードになります
+
+## 開発
+
+```sh
+npm ci
+just all           # 整形・型検査・テスト・vsix
+just test-vscode   # 本物の VS Code で確かめる
+just install       # vsix を手元の VS Code に入れる
+```
+
+イシュー駆動 + TDD で進めます。仕様は [spec](spec/README.md)（USDM）にあり、検証するテストのない仕様は CI が失敗にします。

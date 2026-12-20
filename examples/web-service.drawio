@@ -1,0 +1,21 @@
+<mxfile host="drawml">
+  <diagram name="Page-1" id="page-1">
+    <mxGraphModel grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="client" value="Web Browser" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1"><mxGeometry as="geometry" x="40" y="135" width="120" height="60" /></mxCell>
+        <mxCell id="backend" value="Backend Cluster" style="swimlane;whiteSpace=wrap;html=1;startSize=30;rounded=1;" parent="1" vertex="1"><mxGeometry as="geometry" x="260" y="40" width="620" height="220" /></mxCell>
+        <mxCell id="api" value="API Gateway" style="rounded=1;whiteSpace=wrap;html=1;" parent="backend" vertex="1"><mxGeometry as="geometry" x="30" y="130" width="120" height="60" /></mxCell>
+        <mxCell id="auth" value="認証サービス" style="shape=hexagon;perimeter=hexagonPerimeter2;size=0.25;fixedSize=0;whiteSpace=wrap;html=1;" parent="backend" vertex="1"><mxGeometry as="geometry" x="250" y="60" width="120" height="60" /></mxCell>
+        <mxCell id="db" value="PostgreSQL" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=15;whiteSpace=wrap;html=1;" parent="backend" vertex="1"><mxGeometry as="geometry" x="470" y="85" width="120" height="80" /></mxCell>
+        <mxCell id="mail" value="メール送信" style="ellipse;shape=cloud;whiteSpace=wrap;html=1;" parent="1" vertex="1"><mxGeometry as="geometry" x="980" y="125" width="120" height="80" /></mxCell>
+        <mxCell id="edge-8" value="HTTPS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" parent="1" source="client" target="api" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="edge-9" value="JWT 検証" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" parent="1" source="api" target="auth" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="edge-10" value="SQL クエリ" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;" parent="1" source="api" target="db" edge="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="490" y="215" /><mxPoint x="650" y="215" /></Array></mxGeometry></mxCell>
+        <mxCell id="edge-11" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" parent="1" source="auth" target="db" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="edge-12" value="通知" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" parent="1" source="api" target="mail" edge="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="490" y="285" /><mxPoint x="650" y="285" /><mxPoint x="710" y="260" /><mxPoint x="870" y="260" /></Array></mxGeometry></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -30,7 +30,7 @@
     "test": "vitest run",
     "cov": "vitest run --coverage",
     "test:vscode": "npm run build && node tests/vscode/run.mjs",
-    "package": "npm run build && vsce package --no-dependencies --allow-missing-repository -o drawml.vsix"
+    "package": "npm run build && vsce package --no-dependencies --allow-missing-repository --no-rewrite-relative-links -o drawml.vsix"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
@@ -43,5 +43,65 @@
     "esbuild": "^0.28.2",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
-  }
+  },
+  "activationEvents": [],
+  "contributes": {
+    "languages": [
+      {
+        "id": "drawml",
+        "aliases": [
+          "drawml"
+        ],
+        "extensions": [
+          ".drawml"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "drawml",
+        "scopeName": "source.drawml",
+        "path": "./syntaxes/drawml.tmLanguage.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "drawml.extract",
+        "title": "図からテキスト（.drawml）を作る",
+        "category": "drawml",
+        "icon": "$(list-tree)"
+      },
+      {
+        "command": "drawml.openDiagram",
+        "title": "図を横に開く",
+        "category": "drawml",
+        "icon": "$(open-preview)"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "drawml.extract",
+          "when": "resourceExtname =~ /^\\.(drawio|dio)$/",
+          "group": "navigation@50"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "drawml.extract",
+          "when": "resourceExtname =~ /^\\.(drawio|dio)$/",
+          "group": "navigation"
+        },
+        {
+          "command": "drawml.openDiagram",
+          "when": "resourceLangId == drawml",
+          "group": "navigation"
+        }
+      ]
+    }
+  },
+  "extensionKind": [
+    "workspace"
+  ]
 }

@@ -1,7 +1,7 @@
 import { type Cell, DrawioFile, type Rect } from './drawio';
 import { edgeLabelCell, readDiagram } from './extract';
 import { labelToText, replaceLabel } from './label';
-import { defaultSize, header, place } from './layout';
+import { defaultSize, header, place, route } from './layout';
 import type { Diagram, DiagramEdge, DiagramNode } from './model';
 import {
   arrowOf,
@@ -43,6 +43,7 @@ class Patcher {
   private readonly pending = new Set<string>();
   private readonly freshGroups = new Set<string>();
   private readonly anchors = new Map<string, Rect>();
+  private readonly freshEdges = new Map<DiagramEdge, Cell>();
   private changed = false;
 
   constructor(
@@ -64,11 +65,12 @@ class Patcher {
     for (const node of nodes) this.update(node);
     const staleEdges = this.updateEdges();
     this.removeStale(staleEdges);
-    place(this.file, this.next.edges, {
+    const lanes = place(this.file, this.next.edges, {
       pending: this.pending,
       freshGroups: this.freshGroups,
       anchors: this.anchors,
     });
+    route(this.file, lanes, this.freshEdges);
     this.putGroupsUnderChildren();
     return {
       xml: this.changed ? this.file.serialize() : this.source,
@@ -232,7 +234,8 @@ class Patcher {
         return;
       }
       const { value } = replaceLabel('', edge.label, true);
-      this.file.addEdge(value, newEdgeStyle(edge.arrow), edge.source, edge.target);
+      const style = newEdgeStyle(edge.arrow);
+      this.freshEdges.set(edge, this.file.addEdge(value, style, edge.source, edge.target));
       this.changed = true;
     });
 

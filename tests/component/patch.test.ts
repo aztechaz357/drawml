@@ -275,6 +275,47 @@ describe('新しいものを置く', () => {
     expect(at(r.xml, 'api')).toEqual(at(SAMPLE, 'api'));
   });
 
+  it('UT-PAT-35 囲んだ枠が中身に合わせて広がり、外の新しいノードと重ならない', () => {
+    const xml = wrap(box('a', 'A', [400, 100]));
+    const r = save(xml, 'group g [G] {\na [A]\nb [B]\n}\nc [C]\na -> c', 'a [A]');
+    expect(inside(at(r.xml, 'b'), at(r.xml, 'g'))).toBe(true);
+    expect(overlaps(at(r.xml, 'c'), at(r.xml, 'g'))).toBe(false);
+  });
+
+  // @verifies SPEC-PAT-013
+  it('UT-PAT-36 列をまたぐ矢印は、間の図形を避けて通す', () => {
+    const r = save(
+      '',
+      'group g [G] {\na [A]\nb [B]\nc [C]\n}\nm [M]\na -> b\nb -> c\na -> c : 長い\na -> m\nc -> a : 戻り\nm -> b',
+    );
+    const f = DrawioFile.parse(r.xml);
+    const edges = [...f.cells.values()].filter((c) => c.isEdge);
+    const routed = edges.filter((e) => e.points.length > 0);
+    expect(routed.map((e) => `${e.ref('source')}${e.ref('target')}`)).toEqual(
+      expect.arrayContaining(['ac', 'am', 'ca']),
+    );
+    for (const e of routed) {
+      const p = e.points;
+      for (let i = 1; i < p.length; i++) {
+        const [s, t] = [p[i - 1], p[i]] as [{ x: number; y: number }, { x: number; y: number }];
+        const segment = {
+          x: Math.min(s.x, t.x),
+          y: Math.min(s.y, t.y),
+          width: Math.abs(s.x - t.x),
+          height: Math.abs(s.y - t.y),
+        };
+        for (const id of ['a', 'b', 'c', 'm']) {
+          expect(overlaps(segment, at(r.xml, id)), `${e.id} ${id}`).toBe(false);
+        }
+      }
+    }
+  });
+
+  it('UT-PAT-37 1 対 1 のつながりは、グループの中へもまっすぐ引ける高さに置く', () => {
+    const r = save('', 'a [A]\ngroup g [G] {\nb [B]\n}\na -> b');
+    expect(at(r.xml, 'a').y).toBe(at(r.xml, 'b').y);
+  });
+
   it('UT-PAT-34 線と同じ id のノードは作れないので知らせる', () => {
     expect(save(SAMPLE, `${TEXT}e1 [X]\n`, TEXT).warnings).toEqual([
       '「e1」は図の中で線の id に使われているため、反映しませんでした',
