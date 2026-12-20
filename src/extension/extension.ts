@@ -204,6 +204,31 @@ function status(message: string): void {
   vscode.window.setStatusBarMessage(message, 5000);
 }
 
+/**
+ * Draw.io の画面に、今の図を渡し直す。その間に図が変わったら false。
+ *
+ * 画面は、前回受け取った図との差だけを取り込む。画面での編集は「前回受け取った図」に入らないので、
+ * そのままでは、画面で消した図形を足し直しても差がないとみなされ、画面に出ない。
+ * 内容が同じままでは渡らないので、末尾に改行を足す。この改行は、続く書き込みで消える。
+ */
+// @trace SPEC-VSC-010
+async function refreshDrawio(doc: vscode.TextDocument): Promise<boolean> {
+  const tabs = vscode.window.tabGroups.all.flatMap((g) => g.tabs);
+  const isShown = tabs.some(
+    ({ input }) =>
+      input instanceof vscode.TabInputCustom && input.uri.toString() === doc.uri.toString(),
+  );
+  // 前回書いたままなら、画面の基準も最新
+  if (!isShown || plain(doc.getText()) === lastWritten.get(doc.uri.toString())) return true;
+  const edit = new vscode.WorkspaceEdit();
+  edit.insert(doc.uri, doc.lineAt(doc.lineCount - 1).range.end, '\n');
+  if (!(await vscode.workspace.applyEdit(edit))) return false;
+  const { version } = doc;
+  // 取り込みが重なると、画面が図を書き戻してしまうので、終わるのを待つ
+  await new Promise((r) => setTimeout(r, 300));
+  return doc.version === version;
+}
+
 /** 行の置き換えを、VS Code の範囲と文字列にする。 */
 function replacement(doc: vscode.TextDocument, edit: LineEdit): [vscode.Range, string] {
   const { start, end, lines } = edit;
@@ -298,7 +323,10 @@ class Sync {
       // 先に図を書く。テキストを先に書いて途中で止まると、付け替える前の id をまた取り込んでしまう
       if (patched.xml !== source) {
         if (!figure) await writeText(target, patched.xml);
-        else if (!(await rewrite(figure, version.figure, patched.xml))) return false;
+        else {
+          if (figure.version !== version.figure || !(await refreshDrawio(figure))) return false;
+          if (!(await rewrite(figure, figure.version, patched.xml))) return false;
+        }
       }
       if (pulled.text !== text) {
         if (!(await rewrite(doc, version.text, pulled.text, !isDraft))) return false;

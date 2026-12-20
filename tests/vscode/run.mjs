@@ -9,6 +9,8 @@ import { runTests } from '@vscode/test-electron';
 const work = mkdtempSync(join(tmpdir(), 'drawml-'));
 const folder = join(work, 'ws');
 const drawio = process.env.DRAWIO_EXTENSION;
+// Draw.io の画面をマウスで操作するための、検証用のポート
+const port = process.env.CDP_PORT ?? '9336';
 cpSync('examples', folder, { recursive: true });
 mkdirSync('results', { recursive: true });
 try {
@@ -16,14 +18,14 @@ try {
     vscodeExecutablePath: process.env.VSCODE_PATH,
     extensionDevelopmentPath: drawio ? [resolve('.'), resolve(drawio)] : resolve('.'),
     extensionTestsPath: resolve('tests/vscode/suite.cjs'),
-    extensionTestsEnv: { RESULTS: resolve('results/vscode.json') },
+    extensionTestsEnv: { RESULTS: resolve('results/vscode.json'), CDP_PORT: port },
     launchArgs: [
       folder,
       '--disable-extensions',
       '--disable-workspace-trust',
       `--user-data-dir=${join(work, 'user')}`,
       `--extensions-dir=${join(work, 'ext')}`,
-      ...(process.env.SCREENSHOT_DIR ? [`--remote-debugging-port=${process.env.CDP_PORT}`] : []),
+      ...(drawio ? [`--remote-debugging-port=${port}`] : []),
     ],
   });
 } finally {

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1 (2026-12-20)
+
+- Fixed: a shape deleted in an open Draw.io editor and then added back in the text did not appear, and was later removed from the text as well. Restoring a renamed label had the same problem
+
 ## 0.6.0 (2026-12-20)
 
 - AWS and Azure icons can be created from text, for example `@aws.lambda` and `@azure.cosmos_db`

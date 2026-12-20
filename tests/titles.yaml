@@ -134,6 +134,7 @@ UT-ICN-06: Switches between plain shapes and icons, keeping the center and leavi
 UT-ICN-07: Does not change the diagram when only the spelling of an icon name changes
 UT-ICN-09: Does not draw added arrows over labels shown below icons
 UT-ICN-08: Does not place new nodes over labels shown below icons
+SIT-12: Shows text changes that undo edits made in the Draw.io editor, and keeps them
 SIT-11: Typing @ lists shapes and icons
 SA-16: Every shape and icon name is on the site
 SA-17: Pushing a version tag publishes the tested vsix without a stored key

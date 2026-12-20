@@ -27,19 +27,76 @@ async function replace(doc, from, to) {
   await vscode.workspace.applyEdit(edit);
 }
 
-/** SCREENSHOT_DIR があれば、VS Code の窓を撮る（run.mjs が開けた検証用のポートを使う）。 */
+/** 検証用のポート（run.mjs が開ける）で、VS Code の画面に操作を送る。 */
+async function connect(isWanted) {
+  const targets = await (await fetch(`http://127.0.0.1:${process.env.CDP_PORT}/json`)).json();
+  const socket = new WebSocket(targets.find(isWanted).webSocketDebuggerUrl);
+  await new Promise((r) => socket.addEventListener('open', r, { once: true }));
+  let count = 0;
+  const send = (method, params = {}) =>
+    new Promise((resolve) => {
+      const id = ++count;
+      const receive = ({ data }) => {
+        const answer = JSON.parse(data);
+        if (answer.id !== id) return;
+        socket.removeEventListener('message', receive);
+        resolve(answer.result);
+      };
+      socket.addEventListener('message', receive);
+      socket.send(JSON.stringify({ id, method, params }));
+    });
+  return { send, close: () => socket.close() };
+}
+
+/** SCREENSHOT_DIR があれば、VS Code の窓を撮る。 */
 async function screenshot(name) {
   const dir = process.env.SCREENSHOT_DIR;
   if (!dir) return;
-  const pages = await (await fetch(`http://127.0.0.1:${process.env.CDP_PORT}/json`)).json();
-  const page = pages.find((p) => p.type === 'page' && p.url.includes('workbench'));
-  const socket = new WebSocket(page.webSocketDebuggerUrl);
-  await new Promise((r) => socket.addEventListener('open', r, { once: true }));
-  const answer = new Promise((r) => socket.addEventListener('message', r, { once: true }));
-  socket.send(JSON.stringify({ id: 1, method: 'Page.captureScreenshot', params: {} }));
-  const { result } = JSON.parse((await answer).data);
-  writeFileSync(join(dir, name), Buffer.from(result.data, 'base64'));
-  socket.close();
+  const page = await connect((t) => t.type === 'page' && t.url.includes('workbench'));
+  const { data } = await page.send('Page.captureScreenshot');
+  writeFileSync(join(dir, name), Buffer.from(data, 'base64'));
+  page.close();
+}
+
+/** 開いている Draw.io の画面。 */
+async function openedDrawio() {
+  const { send, close } = await connect(
+    (t) => t.type === 'iframe' && t.url.startsWith('vscode-webview:'),
+  );
+  await send('Emulation.setFocusEmulationEnabled', { enabled: true });
+  /** 図の中の文字の中心。画面に出ていなければ null。 */
+  const find = async (label) => {
+    const search = (w, text) => {
+      for (const e of w.document.querySelectorAll('svg div, svg text')) {
+        if (e.children.length > 0 || e.textContent.trim() !== text) continue;
+        const r = e.getBoundingClientRect();
+        if (r.width > 0) return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+      }
+      for (let i = 0; i < w.frames.length; i++) {
+        const found = search(w.frames[i], text);
+        if (found) return found;
+      }
+      return null;
+    };
+    const expression = `(() => { const search = ${search}; return search(window, ${JSON.stringify(label)}); })()`;
+    return (await send('Runtime.evaluate', { expression, returnByValue: true })).result.value;
+  };
+  const click = async (at, times = 1) => {
+    for (let clickCount = 1; clickCount <= times; clickCount++) {
+      for (const type of ['mousePressed', 'mouseReleased']) {
+        await send('Input.dispatchMouseEvent', { type, ...at, button: 'left', clickCount });
+      }
+    }
+    await new Promise((r) => setTimeout(r, 500));
+  };
+  const key = async (name, code) => {
+    for (const type of ['rawKeyDown', 'keyUp']) {
+      const params = { type, key: name, code: name, windowsVirtualKeyCode: code };
+      await send('Input.dispatchKeyEvent', params);
+    }
+  };
+  const type = (text) => send('Input.insertText', { text });
+  return { find, click, key, type, close };
 }
 
 const tests = {
@@ -299,6 +356,63 @@ if (process.env.DRAWIO_EXTENSION) {
     const tab = vscode.window.tabGroups.all.flatMap((g) => g.tabs).find((t) => t.input?.viewType);
     assert.equal(tab?.input.viewType, 'hediet.vscode-drawio-text');
   };
+
+  // @verifies SPEC-VSC-010
+  tests['SIT-12 Draw.io の画面での編集をテキストで元に戻しても、画面に出て、後で消えない'] =
+    async () => {
+      await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+      writeFileSync(path('view.drawml'), 'a [Alpha]\nb [Beta]\n');
+      const doc = await open('view.drawml');
+      await replace(doc, 'b [Beta]\n', 'b [Beta]\nc [Gamma]\n');
+      await doc.save();
+      await until(() => existsSync(path('view.drawio')), '図ができる');
+      const uri = vscode.Uri.file(path('view.drawio'));
+      const beside = vscode.ViewColumn.Beside;
+      await vscode.commands.executeCommand(
+        'vscode.openWith',
+        uri,
+        'hediet.vscode-drawio-text',
+        beside,
+      );
+      await new Promise((r) => setTimeout(r, 6000)); // 画面の読み込みを待つ
+      const figure = await vscode.workspace.openTextDocument(uri);
+      const screen = await openedDrawio();
+      const saveFigure = async (isDone) => {
+        await until(() => figure.isDirty, '画面での編集が図に入る');
+        await figure.save();
+        await until(() => isDone(doc.getText()) && !doc.isDirty, 'テキストへの取り込み');
+      };
+
+      // 画面で消したものを、同じ名前で足し直す
+      await screen.click(await screen.find('Beta'));
+      await screen.key('Delete', 46);
+      await saveFigure((text) => !text.includes('Beta'));
+      await replace(doc, 'a [Alpha]\n', 'a [Alpha]\nb [Beta]\n');
+      await doc.save();
+      await until(() => screen.find('Beta'), '足し直した図形が画面に出る');
+
+      // 画面で変えたラベルを、元に戻す
+      await screen.click(await screen.find('Alpha'), 2);
+      await screen.type('Omega');
+      await screen.click({ x: 5, y: 400 });
+      await screen.click(await screen.find('Gamma'));
+      await saveFigure((text) => text.includes('[Omega]'));
+      await replace(doc, '[Omega]', '[Alpha]');
+      await doc.save();
+      await until(() => screen.find('Alpha'), '戻したラベルが画面に出る');
+
+      // その後に画面で動かして保存しても、残っている
+      await screen.click(await screen.find('Gamma'));
+      const before = read('view.drawio');
+      await screen.key('ArrowDown', 40);
+      await until(() => figure.isDirty, '画面での移動が図に入る');
+      await figure.save();
+      await new Promise((r) => setTimeout(r, 1500));
+      assert.notEqual(read('view.drawio'), before);
+      assert.equal(doc.getText(), 'a [Alpha]\nb [Beta]\nc [Gamma]\n');
+      assert.match(read('view.drawio'), /Alpha[\s\S]*Beta|Beta[\s\S]*Alpha/);
+      screen.close();
+    };
 }
 
 exports.run = async () => {
