@@ -58,6 +58,7 @@ rmSync(OUT, { recursive: true, force: true });
 mkdirSync(`${OUT}/ja`, { recursive: true });
 for (const [path, html] of pages) writeFileSync(`${OUT}/${path}`, html);
 cpSync('scripts/site.css', `${OUT}/style.css`);
+cpSync('docs/images/icon.svg', `${OUT}/icon.svg`);
 cpSync('docs/images/demo.gif', `${OUT}/demo.gif`);
 if (existsSync('coverage')) cpSync('coverage', `${OUT}/coverage`, { recursive: true });
 console.log(`${OUT}: ${pages.size} pages`);
