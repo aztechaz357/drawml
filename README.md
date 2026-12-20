@@ -140,6 +140,13 @@ node scripts/icons.ts <drawio webapp folder>   # update the icon list from Draw.
 Development is issue-driven and test-first. Requirements are in [spec](spec/README.md) (USDM), and CI fails if any spec has no implementation or no test.
 Issues and pull requests in English are welcome.
 
+To release, update the version in `package.json`, `package-lock.json` and `CHANGELOG.md` in a pull request. After it is merged, push a tag from `main`. GitHub Actions tests the extension, publishes it to the Marketplace and creates a GitHub release.
+
+```sh
+git tag v1.2.3
+git push origin v1.2.3
+```
+
 ## License
 
 [MIT](LICENSE)
