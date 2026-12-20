@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.0 (2026-12-21)
+
+- Defined ids are listed with their labels while you write arrows and group members. Search them by id or label
+- The Marketplace page now shows that drawml is a preview
+
 ## 0.7.0 (2026-12-21)
 
 - Changing an id keeps the shape's position, look and lines. It used to create a new shape

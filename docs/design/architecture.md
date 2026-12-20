@@ -31,6 +31,7 @@ flowchart TD
 | `core/outline.ts` / `lines.ts`    | Edits the text line by line without disturbing how it is written                        |
 | `core/match.ts`                   | Pairs up arrows between two versions                                                    |
 | `core/rename.ts`                  | Finds ids in text, and pairs up nodes whose id changed                                  |
+| `core/complete.ts`                | Finds where an id is being written, and the ids to suggest                              |
 | `core/messages.ts`                | On-screen messages in English and Japanese. The extension picks the language at startup |
 
 ## 3. Applying changes (three-way comparison)

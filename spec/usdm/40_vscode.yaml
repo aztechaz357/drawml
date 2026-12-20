@@ -35,6 +35,9 @@ requirements:
       - id: SPEC-VSC-011
         text: 「シンボルの名前変更」で、id の定義と、矢印やグループでの参照をまとめて変える。使えない名前と、すでにある名前は断る
         text_en: "Rename Symbol changes an id and every reference to it in arrows and groups at once. Names that are invalid or already in use are refused"
+      - id: SPEC-VSC-012
+        text: 矢印の端とグループの中で、定義済みの id をラベル付きで候補に出す。id でもラベルでも探せる
+        text_en: "List the defined ids with their labels at both ends of an arrow and inside groups. They can be searched by id or label"
       - id: SPEC-VSC-009
         text: "@ を打つと、使える形とアイコンの名前を候補に出す"
         text_en: "Typing @ lists the shapes and icons that can be used"
