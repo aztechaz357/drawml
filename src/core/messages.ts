@@ -48,6 +48,8 @@ const en = {
   // テキスト → 図
   idOfEdge: (id: string) =>
     `"${id}" was not added: a connector in the diagram already uses this id`,
+  idOfJoint: (id: string) =>
+    `"${id}" was not added: the circle of an interface connection in the diagram already uses this id`,
   idOfLayer: (id: string) => `"${id}" was not added: a layer in the diagram already uses this id`,
   deletedInDiagram: (name: string) => `"${name}" was not updated: it was deleted in Draw.io`,
   endMissing: (name: string) =>
@@ -109,6 +111,8 @@ const ja: typeof en = {
   cannotInflate: '圧縮された図を展開できません',
 
   idOfEdge: (id) => `「${id}」は図の中で線の id に使われているため、反映しませんでした`,
+  idOfJoint: (id) =>
+    `「${id}」は図の中でインターフェースの丸の id に使われているため、反映しませんでした`,
   idOfLayer: (id) => `「${id}」は図の中でレイヤーの id に使われているため、反映しませんでした`,
   deletedInDiagram: (name) => `「${name}」は Draw.io 側で消されているため、反映しませんでした`,
   endMissing: (name) => `「${name}」は、つなぐ相手が図にないため、反映しませんでした`,

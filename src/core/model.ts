@@ -16,9 +16,23 @@ export const SHAPES = [
 export type IconShape = `aws.${string}` | `azure.${string}`;
 export type Shape = (typeof SHAPES)[number] | IconShape;
 
-/** 矢印。ダッシュを 1 本足すと点線になる。 */
-export const ARROWS = ['<-->', '<->', '-->', '<--', '---', '->', '<-', '--'] as const;
+/** 矢印。ダッシュを 1 本足すと点線になる。-(o- は、要求（半円）と提供（丸）のインターフェースの接続。 */
+// @trace SPEC-DSL-010
+export const ARROWS = [
+  '<-->',
+  '<->',
+  '-->',
+  '<--',
+  '---',
+  '->',
+  '<-',
+  '--',
+  '-(o-',
+  '-o)-',
+] as const;
 export type Arrow = (typeof ARROWS)[number];
+/** 矢印に当てはまる、正規表現の一部。 */
+export const ARROW_PATTERN = ARROWS.map((a) => a.replace(/[()]/g, '\\$&')).join('|');
 
 export interface DiagramNode {
   id: string;
@@ -35,6 +49,21 @@ export interface DiagramEdge {
   target: string;
   label: string;
   arrow: Arrow;
+}
+
+export const isJoint = ({ arrow }: { arrow: Arrow }) => arrow === '-(o-' || arrow === '-o)-';
+
+/** 両端を入れ替えて書いたときの矢印。 */
+export function flipArrow(arrow: Arrow): Arrow {
+  const mirror: Record<string, string> = { '<': '>', '>': '<', '(': ')', ')': '(' };
+  const flipped = [...arrow].reverse().map((c) => mirror[c] ?? c);
+  return flipped.join('') as Arrow;
+}
+
+/** 要求・提供の接続を、要求する側が先の書き方にそろえる。 */
+export function canonical(edge: DiagramEdge): DiagramEdge {
+  if (edge.arrow !== '-o)-') return edge;
+  return { ...edge, source: edge.target, target: edge.source, arrow: '-(o-' };
 }
 
 export interface Diagram {

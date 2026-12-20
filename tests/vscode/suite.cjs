@@ -509,6 +509,50 @@ if (process.env.DRAWIO_EXTENSION) {
     assert.doesNotMatch(read('ids.drawio'), /"(a|b|g)"/);
     screen.close();
   };
+
+  // @verifies SPEC-PAT-023 SPEC-PAT-024
+  tests['SIT-16 要求と提供をテキストで入れ替えると、Draw.io の画面にも出て、後で消えない'] =
+    async () => {
+      await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+      const head = 'a [Alpha]\nb [Beta]\nc [Gamma]\n';
+      writeFileSync(path('iface.drawml'), head);
+      const doc = await open('iface.drawml');
+      await replace(doc, 'c [Gamma]\n', 'c [Gamma]\na -(o- b : IFoo\n');
+      await doc.save();
+      await until(() => existsSync(path('iface.drawio')), '図ができる');
+      const uri = vscode.Uri.file(path('iface.drawio'));
+      const beside = vscode.ViewColumn.Beside;
+      await vscode.commands.executeCommand(
+        'vscode.openWith',
+        uri,
+        'hediet.vscode-drawio-text',
+        beside,
+      );
+      await new Promise((r) => setTimeout(r, 6000)); // 画面の読み込みを待つ
+      const figure = await vscode.workspace.openTextDocument(uri);
+      const screen = await openedDrawio();
+      const places = async () =>
+        JSON.stringify(await Promise.all(['Alpha', 'Beta', 'Gamma', 'IFoo'].map(screen.find)));
+      const before = await places();
+      assert.ok(!before.includes('null'), before);
+
+      const text = `${head}a -o)- b : IFoo\n`;
+      await replace(doc, doc.getText(), text);
+      await doc.save();
+      const provides = /source="a"[^>]*endArrow=oval|endArrow=oval[^>]*source="a"/;
+      await until(() => provides.test(read('iface.drawio')), '図で入れ替わる');
+      await new Promise((r) => setTimeout(r, 1500));
+      assert.equal(await places(), before);
+      // 画面で別の図形を動かして保存しても、入れ替わったまま
+      await screen.click(await screen.find('Gamma'));
+      await screen.key('ArrowDown', 40);
+      await until(() => figure.isDirty, '画面での移動が図に入る');
+      await figure.save();
+      await new Promise((r) => setTimeout(r, 1500));
+      assert.equal(doc.getText(), text);
+      assert.match(read('iface.drawio'), provides);
+      screen.close();
+    };
 }
 
 exports.run = async () => {

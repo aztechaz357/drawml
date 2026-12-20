@@ -59,6 +59,7 @@ Unreadable ids such as `sXNEu…-1` are replaced with ids based on the labels. T
 | Node       | `id [Label]`, or `id [Label] @cylinder` to set a shape                                                                       |
 | Group      | `group id [Label] { … }` (groups can be nested)                                                                              |
 | Arrow      | `a -> b : Label`. Also `<-`, `<->` and `--` (no arrowhead). Add one more dash for a dashed line: `-->`, `<--`, `<-->`, `---` |
+| Interface  | `a -(o- b : Label`: `a` requires (half circle) and `b` provides (circle). The reverse is `a -o)- b`                          |
 | Line break | `\n`                                                                                                                         |
 | Comment    | `#` at the start of a line                                                                                                   |
 

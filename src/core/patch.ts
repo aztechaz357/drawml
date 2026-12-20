@@ -1,11 +1,12 @@
 import { type Cell, DrawioFile, type Rect } from './drawio';
-import { edgeLabelCell, readDiagram } from './extract';
+import { readDiagram } from './extract';
 import { iconOf } from './icons';
+import { addJoint, alignJoints, findJoints, Joint, labelOf, writtenBalls } from './joint';
 import { labelToText, replaceLabel } from './label';
 import { defaultSize, header, place } from './layout';
 import { matchEdges, samePair } from './match';
 import { t } from './messages';
-import type { Diagram, DiagramEdge, DiagramNode } from './model';
+import { canonical, type Diagram, type DiagramEdge, type DiagramNode, isJoint } from './model';
 import {
   arrowOf,
   DEFAULT_GROUP_STYLE,
@@ -50,18 +51,30 @@ class Patcher {
   private readonly anchors = new Map<string, Rect>();
   /** 新しい線と、つなぎ替えた線。通り道をこれから決める。 */
   private readonly looseEdges = new Set<Cell>();
+  /** 新しい接続。つなぐ図形の位置が決まってから作る。 */
+  private readonly newJoints: DiagramEdge[] = [];
+  /** 図にある接続の丸のうち、テキストに図形として書いていないもの。 */
+  private readonly joints: Map<string, Joint>;
+  private readonly next: Diagram;
+  private readonly base: Diagram | undefined;
   private changed = false;
 
   constructor(
     private readonly source: string,
-    private readonly next: Diagram,
-    private readonly base: Diagram | undefined,
+    next: Diagram,
+    base: Diagram | undefined,
   ) {
     this.file = DrawioFile.parse(source);
-    this.now = readDiagram(this.file);
+    const balls = writtenBalls(this.file, next);
+    const oriented = (d: Diagram) => ({ ...d, edges: d.edges.map(canonical) });
+    this.next = oriented(next);
+    this.base = base && oriented(alignJoints(this.file, base, balls));
+    this.now = readDiagram(this.file, [], balls);
+    const joints = findJoints(this.file).filter((j) => !balls.has(j.id));
+    this.joints = new Map(joints.map((j) => [j.id, j]));
     const index = (d: Diagram) => new Map(d.nodes.map((n) => [n.id, n]));
     this.nowNodes = index(this.now.diagram);
-    this.baseNodes = base ? index(base) : this.nowNodes;
+    this.baseNodes = this.base ? index(this.base) : this.nowNodes;
     this.nextNodes = index(next);
   }
 
@@ -80,6 +93,11 @@ class Patcher {
         this.file.cells.has(edge.id) && !this.looseEdges.has(edge) ? [line] : [],
       ),
     });
+    for (const edge of this.newJoints) {
+      const { joint, loose } = addJoint(this.file, edge.source, edge.target);
+      this.labelJoint(joint, edge.label, edge.source);
+      for (const half of loose) this.looseEdges.add(half);
+    }
     wire(this.file, this.looseEdges);
     this.putGroupsUnderChildren();
     return {
@@ -105,6 +123,10 @@ class Patcher {
 
   // @trace SPEC-PAT-008 SPEC-PAT-018
   private create(node: DiagramNode): void {
+    if (this.joints.has(node.id)) {
+      this.skip(node.id, t().idOfJoint(node.id));
+      return;
+    }
     const existing = this.file.cells.get(node.id);
     if (existing?.isVertex) return;
     if (existing) {
@@ -170,6 +192,12 @@ class Patcher {
     cell.rect = { x, y: r.y + (r.height - height) / 2, width, height };
   }
 
+  private labelJoint(joint: Joint, label: string, name: string): void {
+    const cell = joint.labelCell;
+    if (cell === joint.ball && cell.label === '' && label !== '') joint.placeLabelOutside();
+    this.setLabel(cell, label, name);
+  }
+
   private setLabel(cell: Cell, text: string, name: string): void {
     if (labelToText(cell.label, cell.isHtml) === text) return;
     const { value, lostFormat } = replaceLabel(cell.label, text, cell.isHtml);
@@ -218,8 +246,8 @@ class Patcher {
     );
   }
 
-  /** 矢印を反映し、テキストから消された線を返す。 */
-  private updateEdges(): Cell[] {
+  /** 矢印を反映し、テキストから消された線と接続を返す。 */
+  private updateEdges(): (Cell | Joint)[] {
     const now = this.now.diagram.edges;
     const base = this.base?.edges ?? now;
     const next = this.next.edges;
@@ -228,17 +256,25 @@ class Patcher {
     const usedNow = new Set(baseToNow.values());
     const restNow = now.map((e, i) => ({ e, i })).filter(({ i }) => !usedNow.has(i));
 
+    const replaced = new Set<number>();
+
     next.forEach((edge, i) => {
       const name = `${edge.source} ${edge.arrow} ${edge.target}`;
       const b = nextToBase.get(i);
       const missing = this.skipped.has(edge.source) || this.skipped.has(edge.target);
       if (b !== undefined) {
-        const cell = this.now.edgeCells[baseToNow.get(b) ?? -1];
-        if (!cell || missing) {
+        const wire = this.now.wires[baseToNow.get(b) ?? -1];
+        if (!wire || missing) {
           this.warnings.push(t().deletedInDiagram(name));
           return;
         }
-        this.updateEdge(cell, edge, base[b] as DiagramEdge, name);
+        const before = base[b] as DiagramEdge;
+        if (isJoint(edge) !== isJoint(before) && isJoint(edge) !== wire instanceof Joint) {
+          // ふつうの矢印と接続は作りが違うので、作り直す
+          replaced.add(b);
+          this.addWire(edge);
+        } else if (wire instanceof Joint) this.updateJoint(wire, edge, before, name);
+        else this.updateEdge(wire, edge, before, name);
         return;
       }
       if (missing) {
@@ -246,27 +282,54 @@ class Patcher {
         return;
       }
       // 同じ線が Draw.io 側でも足されていれば、二重に作らない
-      const same = restNow.findIndex(({ e }) => samePair(e, edge) && e.label === edge.label);
+      const same = restNow.findIndex(
+        ({ e }) => samePair(e, edge) && e.label === edge.label && isJoint(e) === isJoint(edge),
+      );
       if (same >= 0) {
         restNow.splice(same, 1);
         return;
       }
-      const { value } = replaceLabel('', edge.label, true);
-      const style = newEdgeStyle(edge.arrow);
-      this.looseEdges.add(this.file.addEdge(value, style, edge.source, edge.target));
-      this.changed = true;
+      this.addWire(edge);
     });
 
     const keptBase = new Set(nextToBase.values());
     return [...baseToNow]
-      .filter(([b]) => !keptBase.has(b))
-      .map(([, n]) => this.now.edgeCells[n] as Cell);
+      .filter(([b]) => !keptBase.has(b) || replaced.has(b))
+      .map(([, n]) => this.now.wires[n] as Cell | Joint);
+  }
+
+  private addWire(edge: DiagramEdge): void {
+    this.changed = true;
+    if (isJoint(edge)) {
+      this.newJoints.push(edge);
+      return;
+    }
+    const { value } = replaceLabel('', edge.label, true);
+    const style = newEdgeStyle(edge.arrow);
+    this.looseEdges.add(this.file.addEdge(value, style, edge.source, edge.target));
+  }
+
+  // @trace SPEC-PAT-023
+  private updateJoint(joint: Joint, edge: DiagramEdge, before: DiagramEdge, name: string): void {
+    if (edge.label !== before.label) this.labelJoint(joint, edge.label, name);
+    if (samePair(edge, before)) return;
+    if (edge.source === before.target && edge.target === before.source) {
+      if (samePair(edge, joint.edge)) return;
+      joint.swap();
+      this.changed = true;
+      return;
+    }
+    for (const end of ['source', 'target'] as const) {
+      if (edge[end] === before[end] || joint[end] === edge[end]) continue;
+      this.looseEdges.add(joint.connect(end, edge[end]));
+      this.changed = true;
+    }
   }
 
   // @trace SPEC-PAT-005
   private updateEdge(cell: Cell, edge: DiagramEdge, before: DiagramEdge, name: string): void {
     if (edge.label !== before.label) {
-      this.setLabel(edgeLabelCell(this.file, cell), edge.label, name);
+      this.setLabel(labelOf(this.file, cell), edge.label, name);
     }
     if (edge.arrow !== before.arrow && arrowOf(cell.style) !== edge.arrow) {
       cell.style = withArrow(cell.style, edge.arrow);
@@ -282,18 +345,23 @@ class Patcher {
   }
 
   // @trace SPEC-PAT-006
-  private removeStale(edges: Cell[]): void {
+  private removeStale(wires: (Cell | Joint)[]): void {
+    const edges = wires.flatMap((w) => (w instanceof Joint ? w.cells : w));
     const nodes = [...this.baseNodes.keys()].filter(
       (id) => !this.nextNodes.has(id) && this.file.cells.get(id)?.isVertex,
     );
     if (!this.base) {
-      const count = nodes.length + edges.length;
+      const count = nodes.length + wires.length;
       if (count > 0) {
         this.warnings.push(t().keptUnknown(count));
       }
       return;
     }
     const stale = new Set(nodes);
+    // つないでいた図形が消えると、接続も残せない
+    for (const joint of this.joints.values()) {
+      if (stale.has(joint.source) || stale.has(joint.target)) edges.push(...joint.cells);
+    }
     for (const id of nodes) this.rescueChildren(this.file.cells.get(id) as Cell, stale);
     for (const id of nodes) {
       const cell = this.file.cells.get(id);
@@ -321,7 +389,7 @@ class Patcher {
     const from = this.file.absolute(group);
     for (const child of this.file.children(group.id)) {
       if (stale.has(child.id)) continue;
-      if (child.isVertex && this.nowNodes.has(child.id)) {
+      if (child.isVertex && (this.nowNodes.has(child.id) || this.joints.has(child.id))) {
         const at = this.file.absolute(child);
         child.rect = { ...at, x: at.x - origin.x, y: at.y - origin.y };
         child.setRef('parent', parent);
