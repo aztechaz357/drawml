@@ -1,0 +1,233 @@
+import { DrawioFile } from './drawio';
+import { friendlyIds, readDiagram } from './extract';
+import { format } from './formatter';
+import { matchEdges, samePair } from './match';
+import type { Diagram, DiagramEdge, DiagramNode } from './model';
+import { Outline } from './outline';
+import { parse } from './parser';
+
+export interface PullResult {
+  text: string;
+  /** 読みにくい id を付け替えた後の図。付け替えがなければ、元の文字列のまま。 */
+  xml: string;
+  /** 図の今の内容。次に反映するときの「前回のテキスト」になる。 */
+  base: string;
+  /** テキストと図の両方で変わっていて、テキスト側を残したもの。 */
+  conflicts: string[];
+}
+
+/**
+ * 図で変えたところだけを、書いた体裁を残してテキストに取り込む。
+ *
+ * base は前回そろえたときのテキスト。base と図の違いを、人が図で変えたところとみなす。
+ * base がなければ、今のテキストを base とみなし、削除だけを止める。
+ * text に書き間違いがあってはならない。
+ */
+export function pull(source: string, text: string, base?: string): PullResult {
+  const current = parse(text).diagram;
+  const old = base === undefined ? current : parse(base).diagram;
+  const known = new Set([...current.nodes, ...old.nodes].map((n) => n.id));
+
+  const file = DrawioFile.parse(source);
+  const renamed = friendlyIds(
+    file,
+    readDiagram(file, known).diagram.nodes.filter((n) => !known.has(n.id)),
+    known,
+  );
+  if (renamed.size > 0) file.rename(renamed);
+  const now = readDiagram(file, known).diagram;
+
+  const merged = new Merger(text, current, old, now, base !== undefined).run();
+  const broken = parse(merged.text).errors.length > 0;
+  return {
+    text: broken ? text : merged.text,
+    xml: renamed.size > 0 ? file.serialize() : source,
+    base: format(now),
+    conflicts: broken
+      ? ['図の変更をテキストの書き方で表せないため、取り込みませんでした']
+      : merged.conflicts,
+  };
+}
+
+const index = (d: Diagram) => new Map(d.nodes.map((n) => [n.id, n]));
+
+class Merger {
+  private readonly outline: Outline;
+  private readonly conflicts: string[] = [];
+  private readonly currentNodes: Map<string, DiagramNode>;
+  private readonly oldNodes: Map<string, DiagramNode>;
+  private readonly nowNodes: Map<string, DiagramNode>;
+
+  constructor(
+    text: string,
+    private readonly current: Diagram,
+    private readonly old: Diagram,
+    private readonly now: Diagram,
+    private readonly canRemove: boolean,
+  ) {
+    this.outline = new Outline(text);
+    this.currentNodes = index(current);
+    this.oldNodes = index(old);
+    this.nowNodes = index(now);
+  }
+
+  run(): { text: string; conflicts: string[] } {
+    const addEdges = this.mergeEdges();
+    this.removeNodes();
+    this.updateNodes();
+    this.addNodes();
+    this.moveNodes();
+    addEdges();
+    return { text: this.outline.toString(), conflicts: this.conflicts };
+  }
+
+  /** 今ある矢印の行を直す。ノードがそろってから行う変更は、後で呼ぶ関数にして返す。 */
+  private mergeEdges(): () => void {
+    const lines = [...this.outline.edges];
+    const toNow = matchEdges(this.old.edges, this.now.edges, true);
+    const toOld = matchEdges(this.current.edges, this.old.edges, true);
+    const toCurrent = new Map([...toOld].map(([c, o]) => [o, c]));
+    const used = new Set<string>();
+    const later: (() => void)[] = [];
+
+    this.old.edges.forEach((before, o) => {
+      const c = toCurrent.get(o);
+      const after = this.now.edges[toNow.get(o) ?? -1];
+      if (c === undefined) return;
+      const line = lines[c] as (typeof lines)[number];
+      const mine = this.current.edges[c] as DiagramEdge;
+      const name = `「${mine.source} ${mine.arrow} ${mine.target}」`;
+      if (!after) {
+        if (!this.canRemove) return;
+        if (sameEdge(mine, before)) {
+          this.outline.removeEdge(line);
+          toOld.set(c, -1);
+        } else {
+          this.conflicts.push(`${name}は図で消されていますが、テキスト側で変えているため残します`);
+        }
+        return;
+      }
+      for (const part of ['source', 'arrow', 'target', 'label'] as const) {
+        if (after[part] === before[part] || mine[part] === after[part]) continue;
+        if (mine[part] !== before[part]) {
+          const what = { source: '元', arrow: '矢印の形', target: '先', label: 'ラベル' }[part];
+          this.conflicts.push(bothChanged(name, what));
+          continue;
+        }
+        later.push(() => {
+          const isEnd = part === 'source' || part === 'target';
+          if (!isEnd || this.outline.has(after[part]))
+            this.outline.setEdge(line, part, after[part]);
+        });
+      }
+    });
+    this.current.edges.forEach((e, c) => {
+      if (toOld.get(c) !== -1) used.add(e.source).add(e.target);
+    });
+    this.usedByEdges = used;
+
+    const mineOnly = this.current.edges.filter((_, c) => !toOld.has(c));
+    const matched = new Set(toNow.values());
+    this.now.edges.forEach((edge, n) => {
+      if (matched.has(n)) return;
+      const same = mineOnly.findIndex((e) => samePair(e, edge) && e.label === edge.label);
+      if (same >= 0) {
+        mineOnly.splice(same, 1);
+        return;
+      }
+      later.push(() => {
+        // 相手をテキスト側で消していれば、次の反映で図からも消える
+        if (this.outline.has(edge.source) && this.outline.has(edge.target)) {
+          this.outline.addEdge(edge);
+        }
+      });
+    });
+    return () => {
+      for (const change of later) change();
+    };
+  }
+
+  /** 残す矢印がつながっているノード。 */
+  private usedByEdges = new Set<string>();
+
+  private removeNodes(): void {
+    if (!this.canRemove) return;
+    for (const before of this.old.nodes) {
+      const mine = this.currentNodes.get(before.id);
+      if (!mine || this.nowNodes.has(before.id)) continue;
+      const changed = mine.label !== before.label || mine.shape !== before.shape;
+      if (changed || this.usedByEdges.has(before.id)) {
+        const why = changed ? '変えて' : '使って';
+        this.conflicts.push(
+          `「${before.id}」は図で消されていますが、テキスト側で${why}いるため残します`,
+        );
+      } else {
+        this.outline.removeNode(before.id);
+      }
+    }
+  }
+
+  private updateNodes(): void {
+    for (const after of this.now.nodes) {
+      const before = this.oldNodes.get(after.id);
+      const mine = this.currentNodes.get(after.id);
+      if (!before || !mine) continue;
+      if (after.label !== before.label && mine.label !== after.label) {
+        if (mine.label === before.label) this.outline.setLabel(after.id, after.label);
+        else this.conflicts.push(bothChanged(`「${after.id}」`, 'ラベル'));
+      }
+      if (after.shape !== before.shape && mine.shape !== after.shape && !after.group) {
+        if (mine.shape === before.shape) this.outline.setShape(after.id, after.shape);
+        else this.conflicts.push(bothChanged(`「${after.id}」`, '形'));
+      }
+      if (after.group && !before.group) this.outline.makeGroup(after.id);
+    }
+  }
+
+  private addNodes(): void {
+    const add = (node: DiagramNode) => {
+      if (this.outline.has(node.id) || this.oldNodes.has(node.id)) return;
+      const parent = this.nowNodes.get(node.parent ?? '');
+      if (parent) add(parent);
+      this.outline.addNode(node, this.home(node));
+    };
+    this.now.nodes.forEach(add);
+  }
+
+  private moveNodes(): void {
+    let waiting = this.now.nodes.filter((after) => {
+      const before = this.oldNodes.get(after.id);
+      const mine = this.currentNodes.get(after.id);
+      if (!before || !mine || after.parent === before.parent || after.parent === mine.parent) {
+        return false;
+      }
+      if (mine.parent === before.parent) return true;
+      this.conflicts.push(bothChanged(`「${after.id}」`, '所属'));
+      return false;
+    });
+    // 入れ子の内と外を入れ替えたときは、順番しだいで移せないので、移せるものから移す
+    while (waiting.length > 0) {
+      const rest = waiting.filter((n) => !this.outline.move(n.id, this.home(n)));
+      if (rest.length === waiting.length) {
+        for (const n of rest) this.conflicts.push(bothChanged(`「${n.id}」`, '所属'));
+        return;
+      }
+      waiting = rest;
+    }
+  }
+
+  /** 入れる先。図での親をテキスト側で消していれば、その外側。 */
+  private home(node: DiagramNode): string | null {
+    let parent = node.parent;
+    while (parent !== null && !this.outline.has(parent)) {
+      parent = this.nowNodes.get(parent)?.parent ?? null;
+    }
+    return parent;
+  }
+}
+
+const sameEdge = (a: DiagramEdge, b: DiagramEdge) =>
+  samePair(a, b) && a.label === b.label && a.arrow === b.arrow;
+
+const bothChanged = (name: string, what: string) =>
+  `${name}の${what}はテキストと図の両方で変わったため、テキスト側を使います`;

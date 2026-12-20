@@ -25,5 +25,10 @@ try {
     ],
   });
 } finally {
-  rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+  // Windows では、終わった VS Code がしばらくファイルを離さないことがある。合否には関係しない
+  try {
+    rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
+  } catch (e) {
+    console.warn(`一時フォルダを消せませんでした: ${work}（${e.code}）`);
+  }
 }

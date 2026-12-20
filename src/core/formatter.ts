@@ -1,6 +1,6 @@
 import type { Diagram, DiagramNode } from './model';
 
-function escapeLabel(label: string): string {
+export function escapeLabel(label: string): string {
   return label.replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n');
 }
 

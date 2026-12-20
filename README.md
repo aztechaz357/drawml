@@ -3,7 +3,8 @@
 [![CI](https://github.com/aztechaz357/drawml/actions/workflows/ci.yml/badge.svg)](https://github.com/aztechaz357/drawml/actions/workflows/ci.yml)
 
 Draw.io の図（`.drawio`）の**構造とラベルだけ**を、軽いテキスト（`.drawml`）で読み書きする VS Code 拡張機能です。
-保存すると、テキストで変えたところだけが図に入ります。Draw.io で整えた座標・色・線の曲がりは変わりません。
+テキストを保存すれば図に、図を保存すればテキストに、**変えたところだけ**が入ります。
+Draw.io で整えた座標・色・線の曲がりも、テキストに書いたコメントや並び順も、そのまま残ります。
 
 ```text
 client [Web Browser]
@@ -26,6 +27,8 @@ api   --> db   : SQL クエリ
 ## 使い方
 
 **新しく書く**: `foo.drawml` を作って保存すると、同じフォルダに `foo.drawio` ができます。
+Draw.io で図を編集して保存すると、`foo.drawml` に入ります。
+
 右上の「図を横に開く」で並べて見られます（図の表示には [Draw.io Integration](https://marketplace.visualstudio.com/items?itemName=hediet.vscode-drawio) が必要です）。
 
 **今ある図から始める**: エクスプローラーで `.drawio` を右クリックし、「図からテキスト（.drawml）を作る」を選びます。
@@ -48,13 +51,14 @@ api   --> db   : SQL クエリ
 テキスト・図に加えて「前回反映したテキスト」を比べ、人がテキストで変えたところだけを見分けます。
 
 - Draw.io だけで足した図形や変えたラベルは、テキストを保存しても消えません
-- 消えるのは、テキストから自分で消した行だけです
+- 消えるのは、自分で消したものだけです
+- 両方で同じところを変えたときは、テキスト側を使い、そのことを知らせます
+- 書きかけ（保存前）のテキストには、取り込むだけで、勝手に保存しません
 
 詳しくは[設計書](docs/design/architecture.md)、用語は[用語集](GLOSSARY.md)にあります。
 
 ## 今の制限
 
-- Draw.io での変更は、テキストに自動では戻りません
 - 複数ページの図は、最初のページだけを扱います
 - id を書き換えると、別のノードになります
 

@@ -49,7 +49,10 @@ const tests = {
     const doc = await open('new.drawml');
     await replace(doc, 'a [A]', 'a [A]\nb [B]\na -> b');
     await doc.save();
-    await until(() => existsSync(path('new.drawio')), '.drawio ができる');
+    await until(
+      () => existsSync(path('new.drawio')) && read('new.drawio').includes('</mxfile>'),
+      '.drawio ができる',
+    );
     const first = read('new.drawio');
     assert.match(first, /id="b" value="B"/);
     await replace(doc, '[B]', '[B2]');
@@ -103,6 +106,97 @@ const tests = {
     assert.match(read('gui.drawio'), /value="Aurora"/);
     await until(() => !figure.isDirty, '図の保存');
   },
+
+  // @verifies SPEC-VSC-005
+  async 'SIT-06 図を保存すると、コメントを残したまま .drawml に入る'() {
+    const doc = await open('web-service.drawml');
+    const figure = await vscode.workspace.openTextDocument(path('web-service.drawio'));
+    const before = doc.getText();
+    const id = 'sXNEuXzzyyvOhFIzrWbD-9';
+    await replace(
+      figure,
+      '      </root>',
+      `<mxCell id="${id}" value="Queue" style="html=1;" parent="backend" vertex="1"><mxGeometry x="30" y="60" width="80" height="40" as="geometry"/></mxCell></root>`,
+    );
+    await replace(figure, 'value="PostgreSQL"', 'value="Aurora"');
+    await figure.save();
+    const expected = before
+      .replace('[PostgreSQL]', '[Aurora]')
+      .replace('@cylinder\n', '@cylinder\n  queue [Queue]\n');
+    const start = Date.now();
+    await until(() => read('web-service.drawml') === expected, '取り込み').catch((e) => {
+      const state = { saved: read('web-service.drawml'), open: doc.getText(), dirty: doc.isDirty };
+      throw new Error(`${e.message}\n${JSON.stringify(state, null, 1)}`);
+    });
+    console.log(`    図の保存から取り込みまで ${Date.now() - start} ms`);
+    await until(() => !doc.isDirty && !figure.isDirty, '保存');
+    assert.match(read('web-service.drawio'), /id="queue"/);
+    // 続けて図を変えても、取り込みの書き込みで消えない
+    await replace(figure, 'value="Queue"', 'value="Queue2"');
+    await figure.save();
+    await replace(figure, 'value="API Gateway"', 'value="Gateway"');
+    await figure.save();
+    await until(() => read('web-service.drawml').includes('[Gateway]'), '続けて取り込み');
+    assert.ok(read('web-service.drawml').includes('[Queue2]'));
+    await replace(figure, 'value="Gateway"', 'value="API Gateway"');
+    await figure.save();
+    await until(() => read('web-service.drawml').includes('[API Gateway]'), '元に戻す');
+    assert.ok(!read('web-service.drawio').includes(id));
+  },
+
+  // @verifies SPEC-VSC-005
+  async 'SIT-07 保存前のテキストには、取り込むだけで保存しない'() {
+    const doc = await open('web-service.drawml');
+    const figure = await vscode.workspace.openTextDocument(path('web-service.drawio'));
+    const saved = read('web-service.drawml');
+    await replace(doc, '[Web Browser]', '[書きかけ]');
+    await replace(figure, 'value="Aurora"', 'value="MySQL"');
+    await figure.save();
+    await until(() => doc.getText().includes('[MySQL]'), '取り込み');
+    assert.ok(doc.getText().includes('[書きかけ]'));
+    await new Promise((r) => setTimeout(r, 400));
+    assert.ok(doc.isDirty);
+    assert.equal(read('web-service.drawml'), saved);
+    assert.ok(!read('web-service.drawio').includes('書きかけ'));
+    await doc.save();
+    await until(() => read('web-service.drawio').includes('書きかけ'), '保存後の反映');
+    assert.match(read('web-service.drawio'), /value="MySQL"/);
+  },
+
+  async 'SIT-08 VS Code の外での保存も取り込む'() {
+    const doc = await open('web-service.drawml');
+    writeFileSync(
+      path('web-service.drawio'),
+      read('web-service.drawio').replace('value="MySQL"', 'value="外から"'),
+    );
+    await until(() => doc.getText().includes('[外から]'), '取り込み');
+    await until(() => !doc.isDirty, '保存');
+  },
+
+  // @verifies SPEC-VSC-006
+  async 'SIT-09 自分の保存の直後に外で保存されても、その変更を失わない'() {
+    const doc = await open('web-service.drawml');
+    const figure = path('web-service.drawio');
+    for (let i = 0; i < 4; i++) {
+      await replace(doc, /^client \[.*\]/m.exec(doc.getText())[0], `client [T${i}]`);
+      await doc.save();
+      // VS Code が保存の後始末を終える前に割り込めるよう、間を空けずに見張る
+      const limit = Date.now() + 5000;
+      while (!read('web-service.drawio').includes(`value="T${i}"`)) {
+        assert.ok(Date.now() < limit, '時間切れ: 反映');
+        await new Promise((r) => setImmediate(r));
+      }
+      const now = read('web-service.drawio');
+      writeFileSync(figure, now.replace(/(id="db" value=)"[^"]*"/, `$1"X${i}"`));
+      await until(() => read('web-service.drawml').includes(`[X${i}]`), `取り込み ${i}`);
+      assert.ok(read('web-service.drawio').includes(`value="X${i}"`));
+      await until(() => !doc.isDirty, '保存');
+    }
+    await replace(doc, '[T3]', '[書きかけ]');
+    await doc.save();
+    await until(() => read('web-service.drawio').includes('value="書きかけ"'), '反映');
+    assert.ok(read('web-service.drawio').includes('value="X3"'));
+  },
 };
 
 if (process.env.DRAWIO_EXTENSION) {
@@ -114,7 +208,7 @@ if (process.env.DRAWIO_EXTENSION) {
     const doc = (await vscode.window.showTextDocument(text0, vscode.ViewColumn.Beside)).document;
     await screenshot('before.png');
     for (const [from, to] of [
-      ['[Web Browser]', '[ブラウザー]'],
+      ['[書きかけ]', '[ブラウザー]'],
       ['[メール送信]', '[通知サービス]'],
     ]) {
       await replace(doc, from, to);
@@ -126,6 +220,18 @@ if (process.env.DRAWIO_EXTENSION) {
       await new Promise((r) => setTimeout(r, 3000)); // 画面側が書き戻さないかを見る
       assert.ok(read('web-service.drawio').includes(label));
     }
+    // 図の側の変更。Draw.io の画面が開いていても、id の付け替えが書き戻されない
+    const opened = await vscode.workspace.openTextDocument(figure);
+    await replace(
+      opened,
+      '</root>',
+      '<mxCell id="sXNEuXzzyyvOhFIzrWbD-20" value="Log Store" style="html=1;" parent="1" vertex="1"><mxGeometry x="40" y="300" width="120" height="60" as="geometry"/></mxCell></root>',
+    );
+    await opened.save();
+    await until(() => read('web-service.drawml').includes('log_store [Log Store]'), '取り込み');
+    await new Promise((r) => setTimeout(r, 3000));
+    assert.match(read('web-service.drawio'), /id="log_store"/);
+    assert.ok(!opened.isDirty);
     await screenshot('after.png');
     const text = await vscode.workspace.openTextDocument(figure);
     assert.match(text.getText(), /ブラウザー[\s\S]*通知サービス/);

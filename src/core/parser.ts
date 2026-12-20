@@ -22,13 +22,14 @@ export interface ParseResult {
   errors: ParseError[];
 }
 
-const GROUP = new RegExp(`^group\\s+(${ID_PATTERN})\\s*(?:\\[(.*)\\])?\\s*\\{$`, 'u');
-const NODE = new RegExp(`^(${ID_PATTERN})\\s*\\[(.*)\\]\\s*(?:@(\\S+))?$`, 'u');
-const EDGE = new RegExp(
+/** 行の形。どの部分が id・ラベルかを、桁（indices）でも取り出せる。 */
+export const GROUP = new RegExp(`^group\\s+(${ID_PATTERN})\\s*(?:\\[(.*)\\])?\\s*\\{$`, 'du');
+export const NODE = new RegExp(`^(${ID_PATTERN})\\s*\\[(.*)\\]\\s*(?:@(\\S+))?$`, 'du');
+export const EDGE = new RegExp(
   `^(${ID_PATTERN})\\s*(${ARROWS.join('|')})\\s*(${ID_PATTERN})\\s*(?::\\s*(.*))?$`,
-  'u',
+  'du',
 );
-const REF = new RegExp(`^${ID_PATTERN}$`, 'u');
+export const REF = new RegExp(`^${ID_PATTERN}$`, 'du');
 
 interface Mention {
   id: string;

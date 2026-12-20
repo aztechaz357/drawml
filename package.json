@@ -1,8 +1,8 @@
 {
   "name": "drawml",
   "displayName": "drawml",
-  "description": "Draw.io の図の構造とラベルだけを、軽いテキストで読み書きする。座標と色は壊さない。",
-  "version": "0.1.0",
+  "description": "Draw.io の図の構造とラベルだけを、軽いテキストで読み書きする。どちらを編集しても、変えたところだけが相手に入る。",
+  "version": "0.2.0",
   "publisher": "aztechaz357",
   "private": true,
   "license": "MIT",

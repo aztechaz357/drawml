@@ -36,7 +36,8 @@ export function edgeLabelCell(file: DrawioFile, edge: Cell): Cell {
   return labels.length === 1 ? (labels[0] as Cell) : edge;
 }
 
-export function readDiagram(file: DrawioFile): Reading {
+/** keep にある id は、ラベルも矢印もなくても残す。 */
+export function readDiagram(file: DrawioFile, keep: Iterable<string> = []): Reading {
   const all = [...file.cells.values()];
   const isOnEdge = (cell: Cell): boolean => {
     const parent = file.cells.get(cell.ref('parent') ?? '');
@@ -59,6 +60,7 @@ export function readDiagram(file: DrawioFile): Reading {
     if (parent !== null && isVertex.has(parent)) groups.add(parent);
     show(parent);
   };
+  for (const id of keep) show(id);
   for (const c of vertices) if (textOf(c) !== '') show(c.id);
   for (const e of edgeCells) {
     show(e.ref('source'));
@@ -104,9 +106,14 @@ const VALID_ID = new RegExp(`^${ID_PATTERN}$`, 'u');
 /** Draw.io が付ける id。20 文字の乱数 + 連番か、連番だけ。 */
 const GENERATED_ID = /^([\w-]{20}-\d+|\d+)$/;
 
-function friendlyIds(file: DrawioFile, nodes: DiagramNode[]): Map<string, string> {
+/** 読みにくい id の付け替え先を決める。reserved は、ほかで使われている id。 */
+export function friendlyIds(
+  file: DrawioFile,
+  nodes: DiagramNode[],
+  reserved: Iterable<string> = [],
+): Map<string, string> {
   const renamed = new Map<string, string>();
-  const used = new Set(file.cells.keys());
+  const used = new Set([...file.cells.keys(), ...reserved]);
   for (const { id, label } of nodes) {
     if (VALID_ID.test(id) && !GENERATED_ID.test(id)) continue;
     const base = slug(label);

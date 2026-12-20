@@ -1,0 +1,268 @@
+import { escapeLabel } from './formatter';
+import type { DiagramEdge, DiagramNode, Shape } from './model';
+import { EDGE, GROUP, NODE, REF } from './parser';
+
+/** テキストの 1 行。グループなら、中の行と閉じる行も持つ。 */
+export interface Item {
+  kind: 'node' | 'group' | 'ref' | 'edge' | 'other';
+  text: string;
+  id?: string;
+  children?: Item[];
+  close?: string;
+}
+
+const indentOf = (text: string) => text.slice(0, text.length - text.trimStart().length);
+
+/** 書いた体裁を残したまま行を書き換えるための、行の木。書き間違いのないテキストだけを扱う。 */
+export class Outline {
+  readonly root: Item[] = [];
+  /** 矢印の行。書いてある順。 */
+  readonly edges: Item[] = [];
+  private readonly definitions = new Map<string, Item>();
+  private readonly refs = new Map<string, Item>();
+  private readonly eol: string;
+
+  constructor(text: string) {
+    this.eol = text.includes('\r\n') ? '\r\n' : '\n';
+    const open: Item[] = [];
+    for (const line of text.split(/\r?\n/)) {
+      const body = line.trim();
+      const here = open.at(-1)?.children ?? this.root;
+      const isCode = !body.startsWith('#');
+      const id = isCode ? (GROUP.exec(body) ?? NODE.exec(body))?.[1] : undefined;
+      if (isCode && body === '}') {
+        const group = open.pop();
+        if (group) group.close = line;
+      } else if (id !== undefined) {
+        const item: Item = { kind: 'node', text: line, id };
+        if (GROUP.test(body)) {
+          item.kind = 'group';
+          item.children = [];
+          open.push(item);
+        }
+        this.definitions.set(id, item);
+        here.push(item);
+      } else if (isCode && EDGE.test(body)) {
+        const item: Item = { kind: 'edge', text: line };
+        this.edges.push(item);
+        here.push(item);
+      } else if (isCode && REF.test(body)) {
+        const item: Item = { kind: 'ref', text: line, id: body };
+        this.refs.set(body, item);
+        here.push(item);
+      } else {
+        here.push({ kind: 'other', text: line });
+      }
+    }
+  }
+
+  toString(): string {
+    const lines: string[] = [];
+    const write = (items: Item[]) => {
+      for (const item of items) {
+        lines.push(item.text);
+        if (item.children) write(item.children);
+        if (item.close !== undefined) lines.push(item.close);
+      }
+    };
+    write(this.root);
+    return lines.join(this.eol);
+  }
+
+  has(id: string): boolean {
+    return this.definitions.has(id);
+  }
+
+  setLabel(id: string, label: string): void {
+    const item = this.definitions.get(id) as Item;
+    const span = item.kind === 'group' ? GROUP : NODE;
+    const range = this.range(item, span, 2);
+    if (range) this.splice(item, range, escapeLabel(label));
+    else {
+      // 「group id {」のように、ラベルを省いているとき
+      const end = this.range(item, span, 1)?.[1] ?? 0;
+      this.splice(item, [end, end], ` [${escapeLabel(label)}]`);
+    }
+  }
+
+  setShape(id: string, shape: Shape | undefined): void {
+    const item = this.definitions.get(id) as Item;
+    if (item.kind === 'group') return;
+    const range = this.range(item, NODE, 3);
+    if (range && shape) this.splice(item, range, shape);
+    else if (range) item.text = item.text.slice(0, range[0] - 1).trimEnd();
+    else if (shape) item.text = `${item.text.trimEnd()}  @${shape}`;
+  }
+
+  setEdge(item: Item, name: 'source' | 'target' | 'arrow' | 'label', value: string): void {
+    const part = { source: 1, arrow: 2, target: 3, label: 4 }[name];
+    const range = this.range(item, EDGE, part);
+    if (name !== 'label') {
+      if (range) this.splice(item, range, value);
+    } else if (value === '') {
+      const end = this.range(item, EDGE, 3)?.[1] ?? item.text.length;
+      item.text = item.text.slice(0, end);
+    } else if (range) {
+      this.splice(item, range, escapeLabel(value));
+    } else {
+      const end = this.range(item, EDGE, 3)?.[1] ?? item.text.length;
+      item.text = `${item.text.slice(0, end)} : ${escapeLabel(value)}`;
+    }
+  }
+
+  addNode(node: DiagramNode, parent: string | null): void {
+    const shape = node.shape ? `  @${node.shape}` : '';
+    const body = `${node.id} [${escapeLabel(node.label)}]`;
+    const item: Item = node.group
+      ? { kind: 'group', id: node.id, text: `group ${body} {`, children: [], close: '}' }
+      : { kind: 'node', id: node.id, text: `${body}${shape}` };
+    this.definitions.set(node.id, item);
+    this.insert(item, parent);
+  }
+
+  addEdge(edge: DiagramEdge): void {
+    const label = edge.label ? ` : ${escapeLabel(edge.label)}` : '';
+    const item: Item = {
+      kind: 'edge',
+      text: `${edge.source} ${edge.arrow} ${edge.target}${label}`,
+    };
+    const last = this.root.findLastIndex((i) => i.kind === 'edge');
+    if (last >= 0) {
+      this.root.splice(last + 1, 0, item);
+    } else {
+      const end = this.endOfRoot();
+      this.root.splice(end, 0, ...(end > 0 ? [blank(), item] : [item]));
+    }
+    this.edges.push(item);
+  }
+
+  removeEdge(item: Item): void {
+    this.detach(item);
+  }
+
+  /** ノードの行を消す。グループなら枠の行だけを消し、中の行は外に出す。 */
+  removeNode(id: string): void {
+    const item = this.definitions.get(id) as Item;
+    const ref = this.refs.get(id);
+    if (ref) this.detach(ref);
+    this.refs.delete(id);
+    this.definitions.delete(id);
+    const siblings = this.siblings(item);
+    const depth = indentOf(item.text);
+    // id だけの行は、グループの外には書けない
+    const freed = (item.children ?? []).filter((c) => siblings !== this.root || c.kind !== 'ref');
+    for (const c of item.children ?? []) {
+      if (c.kind === 'ref' && !freed.includes(c)) this.refs.delete(c.id as string);
+    }
+    for (const c of freed) reindent(c, depth);
+    siblings.splice(siblings.indexOf(item), 1, ...freed);
+  }
+
+  /** 所属を変える。移せない（自分の中に入る）ときは false。 */
+  move(id: string, parent: string | null): boolean {
+    const definition = this.definitions.get(id) as Item;
+    const ref = this.refs.get(id);
+    if (this.parentOf(id) === parent) return true;
+    for (let up = parent; up !== null; up = this.parentOf(up)) if (up === id) return false;
+
+    const isOutside = this.siblings(definition) === this.root;
+    if (ref) this.detach(ref);
+    if (ref && isOutside) {
+      if (parent === null) this.refs.delete(id);
+      else this.insert(ref, parent);
+      return true;
+    }
+    this.refs.delete(id);
+    this.detach(definition);
+    this.insert(definition, parent);
+    return true;
+  }
+
+  /** ノードの行を、グループの書き方に変える。 */
+  makeGroup(id: string): void {
+    const item = this.definitions.get(id) as Item;
+    if (item.kind === 'group') return;
+    const range = this.range(item, NODE, 2) ?? [0, 0];
+    const indent = indentOf(item.text);
+    item.text = `${indent}group ${id} [${item.text.slice(...range)}] {`;
+    item.kind = 'group';
+    item.children = [];
+    item.close = `${indent}}`;
+  }
+
+  private parentOf(id: string): string | null {
+    const item = this.refs.get(id) ?? (this.definitions.get(id) as Item);
+    for (const group of this.definitions.values()) {
+      if (group.children?.includes(item)) return group.id ?? null;
+    }
+    return null;
+  }
+
+  private insert(item: Item, parent: string | null): void {
+    if (parent === null) {
+      reindent(item, '');
+      const last = this.root.findLastIndex((i) => i.id !== undefined);
+      const firstEdge = this.root.findIndex((i) => i.kind === 'edge');
+      if (last >= 0) {
+        const before = item.kind === 'group' ? [blank()] : [];
+        this.root.splice(last + 1, 0, ...before, item);
+      } else if (firstEdge >= 0) {
+        this.root.splice(firstEdge, 0, item, blank());
+      } else {
+        this.root.splice(this.endOfRoot(), 0, item);
+      }
+      return;
+    }
+    this.makeGroup(parent);
+    const group = this.definitions.get(parent) as Item;
+    const children = group.children as Item[];
+    const last = children.findLastIndex((i) => i.id !== undefined);
+    const sample = children[last];
+    reindent(item, sample ? indentOf(sample.text) : `${indentOf(group.text)}  `);
+    children.splice(last >= 0 ? last + 1 : children.length, 0, item);
+  }
+
+  /** 最後の空行の前。 */
+  private endOfRoot(): number {
+    return this.root.findLastIndex((i) => i.text.trim() !== '') + 1;
+  }
+
+  private siblings(item: Item): Item[] {
+    for (const group of this.definitions.values()) {
+      if (group.children?.includes(item)) return group.children;
+    }
+    return this.root;
+  }
+
+  private detach(item: Item): void {
+    const siblings = this.siblings(item);
+    const at = siblings.indexOf(item);
+    if (at >= 0) siblings.splice(at, 1);
+  }
+
+  /** 行の中で、その部分がある桁。書かれていなければ undefined。 */
+  private range(item: Item, pattern: RegExp, part: number): [number, number] | undefined {
+    const found = pattern.exec(item.text.trim())?.indices?.[part];
+    const indent = indentOf(item.text).length;
+    return found && [found[0] + indent, found[1] + indent];
+  }
+
+  private splice(item: Item, [start, end]: [number, number], value: string): void {
+    item.text = item.text.slice(0, start) + value + item.text.slice(end);
+  }
+}
+
+const blank = (): Item => ({ kind: 'other', text: '' });
+
+/** 字下げを変える。中の行も同じだけずらす。 */
+function reindent(item: Item, indent: string): void {
+  const before = indentOf(item.text);
+  const shift = (text: string) =>
+    text.startsWith(before) ? indent + text.slice(before.length) : text;
+  const visit = (i: Item) => {
+    i.text = shift(i.text);
+    if (i.close !== undefined) i.close = shift(i.close);
+    i.children?.forEach(visit);
+  };
+  visit(item);
+}
