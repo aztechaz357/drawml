@@ -3,6 +3,7 @@ import { edgeLabelCell, readDiagram } from './extract';
 import { labelToText, replaceLabel } from './label';
 import { defaultSize, header, place } from './layout';
 import { matchEdges, samePair } from './match';
+import { t } from './messages';
 import type { Diagram, DiagramEdge, DiagramNode } from './model';
 import {
   arrowOf,
@@ -104,15 +105,11 @@ class Patcher {
     const existing = this.file.cells.get(node.id);
     if (existing?.isVertex) return;
     if (existing) {
-      const role = existing.isEdge ? '線' : 'レイヤー';
-      this.skip(
-        node.id,
-        `「${node.id}」は図の中で${role}の id に使われているため、反映しませんでした`,
-      );
+      this.skip(node.id, existing.isEdge ? t().idOfEdge(node.id) : t().idOfLayer(node.id));
       return;
     }
     if (this.base && this.baseNodes.has(node.id)) {
-      this.skip(node.id, `「${node.id}」は Draw.io 側で消されているため、反映しませんでした`);
+      this.skip(node.id, t().deletedInDiagram(node.id));
       return;
     }
     const style = node.group ? DEFAULT_GROUP_STYLE : newNodeStyle(node.shape);
@@ -142,7 +139,7 @@ class Patcher {
     const cell = this.file.cells.get(node.id) as Cell;
     const before = this.baseNodes.get(node.id) ?? this.nowNodes.get(node.id);
 
-    if (node.label !== before?.label) this.setLabel(cell, node.label, `「${node.id}」`);
+    if (node.label !== before?.label) this.setLabel(cell, node.label, `${node.id}`);
     if (
       node.shape &&
       node.shape !== before?.shape &&
@@ -166,7 +163,7 @@ class Patcher {
     cell.label = value;
     this.changed = true;
     if (lostFormat) {
-      this.warnings.push(`${name}のラベルの、一部だけの装飾（太字・色など）が消えました`);
+      this.warnings.push(t().lostFormat(name));
     }
   }
 
@@ -218,20 +215,20 @@ class Patcher {
     const restNow = now.map((e, i) => ({ e, i })).filter(({ i }) => !usedNow.has(i));
 
     next.forEach((edge, i) => {
-      const name = `「${edge.source} ${edge.arrow} ${edge.target}」`;
+      const name = `${edge.source} ${edge.arrow} ${edge.target}`;
       const b = nextToBase.get(i);
       const missing = this.skipped.has(edge.source) || this.skipped.has(edge.target);
       if (b !== undefined) {
         const cell = this.now.edgeCells[baseToNow.get(b) ?? -1];
         if (!cell || missing) {
-          this.warnings.push(`${name}は Draw.io 側で消されているため、反映しませんでした`);
+          this.warnings.push(t().deletedInDiagram(name));
           return;
         }
         this.updateEdge(cell, edge, base[b] as DiagramEdge, name);
         return;
       }
       if (missing) {
-        this.warnings.push(`${name}は、つなぐ相手が図にないため、反映しませんでした`);
+        this.warnings.push(t().endMissing(name));
         return;
       }
       // 同じ線が Draw.io 側でも足されていれば、二重に作らない
@@ -276,9 +273,7 @@ class Patcher {
     if (!this.base) {
       const count = nodes.length + edges.length;
       if (count > 0) {
-        this.warnings.push(
-          `テキストにないものが図に ${count} 個あります。前回の内容が分からないため、消さずに残しました`,
-        );
+        this.warnings.push(t().keptUnknown(count));
       }
       return;
     }

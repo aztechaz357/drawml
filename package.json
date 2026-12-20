@@ -1,8 +1,8 @@
 {
   "name": "drawml",
   "displayName": "drawml",
-  "description": "Draw.io の図の構造とラベルだけを、軽いテキストで読み書きする。どちらを編集しても、変えたところだけが相手に入る。",
-  "version": "0.3.0",
+  "description": "%description%",
+  "version": "0.4.0",
   "publisher": "aztechaz357",
   "private": true,
   "license": "MIT",
@@ -19,7 +19,8 @@
     "draw.io",
     "diagram",
     "dsl",
-    "diagram as code"
+    "diagram as code",
+    "mermaid"
   ],
   "main": "./dist/extension.cjs",
   "scripts": {
@@ -68,13 +69,13 @@
     "commands": [
       {
         "command": "drawml.extract",
-        "title": "図からテキスト（.drawml）を作る",
+        "title": "%command.extract%",
         "category": "drawml",
         "icon": "$(list-tree)"
       },
       {
         "command": "drawml.openDiagram",
-        "title": "図を横に開く",
+        "title": "%command.openDiagram%",
         "category": "drawml",
         "icon": "$(open-preview)"
       }

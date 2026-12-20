@@ -3,5 +3,7 @@
 !syntaxes/**
 !language-configuration.json
 !package.json
+!package.nls.json
+!package.nls.ja.json
 !README.md
 !LICENSE

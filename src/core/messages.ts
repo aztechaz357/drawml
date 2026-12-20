@@ -1,0 +1,145 @@
+/** 両方で変わったところ。 */
+export type Part = 'source' | 'target' | 'arrow' | 'label' | 'shape' | 'parent';
+
+const PARTS_EN: Record<Part, string> = {
+  source: 'source',
+  target: 'target',
+  arrow: 'arrow type',
+  label: 'label',
+  shape: 'shape',
+  parent: 'group',
+};
+const PARTS_JA: Record<Part, string> = {
+  source: '元',
+  target: '先',
+  arrow: '矢印の形',
+  label: 'ラベル',
+  shape: '形',
+  parent: '所属',
+};
+
+const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+const en = {
+  // 書き間違い
+  alreadyDefined: (id: string, line: number) => `"${id}" is already defined on line ${line}`,
+  unmatchedBrace: 'No matching {',
+  unknownShape: (shape: string) => `Unknown shape "@${shape}"`,
+  idOutsideGroup: 'A line with only an id must be inside a group',
+  unreadableLine: 'Cannot understand this line',
+  unclosedGroup: (id: string) => `Group "${id}" is not closed (missing })`,
+  undefinedId: (id: string) => `"${id}" is not defined`,
+  groupInItself: (id: string) => `Group "${id}" cannot be inside itself`,
+  alreadyInGroup: (id: string, group: string) => `"${id}" is already in group "${group}"`,
+
+  // 図の読み込み
+  notDrawio: 'Not a Draw.io diagram (no mxfile element)',
+  noPage: 'The diagram has no pages',
+  noLayer: 'The diagram has no layers',
+  notXml: 'The file is not valid XML',
+  noRoot: 'The diagram has no content (no root element)',
+  cannotInflate: 'Cannot decompress the diagram',
+
+  // テキスト → 図
+  idOfEdge: (id: string) =>
+    `"${id}" was not added: a connector in the diagram already uses this id`,
+  idOfLayer: (id: string) => `"${id}" was not added: a layer in the diagram already uses this id`,
+  deletedInDiagram: (name: string) => `"${name}" was not updated: it was deleted in Draw.io`,
+  endMissing: (name: string) =>
+    `"${name}" was not added: a shape it connects is not in the diagram`,
+  lostFormat: (name: string) =>
+    `Formatting on part of the label of "${name}" (bold, color, etc.) was lost`,
+  keptUnknown: (n: number) =>
+    `The diagram has ${count(n, 'item')} not in the text. Kept, because the previous text is unknown`,
+
+  // 図 → テキスト
+  cannotExpress: 'The changes in the diagram cannot be written as text, so they were not applied',
+  keptChanged: (name: string) =>
+    `"${name}" was deleted in the diagram but changed in the text, so it was kept`,
+  keptUsed: (name: string) =>
+    `"${name}" was deleted in the diagram but is still used in the text, so it was kept`,
+  bothChanged: (name: string, part: Part) =>
+    `The ${PARTS_EN[part]} of "${name}" changed in both the text and the diagram. Using the text`,
+
+  // VS Code
+  openTextFirst: 'Open a .drawml file first',
+  noDiagramYet: 'There is no diagram yet. Save the .drawml file to create it',
+  cannotWrite: (file: string) => `Could not write to ${file}`,
+  stillEditing: 'Could not sync because the files kept changing. Save again',
+  changedOutside: (file: string) =>
+    `${file} was changed outside VS Code. Nothing was written, to keep those changes. Reopen ${file}, then save again`,
+  errorsNotApplied: 'The text has errors, so the diagram was not updated',
+  errorsNotPulled: 'The text has errors, so changes in the diagram were not applied to it',
+  updated: (file: string) => `Updated ${file}`,
+  noChanges: 'No changes to the diagram',
+  openDiagramFirst: 'Open a .drawio file, or right-click one in the Explorer',
+  confirmRecreate: (file: string) =>
+    `Recreate ${file} from the diagram? Comments in it will be lost.`,
+  recreate: 'Recreate',
+  hiddenShapes: (n: number) =>
+    `${count(n, 'shape')} without labels or arrows ${n === 1 ? 'is' : 'are'} not shown in the text`,
+  firstPageOnly: (n: number) => `Only the first of ${count(n, 'page')} is used`,
+};
+
+const ja: typeof en = {
+  alreadyDefined: (id, line) => `「${id}」は ${line} 行目で定義済みです`,
+  unmatchedBrace: '対応する { がありません',
+  unknownShape: (shape) => `「@${shape}」という形はありません`,
+  idOutsideGroup: 'id だけの行は、グループの中で使います',
+  unreadableLine: '読み取れない行です',
+  unclosedGroup: (id) => `グループ「${id}」が閉じられていません（} がありません）`,
+  undefinedId: (id) => `「${id}」は定義されていません`,
+  groupInItself: (id) => `グループ「${id}」を、自分の中に入れています`,
+  alreadyInGroup: (id, group) => `「${id}」はすでにグループ「${group}」に入っています`,
+
+  notDrawio: 'Draw.io の図ではありません（mxfile がありません）',
+  noPage: '図にページがありません',
+  noLayer: '図にレイヤーがありません',
+  notXml: 'XML として読めません',
+  noRoot: '図の中身（root）がありません',
+  cannotInflate: '圧縮された図を展開できません',
+
+  idOfEdge: (id) => `「${id}」は図の中で線の id に使われているため、反映しませんでした`,
+  idOfLayer: (id) => `「${id}」は図の中でレイヤーの id に使われているため、反映しませんでした`,
+  deletedInDiagram: (name) => `「${name}」は Draw.io 側で消されているため、反映しませんでした`,
+  endMissing: (name) => `「${name}」は、つなぐ相手が図にないため、反映しませんでした`,
+  lostFormat: (name) => `「${name}」のラベルの、一部だけの装飾（太字・色など）が消えました`,
+  keptUnknown: (n) =>
+    `テキストにないものが図に ${n} 個あります。前回の内容が分からないため、消さずに残しました`,
+
+  cannotExpress: '図の変更をテキストの書き方で表せないため、取り込みませんでした',
+  keptChanged: (name) => `「${name}」は図で消されていますが、テキスト側で変えているため残します`,
+  keptUsed: (name) => `「${name}」は図で消されていますが、テキスト側で使っているため残します`,
+  bothChanged: (name, part) =>
+    `「${name}」の${PARTS_JA[part]}はテキストと図の両方で変わったため、テキスト側を使います`,
+
+  openTextFirst: '.drawml を開いてから実行してください',
+  noDiagramYet: '図がまだありません。.drawml を保存すると作られます',
+  cannotWrite: (file) => `${file} に書き込めませんでした`,
+  stillEditing: '編集が続いているため、そろえられませんでした。もう一度保存してください',
+  changedOutside: (file) =>
+    `${file} が VS Code の外で変わっています。変更を消さないように、書き込みを止めました。${file} を開き直してから、もう一度保存してください`,
+  errorsNotApplied: '書き間違いがあるため、図に反映していません',
+  errorsNotPulled: '書き間違いがあるため、図の変更を取り込んでいません',
+  updated: (file) => `${file} を更新しました`,
+  noChanges: '図に変更はありません',
+  openDiagramFirst: '.drawio を開くか、エクスプローラーで右クリックして実行してください',
+  confirmRecreate: (file) => `${file} を図の内容で作り直しますか？ 書いたコメントは消えます。`,
+  recreate: '作り直す',
+  hiddenShapes: (n) => `ラベルのない図形など ${n} 個は、テキストに出していません`,
+  firstPageOnly: (n) => `${n} ページのうち、最初のページだけを扱います`,
+};
+
+export const messages = { en, ja };
+
+let current = en;
+
+/** 表示の言語を決める。日本語（ja, ja-JP）以外は英語にする。 */
+export function useLanguage(locale: string): void {
+  current = /^ja\b/i.test(locale) ? ja : en;
+}
+
+/** 今の言語の文言。 */
+export function t(): typeof en {
+  return current;
+}

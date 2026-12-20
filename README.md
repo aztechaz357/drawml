@@ -1,74 +1,98 @@
 # drawml
 
+English | [日本語](README.ja.md)
+
 [![CI](https://github.com/aztechaz357/drawml/actions/workflows/ci.yml/badge.svg)](https://github.com/aztechaz357/drawml/actions/workflows/ci.yml)
 
-Draw.io の図（`.drawio`）の**構造とラベルだけ**を、軽いテキスト（`.drawml`）で読み書きする VS Code 拡張機能です。
-テキストを保存すれば図に、図を保存すればテキストに、**変えたところだけ**が入ります。
-Draw.io で整えた座標・色・線の曲がりも、テキストに書いたコメントや並び順も、そのまま残ります。
+A VS Code extension for editing **just the structure and labels** of Draw.io diagrams (`.drawio`) as lightweight text (`.drawml`).
+Save the text and the diagram updates. Save the diagram and the text updates. **Only what you changed** goes across.
+Positions, colors and line routing set in Draw.io stay as they are, and so do the comments and ordering in your text.
 
 ```text
 client [Web Browser]
 
 group backend [Backend Cluster] {
   api  [API Gateway]   @rounded
-  auth [認証サービス]  @hexagon
+  auth [Auth Service]  @hexagon
   db   [PostgreSQL]    @cylinder
 }
 
 client -> api  : HTTPS
-api    -> auth : JWT 検証
-api   --> db   : SQL クエリ
+api    -> auth : Verify JWT
+api   --> db   : SQL queries
 ```
 
-[examples/web-service.drawml](examples/web-service.drawml) から作った図:
+The diagram created from [examples/web-service.drawml](examples/web-service.drawml):
 
-![作られた図](docs/images/web-service.png)
+![The generated diagram](docs/images/web-service.png)
 
-## 使い方
+## Install
 
-**新しく書く**: `foo.drawml` を作って保存すると、同じフォルダに `foo.drawio` ができます。
-Draw.io で図を編集して保存すると、`foo.drawml` に入ります。
+drawml is not on the Marketplace yet. Build the extension from source (Node.js 24):
 
-右上の「図を横に開く」で並べて見られます（図の表示には [Draw.io Integration](https://marketplace.visualstudio.com/items?itemName=hediet.vscode-drawio) が必要です）。
+```sh
+git clone https://github.com/aztechaz357/drawml.git
+cd drawml
+npm ci
+npm run package
+code --install-extension drawml.vsix
+```
 
-**今ある図から始める**: エクスプローラーで `.drawio` を右クリックし、「図からテキスト（.drawml）を作る」を選びます。
-`sXNEu…-1` のような読みにくい id は、ラベルから作った id に付け替わります（`.drawio` 側も変わります）。
+## Usage
 
-## 書き方
+**Start from text**: create `foo.drawml` and save it. `foo.drawio` appears in the same folder.
+Edit the diagram in Draw.io and save, and the changes go back into `foo.drawml`.
 
-| 書くもの | 書き方                                                                                                       |
-| -------- | ------------------------------------------------------------------------------------------------------------ |
-| ノード   | `id [ラベル]`、形を付けるなら `id [ラベル] @cylinder`                                                        |
-| グループ | `group id [ラベル] { … }`（入れ子にできる）                                                                  |
-| 矢印     | `a -> b : ラベル`。`<-`・`<->`・`--`（矢じりなし）。ダッシュを 1 本足すと点線（`-->`・`<--`・`<-->`・`---`） |
-| 改行     | `\n`                                                                                                         |
-| コメント | 行頭の `#`                                                                                                   |
+Use "Open Diagram to the Side" at the top right to see both at once. Viewing diagrams inside VS Code requires [Draw.io Integration](https://marketplace.visualstudio.com/items?itemName=hediet.vscode-drawio).
 
-形: `rect` `rounded` `ellipse` `diamond` `hexagon` `cylinder` `cloud` `actor` `document` `note` `text`
+**Start from an existing diagram**: right-click a `.drawio` file in the Explorer and choose "Create Text (.drawml) from Diagram".
+Unreadable ids such as `sXNEu…-1` are replaced with ids based on the labels. This also changes the `.drawio` file.
 
-## 図を壊さないしくみ
+## Syntax
 
-テキスト・図に加えて「前回反映したテキスト」を比べ、人がテキストで変えたところだけを見分けます。
+| Element    | How to write it                                                                                                              |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Node       | `id [Label]`, or `id [Label] @cylinder` to set a shape                                                                       |
+| Group      | `group id [Label] { … }` (groups can be nested)                                                                              |
+| Arrow      | `a -> b : Label`. Also `<-`, `<->` and `--` (no arrowhead). Add one more dash for a dashed line: `-->`, `<--`, `<-->`, `---` |
+| Line break | `\n`                                                                                                                         |
+| Comment    | `#` at the start of a line                                                                                                   |
 
-- Draw.io だけで足した図形や変えたラベルは、テキストを保存しても消えません
-- 消えるのは、自分で消したものだけです
-- 両方で同じところを変えたときは、テキスト側を使い、そのことを知らせます
-- 書きかけ（保存前）のテキストには、取り込むだけで、勝手に保存しません
+Shapes: `rect` `rounded` `ellipse` `diamond` `hexagon` `cylinder` `cloud` `actor` `document` `note` `text`
 
-詳しくは[設計書](docs/design/architecture.md)、用語は[用語集](GLOSSARY.md)にあります。
+## How your diagram stays safe
 
-## 今の制限
+drawml compares the text and the diagram with a third version: the text as of the last sync. That shows what you changed in the text and what you changed in the diagram.
 
-- 複数ページの図は、最初のページだけを扱います
-- id を書き換えると、別のノードになります
+- Shapes you added and labels you changed only in Draw.io survive when you save the text
+- Only things you deleted yourself are deleted
+- If the same thing changed on both sides, the text wins and drawml tells you
+- If the text has unsaved edits, diagram changes are merged into it, but it is never saved for you
 
-## 開発
+For details, see the [design document](docs/design/architecture.md) and [glossary](GLOSSARY.md) (both in Japanese).
+
+## Limitations
+
+- Arrows avoid other shapes only when you add or reconnect them in the text. Moving shapes later does not reroute them
+- Only the first page of a multi-page diagram is used
+- Renaming an id creates a new node
+
+## Display language
+
+Messages are in Japanese when VS Code is set to Japanese, and in English otherwise.
+
+## Development
 
 ```sh
 npm ci
-just all           # 整形・型検査・テスト・vsix
-just test-vscode   # 本物の VS Code で確かめる
-just install       # vsix を手元の VS Code に入れる
+just all           # format, type check, tests, vsix
+just test-vscode   # test in a real VS Code
+just install       # install the vsix into your VS Code
 ```
 
-イシュー駆動 + TDD で進めます。仕様は [spec](spec/README.md)（USDM）にあり、検証するテストのない仕様は CI が失敗にします。
+Development is issue-driven and test-first. Requirements are in [spec](spec/README.md) (USDM, in Japanese), and CI fails if any of them has no test.
+Issues and pull requests in English are welcome.
+
+## License
+
+[MIT](LICENSE)
