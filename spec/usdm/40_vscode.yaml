@@ -20,3 +20,13 @@ requirements:
         text: 図を保存すると、同じ名前の .drawml に取り込む。.drawml が保存前なら、その内容に取り込み、保存はしない
       - id: SPEC-VSC-006
         text: VS Code の外での保存が自分の保存と重なっても、外での変更を上書きして消さない
+  - id: REQ-VSC-02
+    text: 日本語が読めない人も使えること
+    reason: 世界中の人に使ってもらうため
+    status: implemented
+    since: 0.4.0
+    specs:
+      - id: SPEC-VSC-007
+        text: 日本語の VS Code では日本語、それ以外の言語では英語で、コマンド名・波線・通知・エラーを表示する
+      - id: SPEC-VSC-008
+        text: 英語と日本語の README を用意し、互いにリンクする

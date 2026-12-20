@@ -1,3 +1,4 @@
+import { t } from './messages';
 import {
   ARROWS,
   type Arrow,
@@ -56,7 +57,7 @@ export function parse(text: string): ParseResult {
   const define = (node: DiagramNode, line: number, start: number) => {
     const first = definedAt.get(node.id);
     if (first !== undefined) {
-      fail(line, start, node.id.length, `「${node.id}」は ${first} 行目で定義済みです`);
+      fail(line, start, node.id.length, t().alreadyDefined(node.id, first));
       return;
     }
     definedAt.set(node.id, line);
@@ -79,7 +80,7 @@ export function parse(text: string): ParseResult {
       return;
     }
     if (body === '}') {
-      if (!open.pop()) fail(line, indent, 1, '対応する { がありません');
+      if (!open.pop()) fail(line, indent, 1, t().unmatchedBrace);
       return;
     }
     const edge = EDGE.exec(body);
@@ -96,7 +97,7 @@ export function parse(text: string): ParseResult {
       const shape = node[3];
       if (shape !== undefined && !(SHAPES as readonly string[]).includes(shape)) {
         const start = raw.lastIndexOf('@');
-        fail(line, start, shape.length + 1, `「@${shape}」という形はありません`);
+        fail(line, start, shape.length + 1, t().unknownShape(shape));
         return;
       }
       const found: DiagramNode = { id, label: unescapeLabel(node[2] ?? ''), parent, group: false };
@@ -106,34 +107,34 @@ export function parse(text: string): ParseResult {
     }
     if (REF.test(body)) {
       if (parent === null) {
-        fail(line, indent, body.length, 'id だけの行は、グループの中で使います');
+        fail(line, indent, body.length, t().idOutsideGroup);
       } else {
         members.push({ id: body, line, start: indent, group: parent });
       }
       return;
     }
-    fail(line, indent, body.length, '読み取れない行です');
+    fail(line, indent, body.length, t().unreadableLine);
   });
 
   for (const g of open) {
-    fail(g.line, g.start, g.id.length, `グループ「${g.id}」が閉じられていません（} がありません）`);
+    fail(g.line, g.start, g.id.length, t().unclosedGroup(g.id));
   }
 
   for (const m of members) {
     const node = nodes.get(m.id);
     if (!node) {
-      fail(m.line, m.start, m.id.length, `「${m.id}」は定義されていません`);
+      fail(m.line, m.start, m.id.length, t().undefinedId(m.id));
     } else if (contains(nodes, m.id, m.group)) {
-      fail(m.line, m.start, m.id.length, `グループ「${m.id}」を、自分の中に入れています`);
+      fail(m.line, m.start, m.id.length, t().groupInItself(m.id));
     } else if (node.parent !== null && node.parent !== m.group) {
-      const message = `「${m.id}」はすでにグループ「${node.parent}」に入っています`;
+      const message = t().alreadyInGroup(m.id, node.parent);
       fail(m.line, m.start, m.id.length, message);
     } else {
       node.parent = m.group;
     }
   }
   for (const e of edgeEnds) {
-    if (!nodes.has(e.id)) fail(e.line, e.start, e.id.length, `「${e.id}」は定義されていません`);
+    if (!nodes.has(e.id)) fail(e.line, e.start, e.id.length, t().undefinedId(e.id));
   }
 
   errors.sort((a, b) => a.line - b.line || a.start - b.start);

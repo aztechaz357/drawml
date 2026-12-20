@@ -1,5 +1,6 @@
 import { inflateRawSync } from 'node:zlib';
 import { DOMParser, type Document, type Element, XMLSerializer } from '@xmldom/xmldom';
+import { t } from './messages';
 
 export class DrawioError extends Error {}
 
@@ -165,11 +166,11 @@ export class DrawioFile {
     const top = doc.documentElement as Element;
     if (top.tagName === 'mxGraphModel') return new DrawioFile(text, doc, rootOf(top), 1);
     if (top.tagName !== 'mxfile') {
-      throw new DrawioError('Draw.io の図ではありません（mxfile がありません）');
+      throw new DrawioError(t().notDrawio);
     }
     const pages = childElements(top).filter((e) => e.tagName === 'diagram');
     const page = pages[0];
-    if (!page) throw new DrawioError('図にページがありません');
+    if (!page) throw new DrawioError(t().noPage);
     let model = childElements(page).find((e) => e.tagName === 'mxGraphModel');
     if (!model) {
       model = doc.importNode(inflate(page.textContent ?? ''), true);
@@ -183,7 +184,7 @@ export class DrawioFile {
   /** 新しい図形や線を置くレイヤーの id。 */
   get defaultLayer(): string {
     for (const cell of this.cells.values()) if (this.isLayer(cell)) return cell.id;
-    throw new DrawioError('図にレイヤーがありません');
+    throw new DrawioError(t().noLayer);
   }
 
   isLayer(cell: Cell): boolean {
@@ -320,13 +321,13 @@ function parseXml(text: string): Document {
     };
     return new DOMParser({ onError }).parseFromString(text, 'text/xml');
   } catch {
-    throw new DrawioError('XML として読めません');
+    throw new DrawioError(t().notXml);
   }
 }
 
 function rootOf(model: Element): Element {
   const root = childElements(model).find((e) => e.tagName === 'root');
-  if (!root) throw new DrawioError('図の中身（root）がありません');
+  if (!root) throw new DrawioError(t().noRoot);
   return root;
 }
 
@@ -335,7 +336,7 @@ function inflate(packed: string): Element {
   try {
     xml = decodeURIComponent(inflateRawSync(Buffer.from(packed.trim(), 'base64')).toString('utf8'));
   } catch {
-    throw new DrawioError('圧縮された図を展開できません');
+    throw new DrawioError(t().cannotInflate);
   }
   return parseXml(xml).documentElement as Element;
 }

@@ -1,0 +1,16 @@
+# 保存すると、同じフォルダの web-service.ja.drawio に反映される
+client [Web Browser]
+
+group backend [Backend Cluster] {
+  api  [API Gateway]   @rounded
+  auth [認証サービス]  @hexagon
+  db   [PostgreSQL]    @cylinder
+}
+
+mail [メール送信]  @cloud
+
+client -> api  : HTTPS
+api    -> auth : JWT 検証
+api   --> db   : SQL クエリ
+auth   -> db
+api    -> mail : 通知

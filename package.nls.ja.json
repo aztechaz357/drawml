@@ -1,0 +1,5 @@
+{
+  "description": "Draw.io の図の構造とラベルだけを、軽いテキストで読み書きする。どちらを編集しても、変えたところだけが相手に入る。",
+  "command.extract": "図からテキスト（.drawml）を作る",
+  "command.openDiagram": "図を横に開く"
+}

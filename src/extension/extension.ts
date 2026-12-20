@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { extract } from '../core/extract';
 import { type LineEdit, lineEdits } from '../core/lines';
+import { t, useLanguage } from '../core/messages';
 import { parse } from '../core/parser';
 import { patch } from '../core/patch';
 import { pull } from '../core/pull';
@@ -9,6 +10,7 @@ const LANGUAGE = 'drawml';
 const DIAGRAM = /\.(drawio|dio)$/i;
 
 export function activate(context: vscode.ExtensionContext): void {
+  useLanguage(vscode.env.language);
   const problems = vscode.languages.createDiagnosticCollection(LANGUAGE);
   const sync = new Sync(context.workspaceState);
   // Draw.io のアプリなど、VS Code の外での保存も拾う
@@ -87,10 +89,9 @@ async function diagramOf(text: vscode.Uri): Promise<vscode.Uri> {
 
 async function openDiagram(): Promise<void> {
   const uri = activeUri();
-  if (!uri?.path.endsWith('.drawml')) throw new Error('.drawml を開いてから実行してください');
+  if (!uri?.path.endsWith('.drawml')) throw new Error(t().openTextFirst);
   const target = await diagramOf(uri);
-  if (!(await exists(target)))
-    throw new Error('図がまだありません。.drawml を保存すると作られます');
+  if (!(await exists(target))) throw new Error(t().noDiagramYet);
   await vscode.commands.executeCommand('vscode.open', target, vscode.ViewColumn.Beside);
 }
 
@@ -104,8 +105,7 @@ async function writeText(uri: vscode.Uri, text: string): Promise<void> {
   if (!(await rewrite(doc, doc.version, text))) throw new Error(cannotWrite(uri));
 }
 
-const cannotWrite = (uri: vscode.Uri) =>
-  `${vscode.workspace.asRelativePath(uri)} に書き込めませんでした`;
+const cannotWrite = (uri: vscode.Uri) => t().cannotWrite(vscode.workspace.asRelativePath(uri));
 
 /**
  * 変わった行だけを書き換えて保存する。開かれていれば、その画面にも反映される。
@@ -212,7 +212,7 @@ class Sync {
   private async sync(uri: vscode.Uri, isSavedByUser: boolean, isQuiet: boolean): Promise<void> {
     // 書く前に編集が入ったら、読み直してやり直す
     for (let i = 0; i < 10; i++) if (await this.trySync(uri, isSavedByUser, isQuiet)) return;
-    throw new Error('編集が続いているため、そろえられませんでした。もう一度保存してください');
+    throw new Error(t().stillEditing);
   }
 
   /** 途中で編集が入って、やり直しが要るときは false。 */
@@ -228,9 +228,7 @@ class Sync {
     const opened = hasFigure ? await openLatest(target) : undefined;
     if (opened && !opened.isLatest) {
       const name = vscode.workspace.asRelativePath(target);
-      throw new Error(
-        `${name} が VS Code の外で変わっています。変更を消さないように、書き込みを止めました。${name} を開き直してから、もう一度保存してください`,
-      );
+      throw new Error(t().changedOutside(name));
     }
     const figure = opened?.doc;
     const { doc, isLatest } = await openLatest(uri);
@@ -243,8 +241,8 @@ class Sync {
     // ディスクと違えば書きかけとして扱い、勝手に保存しない
     const isDraft = doc.isDirty || !isLatest;
     if (parse(text).errors.length > 0) {
-      const what = isSavedByUser ? '図に反映していません' : '図の変更を取り込んでいません';
-      status(`$(error) drawml: 書き間違いがあるため、${what}`);
+      const what = isSavedByUser ? t().errorsNotApplied : t().errorsNotPulled;
+      status(`$(error) drawml: ${what}`);
       return true;
     }
     const source = figure?.getText() ?? '';
@@ -276,11 +274,11 @@ class Sync {
     }
 
     const done = [
-      pulled.text !== text ? `${vscode.workspace.asRelativePath(uri)} に取り込みました` : '',
-      patched.changed ? `${vscode.workspace.asRelativePath(target)} に反映しました` : '',
+      pulled.text !== text ? vscode.workspace.asRelativePath(uri) : '',
+      patched.changed ? vscode.workspace.asRelativePath(target) : '',
     ].filter((m) => m !== '');
-    if (done.length > 0) status(`$(check) drawml: ${done.join('、')}`);
-    else if (isSavedByUser && !isQuiet) status('$(check) drawml: 図に変更はありません');
+    if (done.length > 0) status(`$(check) drawml: ${t().updated(done.join(', '))}`);
+    else if (isSavedByUser && !isQuiet) status(`$(check) drawml: ${t().noChanges}`);
     const warnings = [...pulled.conflicts, ...patched.warnings];
     if (warnings.length > 0) vscode.window.showWarningMessage(`drawml: ${warnings.join(' / ')}`);
     return true;
@@ -288,7 +286,7 @@ class Sync {
 
   async extract(uri: vscode.Uri | undefined): Promise<void> {
     if (!uri || !/\.(drawio|dio)$/i.test(uri.path)) {
-      throw new Error('.drawio を開くか、エクスプローラーで右クリックして実行してください');
+      throw new Error(t().openDiagramFirst);
     }
     const source = (await vscode.workspace.openTextDocument(uri)).getText();
     const result = extract(source);
@@ -296,11 +294,11 @@ class Sync {
     if (await exists(target)) {
       const name = vscode.workspace.asRelativePath(target);
       const answer = await vscode.window.showWarningMessage(
-        `${name} を図の内容で作り直しますか？ 書いたコメントは消えます。`,
+        t().confirmRecreate(name),
         { modal: true },
-        '作り直す',
+        t().recreate,
       );
-      if (answer !== '作り直す') return;
+      if (answer !== t().recreate) return;
     }
     this.isWriting = true;
     try {
@@ -313,10 +311,8 @@ class Sync {
     const doc = await vscode.workspace.openTextDocument(target);
     await vscode.window.showTextDocument(doc, { viewColumn: vscode.ViewColumn.Beside });
     const notes = [
-      result.hidden > 0
-        ? `ラベルのない図形など ${result.hidden} 個は、テキストに出していません`
-        : '',
-      result.pages > 1 ? `${result.pages} ページのうち、最初のページだけを扱います` : '',
+      result.hidden > 0 ? t().hiddenShapes(result.hidden) : '',
+      result.pages > 1 ? t().firstPageOnly(result.pages) : '',
     ].filter((n) => n !== '');
     if (notes.length > 0) vscode.window.showInformationMessage(`drawml: ${notes.join(' / ')}`);
   }

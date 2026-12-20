@@ -2,6 +2,7 @@ import { DrawioFile } from './drawio';
 import { friendlyIds, readDiagram } from './extract';
 import { format } from './formatter';
 import { matchEdges, samePair } from './match';
+import { t } from './messages';
 import type { Diagram, DiagramEdge, DiagramNode } from './model';
 import { Outline } from './outline';
 import { parse } from './parser';
@@ -43,9 +44,7 @@ export function pull(source: string, text: string, base?: string): PullResult {
     text: broken ? text : merged.text,
     xml: renamed.size > 0 ? file.serialize() : source,
     base: format(now),
-    conflicts: broken
-      ? ['図の変更をテキストの書き方で表せないため、取り込みませんでした']
-      : merged.conflicts,
+    conflicts: broken ? [t().cannotExpress] : merged.conflicts,
   };
 }
 
@@ -96,22 +95,21 @@ class Merger {
       if (c === undefined) return;
       const line = lines[c] as (typeof lines)[number];
       const mine = this.current.edges[c] as DiagramEdge;
-      const name = `「${mine.source} ${mine.arrow} ${mine.target}」`;
+      const name = `${mine.source} ${mine.arrow} ${mine.target}`;
       if (!after) {
         if (!this.canRemove) return;
         if (sameEdge(mine, before)) {
           this.outline.removeEdge(line);
           toOld.set(c, -1);
         } else {
-          this.conflicts.push(`${name}は図で消されていますが、テキスト側で変えているため残します`);
+          this.conflicts.push(t().keptChanged(name));
         }
         return;
       }
       for (const part of ['source', 'arrow', 'target', 'label'] as const) {
         if (after[part] === before[part] || mine[part] === after[part]) continue;
         if (mine[part] !== before[part]) {
-          const what = { source: '元', arrow: '矢印の形', target: '先', label: 'ラベル' }[part];
-          this.conflicts.push(bothChanged(name, what));
+          this.conflicts.push(t().bothChanged(name, part));
           continue;
         }
         later.push(() => {
@@ -157,10 +155,8 @@ class Merger {
       if (!mine || this.nowNodes.has(before.id)) continue;
       const changed = mine.label !== before.label || mine.shape !== before.shape;
       if (changed || this.usedByEdges.has(before.id)) {
-        const why = changed ? '変えて' : '使って';
-        this.conflicts.push(
-          `「${before.id}」は図で消されていますが、テキスト側で${why}いるため残します`,
-        );
+        const { id } = before;
+        this.conflicts.push(changed ? t().keptChanged(id) : t().keptUsed(id));
       } else {
         this.outline.removeNode(before.id);
       }
@@ -174,11 +170,11 @@ class Merger {
       if (!before || !mine) continue;
       if (after.label !== before.label && mine.label !== after.label) {
         if (mine.label === before.label) this.outline.setLabel(after.id, after.label);
-        else this.conflicts.push(bothChanged(`「${after.id}」`, 'ラベル'));
+        else this.conflicts.push(t().bothChanged(after.id, 'label'));
       }
       if (after.shape !== before.shape && mine.shape !== after.shape && !after.group) {
         if (mine.shape === before.shape) this.outline.setShape(after.id, after.shape);
-        else this.conflicts.push(bothChanged(`「${after.id}」`, '形'));
+        else this.conflicts.push(t().bothChanged(after.id, 'shape'));
       }
       if (after.group && !before.group) this.outline.makeGroup(after.id);
     }
@@ -202,14 +198,14 @@ class Merger {
         return false;
       }
       if (mine.parent === before.parent) return true;
-      this.conflicts.push(bothChanged(`「${after.id}」`, '所属'));
+      this.conflicts.push(t().bothChanged(after.id, 'parent'));
       return false;
     });
     // 入れ子の内と外を入れ替えたときは、順番しだいで移せないので、移せるものから移す
     while (waiting.length > 0) {
       const rest = waiting.filter((n) => !this.outline.move(n.id, this.home(n)));
       if (rest.length === waiting.length) {
-        for (const n of rest) this.conflicts.push(bothChanged(`「${n.id}」`, '所属'));
+        for (const n of rest) this.conflicts.push(t().bothChanged(n.id, 'parent'));
         return;
       }
       waiting = rest;
@@ -228,6 +224,3 @@ class Merger {
 
 const sameEdge = (a: DiagramEdge, b: DiagramEdge) =>
   samePair(a, b) && a.label === b.label && a.arrow === b.arrow;
-
-const bothChanged = (name: string, what: string) =>
-  `${name}の${what}はテキストと図の両方で変わったため、テキスト側を使います`;

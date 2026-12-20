@@ -15,17 +15,18 @@ flowchart TD
 `core` は文字列を受け取り文字列を返すだけで、`vscode` とファイルに触らない。
 この向きは `tests/static/layers.test.ts` が守る。
 
-| ファイル                          | 役割                                                           |
-| --------------------------------- | -------------------------------------------------------------- |
-| `core/model.ts`                   | 図の構造（ノード・矢印）の型                                   |
-| `core/parser.ts` / `formatter.ts` | テキスト ⇔ 構造                                                |
-| `core/style.ts` / `label.ts`      | Draw.io のスタイル・HTML ラベルの変換                          |
-| `core/drawio.ts`                  | `.drawio` の XML の読み書き（圧縮の展開を含む）                |
-| `core/extract.ts`                 | 図 → 構造、id の付け替え                                       |
-| `core/patch.ts`                   | 構造の変更を図に反映する                                       |
-| `core/layout.ts`                  | 新しい図形の置き場所を決める                                   |
-| `core/router.ts`                  | 図形を避ける線の道を探す（座標だけを扱う）                     |
-| `core/wiring.ts`                  | 図の中の線に道を付ける。どの線を対象にし、何を避けるかを決める |
+| ファイル                          | 役割                                                               |
+| --------------------------------- | ------------------------------------------------------------------ |
+| `core/model.ts`                   | 図の構造（ノード・矢印）の型                                       |
+| `core/parser.ts` / `formatter.ts` | テキスト ⇔ 構造                                                    |
+| `core/style.ts` / `label.ts`      | Draw.io のスタイル・HTML ラベルの変換                              |
+| `core/drawio.ts`                  | `.drawio` の XML の読み書き（圧縮の展開を含む）                    |
+| `core/extract.ts`                 | 図 → 構造、id の付け替え                                           |
+| `core/patch.ts`                   | 構造の変更を図に反映する                                           |
+| `core/layout.ts`                  | 新しい図形の置き場所を決める                                       |
+| `core/router.ts`                  | 図形を避ける線の道を探す（座標だけを扱う）                         |
+| `core/wiring.ts`                  | 図の中の線に道を付ける。どの線を対象にし、何を避けるかを決める     |
+| `core/messages.ts`                | 画面に出す文言（英語・日本語）。使う言語は拡張機能が起動時に決める |
 
 ## 3. 反映のしくみ（3 点の比較）
 

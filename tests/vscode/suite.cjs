@@ -73,6 +73,10 @@ const tests = {
     await until(() => vscode.languages.getDiagnostics(doc.uri).length === 1, '波線');
     const [d] = vscode.languages.getDiagnostics(doc.uri);
     assert.equal(doc.getText(d.range), 'zzz');
+    // この VS Code は英語で起動している
+    assert.equal(d.message, '"zzz" is not defined');
+    const { packageJSON } = vscode.extensions.getExtension('aztechaz357.drawml');
+    assert.equal(packageJSON.contributes.commands[1].title, 'Open Diagram to the Side');
     await doc.save();
     await new Promise((r) => setTimeout(r, 400));
     assert.equal(read('new.drawio'), before);
@@ -238,8 +242,8 @@ if (process.env.DRAWIO_EXTENSION) {
     const doc = (await vscode.window.showTextDocument(text0, vscode.ViewColumn.Beside)).document;
     await screenshot('before.png');
     for (const [from, to] of [
-      ['[書きかけ]', '[ブラウザー]'],
-      ['[メール送信]', '[通知サービス]'],
+      [/^client (\[.*\])/m.exec(doc.getText())[1], '[ブラウザー]'],
+      ['[Email Service]', '[通知サービス]'],
     ]) {
       await replace(doc, from, to);
       const start = Date.now();
