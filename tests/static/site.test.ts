@@ -41,7 +41,7 @@ describe('文書サイト', () => {
       const rows = (html: string) => html.match(/<(h[123]|tr)\b/g)?.length;
       expect(rows(ja), name).toBe(rows(en));
     }
-    const assets = ['style.css', 'demo.gif', 'coverage/index.html'];
+    const assets = ['style.css', 'icon.svg', 'demo.gif', 'coverage/index.html'];
     for (const [path, html] of pages) {
       for (const [, href] of html.matchAll(/(?:href|src)="(?!https?:)([^"]*)"/g)) {
         const url = new URL(href as string, `http://x/${path}`);
