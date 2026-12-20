@@ -3,6 +3,7 @@ import { DrawioFile, type Rect } from '../../src/core/drawio';
 import { extract } from '../../src/core/extract';
 import { parse } from '../../src/core/parser';
 import { patch } from '../../src/core/patch';
+import { autoLine } from '../../src/core/router';
 import { box, compress, line, SAMPLE, SWIMLANE, wrap } from '../fixtures';
 
 const TEXT = extract(SAMPLE).text;
@@ -35,6 +36,35 @@ const overlaps = (a: Rect, b: Rect) =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 const inside = (a: Rect, b: Rect) =>
   a.x >= b.x && a.y >= b.y && a.x + a.width <= b.x + b.width && a.y + a.height <= b.y + b.height;
+
+const routedEdges = (xml: string) =>
+  [...DrawioFile.parse(xml).cells.values()]
+    .filter((c) => c.isEdge && c.points.length > 0)
+    .map((c) => `${c.ref('source')}>${c.ref('target')}`);
+/** 折れ点をつないだ線か、Draw.io が自動で引く線が、図形の中を通らないことを確かめる。 */
+const expectClear = (xml: string, shapes: string[], except: string[] = []) => {
+  const f = DrawioFile.parse(xml);
+  for (const e of f.cells.values()) {
+    if (!e.isEdge || except.includes(e.id)) continue;
+    const parent = f.cells.get(e.ref('parent') ?? '');
+    const o = parent?.isVertex ? f.absolute(parent) : { x: 0, y: 0 };
+    const end = (name: 'source' | 'target') => at(xml, e.ref(name) as string);
+    const p =
+      e.points.length > 0
+        ? e.points.map(({ x, y }) => ({ x: x + o.x, y: y + o.y }))
+        : autoLine(end('source'), end('target'));
+    for (let i = 1; i < p.length; i++) {
+      const [s, t] = [p[i - 1], p[i]] as [{ x: number; y: number }, { x: number; y: number }];
+      const segment = {
+        x: Math.min(s.x, t.x),
+        y: Math.min(s.y, t.y),
+        width: Math.abs(s.x - t.x),
+        height: Math.abs(s.y - t.y),
+      };
+      for (const id of shapes) expect(overlaps(segment, at(xml, id)), `${e.id} ${id}`).toBe(false);
+    }
+  }
+};
 
 describe('変えたところだけを書き換える', () => {
   // @verifies SPEC-PAT-001
@@ -288,27 +318,101 @@ describe('新しいものを置く', () => {
       '',
       'group g [G] {\na [A]\nb [B]\nc [C]\n}\nm [M]\na -> b\nb -> c\na -> c : 長い\na -> m\nc -> a : 戻り\nm -> b',
     );
-    const f = DrawioFile.parse(r.xml);
-    const edges = [...f.cells.values()].filter((c) => c.isEdge);
-    const routed = edges.filter((e) => e.points.length > 0);
-    expect(routed.map((e) => `${e.ref('source')}${e.ref('target')}`)).toEqual(
-      expect.arrayContaining(['ac', 'am', 'ca']),
+    expectClear(r.xml, ['a', 'b', 'c', 'm']);
+  });
+
+  // @verifies SPEC-PAT-014
+  it('UT-PAT-38 今ある図に足した矢印が、図形を避ける。ほかは動かない', () => {
+    const cells = ['a', 'b', 'c', 'd'].map((id, i) => box(id, id, [40 + i * 200, 100]));
+    const xml = wrap(
+      [...cells, box('deco', '', [440, 200, 60, 60]), line('e1', 'a', 'b')].join('\n'),
     );
-    for (const e of routed) {
-      const p = e.points;
-      for (let i = 1; i < p.length; i++) {
-        const [s, t] = [p[i - 1], p[i]] as [{ x: number; y: number }, { x: number; y: number }];
-        const segment = {
-          x: Math.min(s.x, t.x),
-          y: Math.min(s.y, t.y),
-          width: Math.abs(s.x - t.x),
-          height: Math.abs(s.y - t.y),
-        };
-        for (const id of ['a', 'b', 'c', 'm']) {
-          expect(overlaps(segment, at(r.xml, id)), `${e.id} ${id}`).toBe(false);
-        }
-      }
-    }
+    const base = extract(xml).text;
+    const r = save(xml, `${base}a -> d\nd -> b : 戻り\n`, base);
+    expect(routedEdges(r.xml)).toEqual(['a>b', 'a>d', 'd>b']);
+    expectClear(r.xml, ['a', 'b', 'c', 'd', 'deco'], ['e1']);
+    for (const id of ['a', 'b', 'c', 'd', 'deco']) expect(at(r.xml, id)).toEqual(at(xml, id));
+    expect(cell(r.xml, 'e1').points).toEqual(cell(xml, 'e1').points);
+  });
+
+  it('UT-PAT-39 つなぎ替えた矢印も避ける。グループの中に置かれた線でも位置がずれない', () => {
+    const inner = line('e1', 'a', 'b', 'x').replace('parent="1"', 'parent="g"');
+    const xml = wrap(
+      [
+        box('g', 'G', [300, 200, 800, 300], SWIMLANE),
+        ...['a', 'b', 'c'].map((id, i) => box(id, id, [40 + i * 200, 100], 'html=1;', 'g')),
+        inner,
+      ].join('\n'),
+    );
+    const base = extract(xml).text;
+    const r = save(xml, base.replace('a -> b', 'a -> c'), base);
+    expect(routedEdges(r.xml)).toEqual(['a>c']);
+    expectClear(r.xml, ['a', 'b', 'c']);
+    expect(cell(r.xml, 'e1').ref('parent')).toBe('g');
+  });
+
+  // @verifies SPEC-PAT-015
+  it('UT-PAT-40 間に何もなければ、折れ点を付けない', () => {
+    const xml = wrap([box('a', 'A', [40, 100]), box('b', 'B', [400, 300])].join('\n'));
+    expect(routedEdges(save(xml, 'a [A]\nb [B]\na -> b', 'a [A]\nb [B]').xml)).toEqual([]);
+  });
+
+  // @verifies SPEC-PAT-014
+  it('UT-PAT-41 つなぐ位置が固定された線は、その位置から避ける', () => {
+    const style = 'edgeStyle=orthogonalEdgeStyle;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;';
+    const xml = wrap(
+      [
+        ...['a', 'b', 'c'].map((id, i) => box(id, id, [40 + i * 200, 100])),
+        line('e1', 'a', 'b', '', style),
+      ].join('\n'),
+    );
+    const r = save(xml, 'a [a]\nb [b]\nc [c]\na -> c', 'a [a]\nb [b]\nc [c]\na -> b');
+    const [first] = cell(r.xml, 'e1').points;
+    expect(first?.x).toBe(100);
+    expect(first?.y).toBeGreaterThan(160);
+    expectClear(r.xml, ['a', 'b', 'c']);
+  });
+
+  it('UT-PAT-44 まっすぐ避けられるときは、折れ点 2 つで道を固定する', () => {
+    const xml = wrap(
+      [
+        box('a', 'a', [0, 100, 120, 100]),
+        box('b', 'b', [600, 100, 120, 100]),
+        box('c', 'c', [300, 145, 120, 400]),
+      ].join('\n'),
+    );
+    const base = 'a [a]\nb [b]\nc [c]';
+    const points = cell(save(xml, `${base}\na -> b`, base).xml, 'edge-5').points;
+    expect(points).toHaveLength(2);
+    expect(points.map((p) => p.y)).toEqual([125, 125]);
+  });
+
+  it('UT-PAT-42 見えない図形は避けない。折れ点で曲げられない線には付けない', () => {
+    const boxes = ['a', 'b', 'c'].map((id, i) => box(id, id, [40 + i * 200, 100]));
+    const base = 'a [a]\nb [b]\nc [c]';
+    const hidden = wrap(boxes.join('\n').replace('id="b"', 'id="b" visible="0"'));
+    expect(routedEdges(save(hidden, `${base}\na -> c`, base).xml)).toEqual([]);
+
+    const curve = line('e1', 'a', 'b', '', 'edgeStyle=entityRelationEdgeStyle;');
+    const r = save(wrap([...boxes, curve].join('\n')), `${base}\na -> c`, `${base}\na -> b`);
+    expect(routedEdges(r.xml)).toEqual([]);
+  });
+
+  // @verifies SPEC-PAT-016
+  it('UT-PAT-43 新しいノードを、今ある線の上に置かない', () => {
+    const xml = wrap(
+      [
+        box('g', 'G', [100, 100, 900, 200], SWIMLANE),
+        box('a', 'a', [30, 60], 'html=1;', 'g'),
+        box('b', 'b', [700, 60], 'html=1;', 'g'),
+        line('e1', 'a', 'b').replace(/<Array[\s\S]*<\/Array>/, ''),
+      ].join('\n'),
+    );
+    const base = extract(xml).text;
+    const r = save(xml, base.replace('  b [b]', '  b [b]\n  n [n]').concat('a -> n\n'), base);
+    expect(cell(r.xml, 'n').ref('parent')).toBe('g');
+    expect(inside(at(r.xml, 'n'), at(r.xml, 'g'))).toBe(true);
+    expectClear(r.xml, ['a', 'b', 'n']);
   });
 
   it('UT-PAT-37 1 対 1 のつながりは、グループの中へもまっすぐ引ける高さに置く', () => {

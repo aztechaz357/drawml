@@ -39,11 +39,7 @@ export function edgeLabelCell(file: DrawioFile, edge: Cell): Cell {
 /** keep にある id は、ラベルも矢印もなくても残す。 */
 export function readDiagram(file: DrawioFile, keep: Iterable<string> = []): Reading {
   const all = [...file.cells.values()];
-  const isOnEdge = (cell: Cell): boolean => {
-    const parent = file.cells.get(cell.ref('parent') ?? '');
-    return parent !== undefined && (parent.isEdge || (parent.isVertex && isOnEdge(parent)));
-  };
-  const vertices = all.filter((c) => c.isVertex && !isOnEdge(c));
+  const vertices = all.filter((c) => c.isVertex && !file.isOnEdge(c));
   const isVertex = new Set(vertices.map((c) => c.id));
   const edgeCells = all.filter(
     (c) => c.isEdge && isVertex.has(c.ref('source') ?? '') && isVertex.has(c.ref('target') ?? ''),

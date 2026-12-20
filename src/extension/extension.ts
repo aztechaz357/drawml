@@ -233,13 +233,15 @@ class Sync {
       );
     }
     const figure = opened?.doc;
-    const { doc } = await openLatest(uri);
+    const { doc, isLatest } = await openLatest(uri);
     // 図の編集の途中なら、図が保存されたときに取り込む
     if (figure?.isDirty && !isSavedByUser) return true;
 
     const version = { text: doc.version, figure: figure?.version ?? 0 };
     const text = doc.getText();
-    const isDraft = doc.isDirty;
+    // 保存が終わる瞬間に編集が入ると、isDirty が false のままになることがある。
+    // ディスクと違えば書きかけとして扱い、勝手に保存しない
+    const isDraft = doc.isDirty || !isLatest;
     if (parse(text).errors.length > 0) {
       const what = isSavedByUser ? '図に反映していません' : '図の変更を取り込んでいません';
       status(`$(error) drawml: 書き間違いがあるため、${what}`);

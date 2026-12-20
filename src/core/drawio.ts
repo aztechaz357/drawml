@@ -58,6 +58,12 @@ export class Cell {
   get isEdge(): boolean {
     return this.inner.getAttribute('edge') === '1';
   }
+  get isVisible(): boolean {
+    return this.inner.getAttribute('visible') !== '0';
+  }
+  get isCollapsed(): boolean {
+    return this.inner.getAttribute('collapsed') === '1';
+  }
   get isHtml(): boolean {
     return /(^|;)html=1(;|$)/.test(this.style);
   }
@@ -188,6 +194,12 @@ export class DrawioFile {
       !cell.isVertex &&
       !cell.isEdge
     );
+  }
+
+  /** 線の上に置いたラベルなどか。 */
+  isOnEdge(cell: Cell): boolean {
+    const parent = this.cells.get(cell.ref('parent') ?? '');
+    return parent !== undefined && (parent.isEdge || (parent.isVertex && this.isOnEdge(parent)));
   }
 
   /** ファイルに書かれている順。 */

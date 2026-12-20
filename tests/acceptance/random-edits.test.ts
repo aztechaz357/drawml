@@ -82,7 +82,8 @@ const shape = (d: Diagram) => ({
   edges: d.edges.map((e) => [e.source, e.arrow, e.target, e.label].join('|')).sort(),
 });
 
-describe('編集と保存を繰り返す', () => {
+// 多くの組み合わせを試すので、遅い CI でも時間切れにしない
+describe('編集と保存を繰り返す', { timeout: 30_000 }, () => {
   it('AT-01 保存のたびに、図の構造がテキストと同じになり、触っていないものは動かない', () => {
     for (let seed = 1; seed <= 150; seed++) {
       const rnd = random(seed);

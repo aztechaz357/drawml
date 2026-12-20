@@ -61,7 +61,8 @@ const tests = {
     assert.equal(read('new.drawio'), first.replace('value="B"', 'value="B2"'));
     await replace(doc, '\nb [B2]\na -> b', '');
     await doc.save();
-    await until(() => !read('new.drawio').includes('id="b"'), '削除の反映');
+    // 書き込みの途中の空のファイルを、消えたとみなさない
+    await until(() => /^(?![\s\S]*id="b")[\s\S]*<\/mxfile>/.test(read('new.drawio')), '削除の反映');
   },
 
   // @verifies SPEC-VSC-003
@@ -155,7 +156,7 @@ const tests = {
     await until(() => doc.getText().includes('[MySQL]'), '取り込み');
     assert.ok(doc.getText().includes('[書きかけ]'));
     await new Promise((r) => setTimeout(r, 400));
-    assert.ok(doc.isDirty);
+    // isDirty は実際とずれることがあるので、ディスクの内容で確かめる（SIT-10）
     assert.equal(read('web-service.drawml'), saved);
     assert.ok(!read('web-service.drawio').includes('書きかけ'));
     await doc.save();
@@ -196,6 +197,35 @@ const tests = {
     await doc.save();
     await until(() => read('web-service.drawio').includes('value="書きかけ"'), '反映');
     assert.ok(read('web-service.drawio').includes('value="X3"'));
+  },
+
+  // @verifies SPEC-VSC-005
+  async 'SIT-10 保存が終わる瞬間に書き始めた内容を、勝手に保存しない'() {
+    const doc = await open('web-service.drawml');
+    const figure = await vscode.workspace.openTextDocument(path('web-service.drawio'));
+    for (let i = 0; i < 6; i++) {
+      await replace(doc, /^client \[.*\]/m.exec(doc.getText())[0], `client [S${i}]`);
+      const saving = doc.save();
+      while (!read('web-service.drawml').includes(`[S${i}]`)) {
+        await new Promise((r) => setImmediate(r));
+      }
+      await replace(doc, `[S${i}]`, `[書きかけ${i}]`);
+      await saving;
+      await new Promise((r) => setTimeout(r, 300));
+      console.log(`    ${i} 回目の isDirty: ${doc.isDirty}`);
+      await replace(
+        figure,
+        /id="db" value="[^"]*"/.exec(figure.getText())[0],
+        `id="db" value="D${i}"`,
+      );
+      await figure.save();
+      await until(() => doc.getText().includes(`[D${i}]`), '取り込み');
+      await new Promise((r) => setTimeout(r, 400));
+      assert.ok(!read('web-service.drawml').includes(`書きかけ${i}`), `${i} 回目で保存された`);
+      assert.ok(!read('web-service.drawio').includes(`書きかけ${i}`));
+      await doc.save();
+      await until(() => read('web-service.drawio').includes(`書きかけ${i}`), '保存後の反映');
+    }
   },
 };
 
