@@ -340,6 +340,31 @@ const tests = {
     assert.equal(doc.getText(range), '@aws.la');
     assert.deepEqual(await list(1, 8), []);
   },
+
+  // @verifies SPEC-VSC-012
+  async 'SIT-15 矢印を書くとき、定義済みの id がラベル付きで出て、ラベルでも選べる'() {
+    const content = 'web [Web]\ntext_2 [認証\\nサービス]\nweb -> te : x\n  ';
+    const doc = await vscode.workspace.openTextDocument({ language: 'drawml', content });
+    const list = async (line, column, typed) => {
+      const at = new vscode.Position(line, column);
+      const command = 'vscode.executeCompletionItemProvider';
+      const { items } = await vscode.commands.executeCommand(command, doc.uri, at, typed);
+      return items.filter((i) => i.label.description !== undefined);
+    };
+    const items = await list(2, 9);
+    assert.deepEqual(
+      items.map((i) => [i.label.label, i.label.description, i.insertText, i.filterText]),
+      [
+        ['web', 'Web', 'web', 'web Web'],
+        ['text_2', '認証 サービス', 'text_2', 'text_2 認証 サービス'],
+      ],
+    );
+    assert.equal(doc.getText(items[1].range.replacing ?? items[1].range), 'te');
+    // 空白を打つと、矢印の後では出て、字下げでは出ない
+    assert.equal((await list(2, 7, ' ')).length, 2);
+    assert.equal((await list(3, 2, ' ')).length, 0);
+    assert.equal((await list(3, 2)).length, 2);
+  },
 };
 
 if (process.env.DRAWIO_EXTENSION) {

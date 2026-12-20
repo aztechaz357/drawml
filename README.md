@@ -48,6 +48,8 @@ Use "Open Diagram to the Side" at the top right to see both at once. Viewing dia
 **Start from an existing diagram**: right-click a `.drawio` file in the Explorer and choose "Create Text (.drawml) from Diagram".
 Unreadable ids such as `sXNEu…-1` are replaced with ids based on the labels. This also changes the `.drawio` file.
 
+**Connect shapes**: type `web -> ` and the ids you have defined are listed with their labels. You can search them by id or label.
+
 **Rename an id**: put the cursor on it and press F2. Every arrow and group that uses it changes too, and the shape keeps its position and look when you save.
 
 ## Syntax

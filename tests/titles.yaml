@@ -150,3 +150,8 @@ UT-REN-07: Does not create duplicate ids when the new id is already used in the 
 UT-REN-08: Finds ids in definitions, arrows and groups, but not in labels or comments
 SIT-13: Rename Symbol changes every reference and keeps the look of the diagram
 SIT-14: Renamed shapes stay in the open Draw.io editor and are not lost later
+UT-CMP-01: Lists the defined ids at both ends of an arrow and inside groups
+UT-CMP-02: Lists nothing in definitions, labels, comments and group names
+UT-CMP-03: Covers the whole id when the cursor is in the middle of it
+UT-CMP-04: Does not list ids when a space is typed at the start of a line
+SIT-15: Defined ids are listed with their labels while writing an arrow

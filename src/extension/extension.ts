@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { completeId } from '../core/complete';
 import { extract } from '../core/extract';
 import { ICONS } from '../core/icons';
 import { type LineEdit, lineEdits } from '../core/lines';
@@ -45,6 +46,11 @@ export function activate(context: vscode.ExtensionContext): void {
       '@',
       '.',
     ),
+    vscode.languages.registerCompletionItemProvider(
+      LANGUAGE,
+      { provideCompletionItems: suggestIds },
+      ' ',
+    ),
     vscode.languages.registerRenameProvider(LANGUAGE, {
       prepareRename: (doc, position) => rangeOf(mentionAt(doc, position)),
       provideRenameEdits: renameId,
@@ -80,6 +86,30 @@ function suggestShapes(
       [name, ...aliases].map((label) => item(label, title, name)),
     ),
   ];
+}
+
+// @trace SPEC-VSC-012
+function suggestIds(
+  doc: vscode.TextDocument,
+  position: vscode.Position,
+  _: vscode.CancellationToken,
+  { triggerCharacter }: vscode.CompletionContext,
+): vscode.CompletionItem[] {
+  const { line, character } = position;
+  const slot = completeId(doc.getText(), line, character, triggerCharacter === ' ');
+  if (!slot) return [];
+  const inserting = new vscode.Range(line, slot.start, line, character);
+  const replacing = new vscode.Range(line, slot.start, line, slot.end);
+  return slot.nodes.map(({ id, label, group }, i) => {
+    const description = label.replace(/\s+/g, ' ');
+    const kind = group ? vscode.CompletionItemKind.Module : vscode.CompletionItemKind.Variable;
+    const item = new vscode.CompletionItem({ label: id, description }, kind);
+    item.range = { inserting, replacing };
+    item.insertText = id;
+    item.filterText = `${id} ${description}`;
+    item.sortText = String(i).padStart(5, '0');
+    return item;
+  });
 }
 
 const rangeOf = ({ id, line, start }: Mention) =>

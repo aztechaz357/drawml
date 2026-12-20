@@ -31,6 +31,7 @@ flowchart TD
 | `core/outline.ts` / `lines.ts`    | 書き方を崩さずに、テキストを行ごとに変える                         |
 | `core/match.ts`                   | 2 つの版の間で、矢印どうしを対応づける                             |
 | `core/rename.ts`                  | テキスト中の id を見つけ、id を変えたノードを対応づける            |
+| `core/complete.ts`                | id を書いているところを見つけ、候補を出す                          |
 | `core/messages.ts`                | 画面に出す文言（英語・日本語）。使う言語は拡張機能が起動時に決める |
 
 ## 3. 反映のしくみ（3 点の比較）
