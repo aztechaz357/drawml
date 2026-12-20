@@ -30,15 +30,13 @@ The diagram created from [examples/web-service.drawml](examples/web-service.draw
 
 ## Install
 
-drawml is not on the Marketplace yet. Build the extension from source (Node.js 24):
+Search for `drawml` in the Extensions view of VS Code, or install it from the [Marketplace](https://marketplace.visualstudio.com/items?itemName=aztechaz357.drawml) or the command line:
 
 ```sh
-git clone https://github.com/aztechaz357/drawml.git
-cd drawml
-npm ci
-npm run package
-code --install-extension drawml.vsix
+code --install-extension aztechaz357.drawml
 ```
+
+To see diagrams inside VS Code, install [Draw.io Integration](https://marketplace.visualstudio.com/items?itemName=hediet.vscode-drawio) too.
 
 ## Usage
 
@@ -93,6 +91,8 @@ For details, see the [documentation site](https://aztechaz357.github.io/drawml/)
 Messages are in Japanese when VS Code is set to Japanese, and in English otherwise.
 
 ## Development
+
+Requires Node.js 24 and [just](https://just.systems).
 
 ```sh
 npm ci

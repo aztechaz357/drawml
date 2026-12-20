@@ -2,7 +2,7 @@
   "name": "drawml",
   "displayName": "drawml",
   "description": "%description%",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "publisher": "aztechaz357",
   "icon": "docs/images/icon.png",
   "private": true,

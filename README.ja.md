@@ -30,15 +30,13 @@ api   --> db   : SQL クエリ
 
 ## 入れ方
 
-まだ Marketplace には公開していません。ソースから作って入れます（Node.js 24）。
+VS Code の拡張機能の画面で `drawml` を検索するか、[Marketplace](https://marketplace.visualstudio.com/items?itemName=aztechaz357.drawml) またはコマンドから入れます。
 
 ```sh
-git clone https://github.com/aztechaz357/drawml.git
-cd drawml
-npm ci
-npm run package
-code --install-extension drawml.vsix
+code --install-extension aztechaz357.drawml
 ```
+
+図を VS Code の中で見るには、[Draw.io Integration](https://marketplace.visualstudio.com/items?itemName=hediet.vscode-drawio) も入れてください。
 
 ## 使い方
 
@@ -93,6 +91,8 @@ Code Link は、`#MyClass` というラベルの図形から `MyClass` のソー
 VS Code が日本語なら日本語、それ以外なら英語で表示します。
 
 ## 開発
+
+Node.js 24 と [just](https://just.systems) が要ります。
 
 ```sh
 npm ci

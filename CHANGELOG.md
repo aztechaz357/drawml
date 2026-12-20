@@ -1,0 +1,31 @@
+# Changelog
+
+## 0.5.1 (2026-12-20)
+
+First release on the Visual Studio Marketplace.
+
+- Added an icon
+
+## 0.5.0 (2026-12-20)
+
+- Added a [documentation site](https://aztechaz357.github.io/drawml/) in English and Japanese
+- Added a demo recording to the README
+
+## 0.4.0 (2026-12-20)
+
+- Messages and commands are in English unless VS Code is set to Japanese
+
+## 0.3.0 (2026-12-20)
+
+- Arrows you add or reconnect in the text go around other shapes
+- New nodes are not placed on top of existing lines
+- Fixed: text typed at the moment a save finished could be saved without asking
+
+## 0.2.0 (2026-12-20)
+
+- Changes made in Draw.io go back into the `.drawml` text, keeping its comments and ordering
+
+## 0.1.0 (2026-12-20)
+
+- Saving a `.drawml` file creates or updates the `.drawio` diagram with the same name
+- Create text from an existing diagram
