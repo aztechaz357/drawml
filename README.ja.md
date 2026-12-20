@@ -62,6 +62,15 @@ Draw.io で図を編集して保存すると、`foo.drawml` に入ります。
 
 形: `rect` `rounded` `ellipse` `diamond` `hexagon` `cylinder` `cloud` `actor` `document` `note` `text`
 
+## Draw.io Integration との違い
+
+役割が違い、並べて使えます。
+
+- **[Draw.io Integration](https://marketplace.visualstudio.com/items?itemName=hediet.vscode-drawio)** は、Draw.io の編集画面を VS Code の中で開きます。同期する「テキスト」は `.drawio` ファイルそのもので、座標やスタイルの詰まった XML です
+- **drawml** は、人が読み書きできる短いテキスト版の図を加えます
+
+Code Link は、`#MyClass` というラベルの図形から `MyClass` のソースコードへ飛ぶ機能です。drawml はこのラベルをそのまま残すので、`foo [#MyClass]` と書けば、その図形もテキストで作れます。
+
 ## 図を壊さないしくみ
 
 テキスト・図に加えて「前回反映したテキスト」を比べ、人がテキストで変えたところだけを見分けます。

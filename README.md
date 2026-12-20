@@ -62,6 +62,15 @@ Unreadable ids such as `sXNEu…-1` are replaced with ids based on the labels. T
 
 Shapes: `rect` `rounded` `ellipse` `diamond` `hexagon` `cylinder` `cloud` `actor` `document` `note` `text`
 
+## How it differs from Draw.io Integration
+
+The two do different jobs and work side by side.
+
+- **[Draw.io Integration](https://marketplace.visualstudio.com/items?itemName=hediet.vscode-drawio)** opens the Draw.io editor inside VS Code. The text it syncs with is the `.drawio` file itself: XML full of positions and styles
+- **drawml** adds a short text version of the diagram that people can read and write
+
+Its Code Link feature jumps from a shape labeled `#MyClass` to the source code of `MyClass`. drawml keeps such labels as they are, so you can write those shapes as text too: `foo [#MyClass]`.
+
 ## How your diagram stays safe
 
 drawml compares the text and the diagram with a third version: the text as of the last sync. That shows what you changed in the text and what you changed in the diagram.
