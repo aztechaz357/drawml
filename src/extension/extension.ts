@@ -121,28 +121,48 @@ async function rewrite(
   const edit = new vscode.WorkspaceEdit();
   for (const e of lineEdits(doc.getText(), text)) edit.replace(doc.uri, ...replacement(doc, e));
   if (!(await vscode.workspace.applyEdit(edit))) return false;
-  if (save && !(await doc.save())) throw new Error(cannotWrite(doc.uri));
+  if (save) {
+    if (!(await doc.save())) throw new Error(cannotWrite(doc.uri));
+    lastWritten.set(doc.uri.toString(), plain(text));
+  }
   return true;
 }
 
+/** この拡張機能が最後に書いた内容。 */
+const lastWritten = new Map<string, string>();
 /** 待っても追いつかなかったときの、ディスクの内容。同じ内容を二度は待たない。 */
 const gaveUp = new Map<string, string>();
 
+const plain = (text: string) => text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
+
 /**
  * ファイルを開く。VS Code の外で保存された直後は、開いてある内容が古いので、追いつくのを待つ。
- * 追いつかなければそのまま返す（古い内容からの保存は、VS Code が止める）。
+ *
+ * 自分の保存と外での保存が重なると、VS Code は外での変更に気づかないままになる。
+ * 開いてある内容が、自分が最後に書いたままなら、ディスクの方が新しいので読み直す。
+ * isLatest が false なら、どちらが新しいか分からない。
  */
-async function openLatest(uri: vscode.Uri): Promise<vscode.TextDocument> {
+async function openLatest(
+  uri: vscode.Uri,
+): Promise<{ doc: vscode.TextDocument; isLatest: boolean }> {
+  const key = uri.toString();
   const doc = await vscode.workspace.openTextDocument(uri);
-  const plain = (text: string) => text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
   let disk = '';
-  for (let i = 0; i < 40 && !doc.isDirty; i++) {
+  for (let i = 0; i < 40; i++) {
+    if (doc.isDirty) return { doc, isLatest: true };
     disk = plain(new TextDecoder().decode(await vscode.workspace.fs.readFile(uri)));
-    if (disk === plain(doc.getText()) || disk === gaveUp.get(uri.toString())) return doc;
+    if (disk === plain(doc.getText())) {
+      gaveUp.delete(key);
+      return { doc, isLatest: true };
+    }
+    if (disk === gaveUp.get(key)) return { doc, isLatest: false };
     await new Promise((r) => setTimeout(r, 50));
   }
-  if (!doc.isDirty) gaveUp.set(uri.toString(), disk);
-  return doc;
+  if (plain(doc.getText()) === lastWritten.get(key) && (await rewrite(doc, doc.version, disk))) {
+    return { doc, isLatest: true };
+  }
+  gaveUp.set(key, disk);
+  return { doc, isLatest: false };
 }
 
 function status(message: string): void {
@@ -205,8 +225,15 @@ class Sync {
     const target = await diagramOf(uri);
     const hasFigure = await exists(target);
     if (!hasFigure && !isSavedByUser) return true;
-    const figure = hasFigure ? await openLatest(target) : undefined;
-    const doc = await openLatest(uri);
+    const opened = hasFigure ? await openLatest(target) : undefined;
+    if (opened && !opened.isLatest) {
+      const name = vscode.workspace.asRelativePath(target);
+      throw new Error(
+        `${name} が VS Code の外で変わっています。変更を消さないように、書き込みを止めました。${name} を開き直してから、もう一度保存してください`,
+      );
+    }
+    const figure = opened?.doc;
+    const { doc } = await openLatest(uri);
     // 図の編集の途中なら、図が保存されたときに取り込む
     if (figure?.isDirty && !isSavedByUser) return true;
 

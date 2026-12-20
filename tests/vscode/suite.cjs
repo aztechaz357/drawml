@@ -172,6 +172,31 @@ const tests = {
     await until(() => doc.getText().includes('[外から]'), '取り込み');
     await until(() => !doc.isDirty, '保存');
   },
+
+  // @verifies SPEC-VSC-006
+  async 'SIT-09 自分の保存の直後に外で保存されても、その変更を失わない'() {
+    const doc = await open('web-service.drawml');
+    const figure = path('web-service.drawio');
+    for (let i = 0; i < 4; i++) {
+      await replace(doc, /^client \[.*\]/m.exec(doc.getText())[0], `client [T${i}]`);
+      await doc.save();
+      // VS Code が保存の後始末を終える前に割り込めるよう、間を空けずに見張る
+      const limit = Date.now() + 5000;
+      while (!read('web-service.drawio').includes(`value="T${i}"`)) {
+        assert.ok(Date.now() < limit, '時間切れ: 反映');
+        await new Promise((r) => setImmediate(r));
+      }
+      const now = read('web-service.drawio');
+      writeFileSync(figure, now.replace(/(id="db" value=)"[^"]*"/, `$1"X${i}"`));
+      await until(() => read('web-service.drawml').includes(`[X${i}]`), `取り込み ${i}`);
+      assert.ok(read('web-service.drawio').includes(`value="X${i}"`));
+      await until(() => !doc.isDirty, '保存');
+    }
+    await replace(doc, '[T3]', '[書きかけ]');
+    await doc.save();
+    await until(() => read('web-service.drawio').includes('value="書きかけ"'), '反映');
+    assert.ok(read('web-service.drawio').includes('value="X3"'));
+  },
 };
 
 if (process.env.DRAWIO_EXTENSION) {
