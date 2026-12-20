@@ -139,6 +139,13 @@ node scripts/icons.ts <drawio の webapp フォルダ>   # アイコンの一覧
 
 イシュー駆動 + TDD で進めます。仕様は [spec](spec/README.md)（USDM）にあり、実装やテストのない仕様があると CI が失敗します。
 
+新しい版を出すときは、`package.json`・`package-lock.json`・`CHANGELOG.md` の版を PR で上げます。マージしたら、`main` でタグを付けて push します。GitHub Actions がテストし、Marketplace に公開して、GitHub Releases に残します。
+
+```sh
+git tag v1.2.3
+git push origin v1.2.3
+```
+
 ## ライセンス
 
 [MIT](LICENSE)

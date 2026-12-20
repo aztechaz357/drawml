@@ -48,3 +48,17 @@ requirements:
         text: テキストから図、図からテキストの両方の操作を、本物の画面で撮った GIF を README とサイトに載せる
         text_en: "Show a GIF recorded on the real screen in the README and on the site, covering both text to diagram and diagram to text"
         kind: constraint
+  - id: REQ-DEV-04
+    text: 新しい版を、間違いなく公開できること
+    text_en: "New versions are released without mistakes"
+    reason: 手で公開すると、古い vsix を上げたり、検査を忘れたりするため。公開した版は上書きできない
+    reason_en: "Releasing by hand risks uploading an old vsix or skipping checks, and a published version cannot be replaced"
+    status: implemented
+    since: 0.6.0
+    specs:
+      - id: SPEC-DEV-007
+        text: 版のタグ（v1.2.3）を push すると、検査とテストに通った vsix を Marketplace に公開し、変更点とともに GitHub Releases に残す。公開用の鍵は GitHub に置かない
+        text_en: "Pushing a version tag (v1.2.3) publishes the vsix that passed all checks and tests to the Marketplace, and records it with its changes on GitHub Releases. No publishing key is stored on GitHub"
+      - id: SPEC-DEV-008
+        text: タグと package.json・package-lock.json・CHANGELOG.md の版がそろっていないときや、main にないコミットのタグなら、公開しない
+        text_en: "Nothing is published if the tag does not match the version in package.json, package-lock.json and CHANGELOG.md, or if the tagged commit is not on main"
