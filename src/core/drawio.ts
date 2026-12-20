@@ -76,6 +76,21 @@ export class Cell {
     }
   }
 
+  /** 線の折れ点などを、まとめてずらす。 */
+  shiftPoints(dx: number, dy: number): void {
+    for (const p of Array.from(this.inner.getElementsByTagName('mxPoint'))) {
+      if (p.getAttribute('as') === 'offset') continue;
+      p.setAttribute('x', String(Number(p.getAttribute('x') ?? 0) + dx));
+      p.setAttribute('y', String(Number(p.getAttribute('y') ?? 0) + dy));
+    }
+  }
+
+  /** 線の折れ点を消して、引き直させる。 */
+  clearPoints(): void {
+    for (const a of Array.from(this.inner.getElementsByTagName('Array')))
+      a.parentNode?.removeChild(a);
+  }
+
   private get labelName(): string {
     return this.outer === this.inner ? 'value' : 'label';
   }
@@ -148,6 +163,13 @@ export class DrawioFile {
     );
   }
 
+  /** ファイルに書かれている順。 */
+  inOrder(): Cell[] {
+    const position = new Map(childElements(this.root).map((e, i) => [e, i]));
+    const at = (c: Cell) => position.get(c.outer) ?? 0;
+    return [...this.cells.values()].sort((a, b) => at(a) - at(b));
+  }
+
   children(id: string): Cell[] {
     return [...this.cells.values()].filter((c) => c.ref('parent') === id);
   }
@@ -182,13 +204,20 @@ export class DrawioFile {
     return cell;
   }
 
+  /** 図形を、別の図形のすぐ前（重なりの下側）に移す。 */
+  moveBefore(cell: Cell, anchor: Cell): void {
+    this.detach(cell);
+    this.root.insertBefore(cell.outer, anchor.outer);
+    const space = anchor.outer.previousSibling?.previousSibling;
+    if (space?.nodeType === 3) {
+      this.root.insertBefore(this.doc.createTextNode(space.nodeValue ?? ''), anchor.outer);
+    }
+  }
+
   /** 図形を消す。中身の図形・線の上のラベルも消える。 */
   remove(cell: Cell): void {
     for (const child of this.children(cell.id)) this.remove(child);
-    const space = cell.outer.previousSibling;
-    if (space?.nodeType === 3 && (space.nodeValue ?? '').trim() === '')
-      this.root.removeChild(space);
-    this.root.removeChild(cell.outer);
+    this.detach(cell);
     this.cells.delete(cell.id);
   }
 
@@ -215,6 +244,14 @@ export class DrawioFile {
     const newline = /&#(10|x[aA]);/.exec(this.source)?.[0] ?? '&#10;';
     xml = xml.replace(/&#xA;/gi, newline);
     return this.source.endsWith('\n') && !xml.endsWith('\n') ? `${xml}\n` : xml;
+  }
+
+  /** 直前の空白ごと外す。 */
+  private detach(cell: Cell): void {
+    const space = cell.outer.previousSibling;
+    if (space?.nodeType === 3 && (space.nodeValue ?? '').trim() === '')
+      this.root.removeChild(space);
+    this.root.removeChild(cell.outer);
   }
 
   private add(attributes: Record<string, string>): Cell {

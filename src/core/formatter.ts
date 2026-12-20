@@ -5,7 +5,7 @@ function escapeLabel(label: string): string {
 }
 
 /** 等幅フォントでの幅。日本語などは 2 桁と数える。 */
-function width(text: string): number {
+export function textWidth(text: string): number {
   return [...text].reduce(
     (w, c) =>
       w + (/[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\uff00-\uff60]/.test(c) ? 2 : 1),
@@ -15,7 +15,7 @@ function width(text: string): number {
 
 function formatLevel(nodes: DiagramNode[], parent: string | null, indent: string): string[] {
   const here = nodes.filter((n) => n.parent === parent);
-  const idWidth = Math.max(0, ...here.filter((n) => !n.group).map((n) => width(n.id)));
+  const idWidth = Math.max(0, ...here.filter((n) => !n.group).map((n) => textWidth(n.id)));
   const lines: string[] = [];
   here.forEach((node, i) => {
     const prev = here[i - 1];
@@ -25,7 +25,7 @@ function formatLevel(nodes: DiagramNode[], parent: string | null, indent: string
       lines.push(...formatLevel(nodes, node.id, `${indent}  `));
       lines.push(`${indent}}`);
     } else {
-      const pad = ' '.repeat(idWidth - width(node.id));
+      const pad = ' '.repeat(idWidth - textWidth(node.id));
       const shape = node.shape ? `  @${node.shape}` : '';
       lines.push(`${indent}${node.id}${pad} [${escapeLabel(node.label)}]${shape}`);
     }
