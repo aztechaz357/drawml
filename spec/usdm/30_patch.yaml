@@ -1,0 +1,46 @@
+# USDM: テキスト → 図
+group: PAT
+title: テキストの変更を図に反映する
+requirements:
+  - id: REQ-PAT-01
+    text: テキストを編集しても、Draw.io で整えた見た目が壊れないこと
+    reason: 作り直すと、手で整えた座標・色・線の曲がりが失われるため
+    status: implemented
+    since: 0.1.0
+    specs:
+      - id: SPEC-PAT-001
+        text: テキストで変えたところだけを書き換え、ほかの座標・スタイルは変えない
+      - id: SPEC-PAT-002
+        text: 変更がなければ、.drawio を 1 文字も変えない
+      - id: SPEC-PAT-003
+        text: グループを移したとき、入り先の中に収まるように置く。グループから出したときは、見た目の位置を保つ
+      - id: SPEC-PAT-004
+        text: 矢印の向き・点線、または形の指定を変えたときは、それに関わるスタイルだけを変え、色は残す
+      - id: SPEC-PAT-005
+        text: 矢印の片方の端だけを変えたときは、同じ線をつなぎ替え、スタイルを残す
+  - id: REQ-PAT-02
+    text: Draw.io 側だけで加えた変更を、テキストの保存で失わないこと
+    reason: 図とテキストの両方を編集するため、古いテキストの保存で図の作業が消えると困るため
+    status: implemented
+    since: 0.1.0
+    specs:
+      - id: SPEC-PAT-006
+        text: 前回のテキストにあり、今回のテキストにないものだけを消す。前回が分からないときは何も消さない
+      - id: SPEC-PAT-007
+        text: Draw.io 側で変えたラベルは、テキスト側で同じところを変えていなければ残す
+      - id: SPEC-PAT-008
+        text: Draw.io 側で消したものを、テキストの保存で復活させない。反映しなかったことを知らせる
+      - id: SPEC-PAT-009
+        text: グループを消しても、テキストが知らない中身は残す
+  - id: REQ-PAT-03
+    text: 新しく書いたものが、そのまま見られる位置に置かれること
+    reason: 座標をテキストに書かないため、自動で置く必要があるため
+    status: implemented
+    since: 0.1.0
+    specs:
+      - id: SPEC-PAT-010
+        text: 新しいノードを、つながる相手の近くの、ほかと重ならない位置に置く
+      - id: SPEC-PAT-011
+        text: .drawio がないときは、矢印の流れに沿って左から右に並べた図を作る
+      - id: SPEC-PAT-012
+        text: 中身が増えてはみ出すときは、グループを広げる

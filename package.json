@@ -1,0 +1,47 @@
+{
+  "name": "drawml",
+  "displayName": "drawml",
+  "description": "Draw.io の図の構造とラベルだけを、軽いテキストで読み書きする。座標と色は壊さない。",
+  "version": "0.1.0",
+  "publisher": "aztechaz357",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "categories": [
+    "Visualization",
+    "Programming Languages"
+  ],
+  "keywords": [
+    "drawio",
+    "draw.io",
+    "diagram",
+    "dsl",
+    "diagram as code"
+  ],
+  "main": "./dist/extension.cjs",
+  "scripts": {
+    "build": "esbuild src/extension/extension.ts --bundle --platform=node --format=cjs --target=node20 --external:vscode --outfile=dist/extension.cjs",
+    "check": "biome check .",
+    "fix": "biome check --write .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "cov": "vitest run --coverage",
+    "test:vscode": "npm run build && node tests/vscode/run.mjs",
+    "package": "npm run build && vsce package --no-dependencies --allow-missing-repository -o drawml.vsix"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
+    "@types/node": "^24.19.5",
+    "@types/vscode": "1.100",
+    "@vitest/coverage-v8": "^5.1.2",
+    "@vscode/test-electron": "^4.0.0",
+    "@vscode/vsce": "^4.1.1",
+    "@xmldom/xmldom": "^0.9.12",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

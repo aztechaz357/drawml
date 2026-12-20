@@ -1,0 +1,24 @@
+# USDM: 図 → テキスト
+group: EXT
+title: 図からテキストを作る
+requirements:
+  - id: REQ-EXT-01
+    text: すでにある .drawio から、重要な部分だけのテキストを作れること
+    reason: 手元にある図から使い始められるようにするため
+    status: implemented
+    since: 0.1.0
+    specs:
+      - id: SPEC-EXT-001
+        text: 圧縮された .drawio と、圧縮されていない .drawio の両方を読む
+      - id: SPEC-EXT-002
+        text: HTML のラベルを、改行を残した文字だけのラベルにする
+      - id: SPEC-EXT-003
+        text: 親子関係からグループの入れ子を復元する
+      - id: SPEC-EXT-004
+        text: ラベルがなく、矢印もつながっていない図形（飾り）と、両端がつながっていない線は、テキストに出さない
+      - id: SPEC-EXT-005
+        text: Draw.io が付けた読みにくい id を、ラベルから作った id に付け替える。参照も同時に直す
+      - id: SPEC-EXT-006
+        text: リンクなどの追加情報を持つ図形（UserObject・object）も、ふつうの図形と同じに扱う
+      - id: SPEC-EXT-007
+        text: 線の上に別に置いたラベルを、その線のラベルとして読む

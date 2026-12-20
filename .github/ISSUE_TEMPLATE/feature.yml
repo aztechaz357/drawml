@@ -1,0 +1,43 @@
+name: 機能追加・改善
+description: 新しい機能や改善を提案します（イシュー駆動開発の起点）
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        1 Issue = 1 つの検証可能な変更 を目安に起票してください。
+        PR では `Closes #<この Issue 番号>` を記載します。
+  - type: dropdown
+    id: layer
+    attributes:
+      label: 対象レイヤー
+      options:
+        - core（構文・図の読み書き・反映）
+        - extension（VS Code）
+        - その他（CI・ドキュメント）
+    validations: { required: true }
+  - type: textarea
+    id: background
+    attributes:
+      label: 仕様・背景
+      description: 何を、なぜ変更するのか。
+    validations: { required: true }
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 受入条件（TDD で検証すべきチェックリスト）
+      description: 先にテストとして書ける粒度で列挙してください。
+      value: |
+        - [ ]
+        - [ ]
+    validations: { required: true }
+  - type: textarea
+    id: feel
+    attributes:
+      label: 使用感の確認
+      description: 実際に触って、何を確かめるか。
+  - type: textarea
+    id: notes
+    attributes:
+      label: 補足（任意）

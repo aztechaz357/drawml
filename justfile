@@ -1,0 +1,27 @@
+#   just all      CI と同じ検査（整形・静的解析 → 型検査 → テスト + カバレッジ → vsix）
+#   just install  作った vsix を手元の VS Code に入れる
+set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
+
+default:
+    @just --list
+
+all: check typecheck cov package
+
+check:
+    npm run check
+
+typecheck:
+    npm run typecheck
+
+cov:
+    npm run cov
+
+# 本物の VS Code を起動して拡張機能を確かめる
+test-vscode:
+    npm run test:vscode
+
+package:
+    npm run package
+
+install: package
+    code --install-extension drawml.vsix --force

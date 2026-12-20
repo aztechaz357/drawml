@@ -1,0 +1,42 @@
+# CI: 整形・静的解析 / 型検査 / テスト（Linux・Windows）/ VS Code の結合テスト + vsix
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run check
+      - run: npm run typecheck
+      - run: npm run cov
+
+  vsix:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: xvfb-run -a npm run test:vscode
+      - run: npm run package
+      - uses: actions/upload-artifact@v4
+        with: { name: drawml-vsix, path: drawml.vsix }

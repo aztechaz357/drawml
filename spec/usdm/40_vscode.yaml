@@ -1,0 +1,18 @@
+# USDM: VS Code 拡張機能
+group: VSC
+title: VS Code 拡張機能
+requirements:
+  - id: REQ-VSC-01
+    text: VS Code の中で、図とテキストを並べて編集できること
+    reason: 道具を切り替えずに、書いた結果をすぐ確かめるため
+    status: implemented
+    since: 0.1.0
+    specs:
+      - id: SPEC-VSC-001
+        text: .drawio から、同じ名前の .drawml を作り、横に開く
+      - id: SPEC-VSC-002
+        text: .drawml を保存すると、同じ名前の .drawio に反映する。なければ作る
+      - id: SPEC-VSC-003
+        text: 書き間違いを編集中に波線で示し、直るまで図に反映しない
+      - id: SPEC-VSC-004
+        text: 図が保存前の状態で開かれていても、その内容の上に反映する
