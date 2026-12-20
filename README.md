@@ -30,15 +30,13 @@ The diagram created from [examples/web-service.drawml](examples/web-service.draw
 
 ## Install
 
-drawml is not on the Marketplace yet. Build the extension from source (Node.js 24):
+Search for `drawml` in the Extensions view of VS Code, or install it from the [Marketplace](https://marketplace.visualstudio.com/items?itemName=aztechaz357.drawml) or the command line:
 
 ```sh
-git clone https://github.com/aztechaz357/drawml.git
-cd drawml
-npm ci
-npm run package
-code --install-extension drawml.vsix
+code --install-extension aztechaz357.drawml
 ```
+
+To see diagrams inside VS Code, install [Draw.io Integration](https://marketplace.visualstudio.com/items?itemName=hediet.vscode-drawio) too.
 
 ## Usage
 
@@ -62,6 +60,23 @@ Unreadable ids such as `sXNEu…-1` are replaced with ids based on the labels. T
 
 Shapes: `rect` `rounded` `ellipse` `diamond` `hexagon` `cylinder` `cloud` `actor` `document` `note` `text`
 
+### Other shapes: AWS, UML, electrical and more
+
+Text can set only the 11 shapes above. Draw.io has far more, and **drawml keeps the ones it does not know as they are**: shape, icon, colors and size do not change, and you can still edit the label and arrows in the text. Such a node simply has no `@shape`.
+
+You cannot create those shapes from text yet. Draw them in Draw.io, then edit the labels and arrows as text.
+
+| Diagram                           | Editing as text | What to expect                                                                                          |
+| --------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------- |
+| System structure, flowchart, DFD  | Works well      |                                                                                                         |
+| AWS, Azure                        | Works well      | Icons are kept. Nodes added in text are plain shapes, without an icon                                   |
+| State machine, component, package | Works well      | Start and end points appear as nodes with an empty label                                                |
+| Circuit                           | Partly          | Connections are shown, but not which terminal of a part a wire is attached to                           |
+| Class                             | Partly          | Attributes added in text appear as boxes, not rows. Inheritance is shown as a plain `->`                |
+| ER (tables)                       | Partly          | Names can be edited, but the text is long because every row is a group. Cardinality is not shown        |
+| Blocks with sections (SysML, UML) | Partly          | If a shape is divided by lines inside its label, editing that label removes the lines. drawml warns you |
+| Sequence                          | Not suited      | Only lifelines appear. Messages not attached to a shape stay in the diagram but are not shown           |
+
 ## How it differs from Draw.io Integration
 
 The two do different jobs and work side by side.
@@ -84,6 +99,7 @@ For details, see the [documentation site](https://aztechaz357.github.io/drawml/)
 
 ## Limitations
 
+- Only 11 shapes can be set from text. See [Other shapes](#other-shapes-aws-uml-electrical-and-more)
 - Arrows avoid other shapes only when you add or reconnect them in the text. Moving shapes later does not reroute them
 - Only the first page of a multi-page diagram is used
 - Renaming an id creates a new node
@@ -93,6 +109,8 @@ For details, see the [documentation site](https://aztechaz357.github.io/drawml/)
 Messages are in Japanese when VS Code is set to Japanese, and in English otherwise.
 
 ## Development
+
+Requires Node.js 24 and [just](https://just.systems).
 
 ```sh
 npm ci

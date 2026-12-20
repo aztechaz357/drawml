@@ -79,6 +79,8 @@ Rules:
 
 - Only the first page of a multi-page diagram is used. Other pages are not changed
 - Formatting on part of a label (bold, color) is lost when that label changes in the text, and the user is told. Formatting of the whole label is kept
+- Only 11 shapes have a name in the text. Other shapes (UML, electrical) keep their style, but cannot be created from text
+- Arrowhead types (inheritance, composition) and terminals of a part are kept in the diagram but not shown in the text
 - Arrows avoid shapes only when they are added or reconnected. Moving shapes later does not reroute them
 - Arrows enclosed on all sides, and arrows whose path cannot be set with waypoints such as curves, are left to Draw.io's automatic routing
 - Renaming an id makes it a different node
