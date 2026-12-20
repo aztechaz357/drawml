@@ -168,6 +168,7 @@ const tests = {
     assert.match(read('web-service.drawio'), /value="MySQL"/);
   },
 
+  // @verifies SPEC-VSC-005
   async 'SIT-08 VS Code の外での保存も取り込む'() {
     const doc = await open('web-service.drawml');
     writeFileSync(
@@ -234,6 +235,7 @@ const tests = {
 };
 
 if (process.env.DRAWIO_EXTENSION) {
+  // @verifies SPEC-VSC-004
   tests['SIT-05 Draw.io の画面を開いたままでも反映でき、書き戻されない'] = async () => {
     const figure = vscode.Uri.file(path('web-service.drawio'));
     await vscode.commands.executeCommand('vscode.openWith', figure, 'hediet.vscode-drawio-text');
@@ -277,14 +279,19 @@ if (process.env.DRAWIO_EXTENSION) {
 
 exports.run = async () => {
   let failed = 0;
+  const results = {};
   for (const [name, test] of Object.entries(tests)) {
     try {
       await test();
+      results[name.split(' ')[0]] = 'passed';
       console.log(`  ✓ ${name}`);
     } catch (e) {
       failed++;
+      results[name.split(' ')[0]] = 'failed';
       console.log(`  × ${name}\n${e.stack}`);
     }
   }
+  // 文書サイトのテスト仕様書に載せる
+  writeFileSync(process.env.RESULTS, JSON.stringify(results));
   if (failed > 0) throw new Error(`${failed} 件失敗`);
 };

@@ -14,6 +14,7 @@ export interface Item {
 const indentOf = (text: string) => text.slice(0, text.length - text.trimStart().length);
 
 /** 書いた体裁を残したまま行を書き換えるための、行の木。書き間違いのないテキストだけを扱う。 */
+// @trace SPEC-PUL-001
 export class Outline {
   readonly root: Item[] = [];
   /** 矢印の行。書いてある順。 */

@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 describe('層の依存', () => {
+  // @verifies SPEC-DEV-001
   it('SA-01 core は vscode・ファイル・extension に触らない', () => {
     const files = readdirSync('src/core').filter((f) => f.endsWith('.ts'));
     expect(files.length).toBeGreaterThan(0);

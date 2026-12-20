@@ -21,11 +21,13 @@ describe('図からテキストを作る', () => {
     expect(extract(compress(SAMPLE)).text).toBe(SAMPLE_TEXT);
   });
 
+  // @verifies SPEC-EXT-001
   it('UT-EXT-02 mxGraphModel だけのファイルを読む', () => {
     const model = /<mxGraphModel[\s\S]*<\/mxGraphModel>/.exec(SAMPLE)?.[0] as string;
     expect(extract(model).text).toBe(SAMPLE_TEXT);
   });
 
+  // @verifies SPEC-EXT-005
   it('UT-EXT-03 読みやすい id だけなら、図を変えない', () => {
     expect(extract(SAMPLE).xml).toBe(SAMPLE);
   });
@@ -81,6 +83,7 @@ describe('図からテキストを作る', () => {
     expect(extract(r.xml)).toMatchObject({ text: r.text, xml: r.xml });
   });
 
+  // @verifies SPEC-EXT-005
   it('UT-EXT-06 付け替えた id が、既存の id とぶつからない', () => {
     const r = extract(wrap([box('2', 'API'), box('api', 'x')].join('\n')));
     expect(r.text).toBe('api_2 [API]\napi   [x]\n');
@@ -110,6 +113,7 @@ describe('図からテキストを作る', () => {
     expect(r.hidden).toBe(0);
   });
 
+  // @verifies SPEC-EXT-003
   it('UT-EXT-09 別のレイヤーの図形も、グループの外として読む', () => {
     const r = extract(
       wrap(
@@ -119,6 +123,7 @@ describe('図からテキストを作る', () => {
     expect(r.text).toBe('a [A]\n');
   });
 
+  // @verifies SPEC-EXT-001
   it('UT-EXT-10 空のファイルは空の図、Draw.io でない内容はエラー', () => {
     expect(extract('').text).toBe('');
     expect(() => extract('<html></html>')).toThrow(DrawioError);
@@ -126,6 +131,7 @@ describe('図からテキストを作る', () => {
     expect(() => extract('<mxfile><diagram>%%%</diagram></mxfile>')).toThrow(DrawioError);
   });
 
+  // @verifies SPEC-EXT-008
   it('UT-EXT-11 2 ページ以上あることを知らせる', () => {
     const two = SAMPLE.replace('</mxfile>', '<diagram name="P2" id="p2"></diagram></mxfile>');
     expect(extract(two).pages).toBe(2);

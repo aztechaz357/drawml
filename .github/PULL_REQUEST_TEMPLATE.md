@@ -24,5 +24,5 @@ Closes #
 
 - [ ] 先にテストを書いた
 - [ ] `core` から `vscode` を参照していない
-- [ ] 仕様を変えたら `spec/usdm` を更新し、テストに `@verifies` を付けた
+- [ ] 仕様を変えたら `spec/usdm` を日英とも更新し、実装に `@trace`、テストに `@verifies` を付けた
 - [ ] `just all` がローカルで通った

@@ -44,6 +44,7 @@ export function activate(context: vscode.ExtensionContext): void {
   vscode.workspace.textDocuments.forEach(opened);
 }
 
+// @trace SPEC-VSC-003
 function diagnose(doc: vscode.TextDocument): vscode.Diagnostic[] {
   return parse(doc.getText()).errors.map((e) => {
     const range = new vscode.Range(e.line - 1, e.start, e.line - 1, e.end);
@@ -142,6 +143,7 @@ const plain = (text: string) => text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n
  * 開いてある内容が、自分が最後に書いたままなら、ディスクの方が新しいので読み直す。
  * isLatest が false なら、どちらが新しいか分からない。
  */
+// @trace SPEC-VSC-006
 async function openLatest(
   uri: vscode.Uri,
 ): Promise<{ doc: vscode.TextDocument; isLatest: boolean }> {
@@ -216,6 +218,7 @@ class Sync {
   }
 
   /** 途中で編集が入って、やり直しが要るときは false。 */
+  // @trace SPEC-VSC-002 SPEC-VSC-004 SPEC-VSC-005
   private async trySync(
     uri: vscode.Uri,
     isSavedByUser: boolean,
@@ -284,6 +287,7 @@ class Sync {
     return true;
   }
 
+  // @trace SPEC-VSC-001
   async extract(uri: vscode.Uri | undefined): Promise<void> {
     if (!uri || !/\.(drawio|dio)$/i.test(uri.path)) {
       throw new Error(t().openDiagramFirst);

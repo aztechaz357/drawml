@@ -42,6 +42,7 @@ function unescapeLabel(label: string): string {
   return label.replace(/\\([n\\])/g, (_, c: string) => (c === 'n' ? '\n' : '\\'));
 }
 
+// @trace SPEC-DSL-001 SPEC-DSL-002 SPEC-DSL-003 SPEC-DSL-004 SPEC-DSL-006
 export function parse(text: string): ParseResult {
   const nodes = new Map<string, DiagramNode>();
   const definedAt = new Map<string, number>();

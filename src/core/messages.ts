@@ -135,6 +135,7 @@ export const messages = { en, ja };
 let current = en;
 
 /** 表示の言語を決める。日本語（ja, ja-JP）以外は英語にする。 */
+// @trace SPEC-VSC-007
 export function useLanguage(locale: string): void {
   current = /^ja\b/i.test(locale) ? ja : en;
 }

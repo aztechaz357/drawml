@@ -18,6 +18,7 @@ describe('構文を読む', () => {
     ]);
   });
 
+  // @verifies SPEC-DSL-001
   it('UT-DSL-02 ラベルの中の角括弧と @ をそのまま読む', () => {
     expect(ok('a [x[0] @home]').nodes[0]?.label).toBe('x[0] @home');
   });
@@ -31,6 +32,7 @@ describe('構文を読む', () => {
     }
   });
 
+  // @verifies SPEC-DSL-002
   it('UT-DSL-04 ラベルのない矢印', () => {
     expect(ok('a [A]\nb [B]\na -> b').edges[0]?.label).toBe('');
   });
@@ -46,6 +48,7 @@ describe('構文を読む', () => {
     ]);
   });
 
+  // @verifies SPEC-DSL-003
   it('UT-DSL-06 グループの後ろで定義した id も入れられる', () => {
     expect(ok('group g [G] {\n  api\n}\napi [API]').nodes.find((n) => n.id === 'api')?.parent).toBe(
       'g',
@@ -64,6 +67,7 @@ describe('構文を読む', () => {
     expect(d.edges[0]).toMatchObject({ source: '認証', target: 'web-app' });
   });
 
+  // @verifies SPEC-DSL-001
   it('UT-DSL-09 CRLF の改行', () => {
     expect(ok('a [A]\r\nb [B]\r\n').nodes[0]?.label).toBe('A');
   });
@@ -90,6 +94,7 @@ describe('書き間違いを示す', () => {
     expect(errorsOf(text)).toEqual(message ? [message] : []);
   });
 
+  // @verifies SPEC-DSL-006
   it('UT-DSL-11 間違いの場所を桁で示す', () => {
     expect(parse('a [A]\na -> b').errors[0]).toMatchObject({ line: 2, start: 5, end: 6 });
   });
@@ -118,6 +123,7 @@ describe('構文を書く', () => {
     expect(ok(format(d))).toEqual(d);
   });
 
+  // @verifies SPEC-DSL-007
   it('UT-DSL-13 何もない図', () => {
     expect(format({ nodes: [], edges: [] })).toBe('');
   });

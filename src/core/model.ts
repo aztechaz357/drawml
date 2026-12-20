@@ -42,4 +42,5 @@ export interface Diagram {
 
 const ID_PART = '[\\p{L}\\p{N}_]+';
 /** id。途中のハイフンは使えるが、矢印と紛れるので末尾と連続は使えない。 */
+// @trace SPEC-DSL-005
 export const ID_PATTERN = `${ID_PART}(?:-${ID_PART})*`;

@@ -8,6 +8,8 @@ A VS Code extension for editing **just the structure and labels** of Draw.io dia
 Save the text and the diagram updates. Save the diagram and the text updates. **Only what you changed** goes across.
 Positions, colors and line routing set in Draw.io stay as they are, and so do the comments and ordering in your text.
 
+![Saving the text adds a shape to the diagram. Renaming a shape in the diagram updates the text](docs/images/demo.gif)
+
 ```text
 client [Web Browser]
 
@@ -69,7 +71,7 @@ drawml compares the text and the diagram with a third version: the text as of th
 - If the same thing changed on both sides, the text wins and drawml tells you
 - If the text has unsaved edits, diagram changes are merged into it, but it is never saved for you
 
-For details, see the [design document](docs/design/architecture.md) and [glossary](GLOSSARY.md) (both in Japanese).
+For details, see the [documentation site](https://aztechaz357.github.io/drawml/): requirements, architecture, test specification, traceability matrix and coverage.
 
 ## Limitations
 
@@ -88,9 +90,11 @@ npm ci
 just all           # format, type check, tests, vsix
 just test-vscode   # test in a real VS Code
 just install       # install the vsix into your VS Code
+just site          # build the documentation site in _site
+just demo          # record the GIF again (needs ffmpeg and Draw.io Integration)
 ```
 
-Development is issue-driven and test-first. Requirements are in [spec](spec/README.md) (USDM, in Japanese), and CI fails if any of them has no test.
+Development is issue-driven and test-first. Requirements are in [spec](spec/README.md) (USDM), and CI fails if any spec has no implementation or no test.
 Issues and pull requests in English are welcome.
 
 ## License

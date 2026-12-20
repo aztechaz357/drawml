@@ -33,6 +33,7 @@ function formatLevel(nodes: DiagramNode[], parent: string | null, indent: string
   return lines;
 }
 
+// @trace SPEC-DSL-007
 export function format(diagram: Diagram): string {
   const lines = formatLevel(diagram.nodes, null, '');
   if (lines.length > 0 && diagram.edges.length > 0) lines.push('');

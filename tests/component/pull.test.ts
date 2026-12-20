@@ -28,6 +28,7 @@ const edit = (from: string, to: string) => {
 };
 
 describe('図の変更をテキストに戻す', () => {
+  // @verifies SPEC-PUL-001
   it('UT-PUL-01 違いがなければ、テキストも図も変えない', () => {
     expect(run(SAMPLE)).toMatchObject({ text: TEXT, xml: SAMPLE, conflicts: [] });
     expect(run(SAMPLE, TEXT.replace(/\n/g, '\r\n')).text).toBe(TEXT.replace(/\n/g, '\r\n'));
@@ -46,6 +47,7 @@ describe('図の変更をテキストに戻す', () => {
     );
   });
 
+  // @verifies SPEC-PUL-001
   it('UT-PUL-03 形とラベルが付いたり消えたりしたとき', () => {
     const xml = SAMPLE.replace('rounded=1;', '')
       .replace('value="HTTPS"', 'value=""')
@@ -75,6 +77,7 @@ describe('図の変更をテキストに戻す', () => {
     );
   });
 
+  // @verifies SPEC-PUL-002
   it('UT-PUL-05 空のテキストにも足せる', () => {
     const r = pull(SAMPLE, '', '');
     expect(parse(r.text).diagram).toEqual(parse(extract(SAMPLE).text).diagram);
@@ -94,6 +97,7 @@ describe('図の変更をテキストに戻す', () => {
     expect(pull(xml, TEXT, undefined).text).toBe(TEXT);
   });
 
+  // @verifies SPEC-PUL-003
   it('UT-PUL-07 グループを消すと、枠の行だけが消えて中身は外に出る', () => {
     const base = parse(TEXT).diagram;
     const flat = structuredClone(base);
@@ -118,12 +122,14 @@ describe('図の変更をテキストに戻す', () => {
     );
   });
 
+  // @verifies SPEC-PUL-004
   it('UT-PUL-09 id だけの行で入れているときは、その行を移す', () => {
     const text = 'a [A]\ngroup g [G] {\n  a\n}\ngroup h [H] {\n}\n';
     const xml = patch('', parse(text).diagram).xml.replace(/(id="a"[^>]*parent=)"g"/, '$1"h"');
     expect(run(xml, text, text).text).toBe('a [A]\ngroup g [G] {\n}\ngroup h [H] {\n  a\n}\n');
   });
 
+  // @verifies SPEC-PUL-002
   it('UT-PUL-10 ノードに別の図形を入れると、グループになる', () => {
     const xml = add(SAMPLE, box('tab', 'Tab', [0, 0], 'html=1;', 'client'));
     expect(run(xml).text).toContain('group client [Web Browser] {\n  tab [Tab]\n}\n');
@@ -143,6 +149,7 @@ describe('図の変更をテキストに戻す', () => {
     expect(run(xml, edit('[DB]', '[Aurora]')).conflicts).toEqual([]);
   });
 
+  // @verifies SPEC-PUL-005
   it('UT-PUL-12 図で消したものに、テキスト側で矢印を足していたら残す', () => {
     const gone = patch(
       SAMPLE,
@@ -160,12 +167,14 @@ describe('図の変更をテキストに戻す', () => {
     ]);
   });
 
+  // @verifies SPEC-PUL-005
   it('UT-PUL-13 テキストで消したものは、戻さない', () => {
     const text = edit('  db   [DB]    @cylinder\n', '').replace('api   --> db  : SQL\n', '');
     const xml = add(SAMPLE.replace('value="DB"', 'value="X"'), line('e7', 'client', 'db'));
     expect(run(xml, text).text).toBe(text);
   });
 
+  // @verifies SPEC-PUL-001
   it('UT-PUL-14 矢印のつなぎ替えは、同じ行を変える', () => {
     const xml = SAMPLE.replace('source="client" target="api"', 'source="client" target="db"');
     expect(run(xml).text).toBe(edit('client -> api', 'client -> db'));
@@ -182,6 +191,7 @@ describe('図の変更をテキストに戻す', () => {
     expect(pull(r.xml, r.text, r.base)).toMatchObject({ text: r.text, xml: r.xml, conflicts: [] });
   });
 
+  // @verifies SPEC-PUL-003
   it('UT-PUL-16 ラベルが空のノードを、消えたものと間違えない', () => {
     const text = 'a []\nb [B]\n';
     const xml = patch('', parse(text).diagram).xml;

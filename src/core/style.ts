@@ -70,6 +70,7 @@ export function shapeOf(style: string): Shape | undefined {
   return map.get('rounded') === '1' ? 'rounded' : undefined;
 }
 
+// @trace SPEC-PAT-004
 export function withShape(style: string, shape: Shape): string {
   const map = read(style);
   if (shapeOf(style) === 'text') {
@@ -93,6 +94,7 @@ export function arrowOf(style: string): Arrow {
   return `${start ? '<' : ''}${line}${end ? '>' : ''}` as Arrow;
 }
 
+// @trace SPEC-PAT-004
 export function withArrow(style: string, arrow: Arrow): string {
   const map = read(style);
   const set = (key: string, on: boolean, fallback: string | undefined) => {

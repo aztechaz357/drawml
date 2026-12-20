@@ -10,6 +10,7 @@ const BENDABLE = [undefined, 'none', 'orthogonalEdgeStyle', 'segmentEdgeStyle'];
 const NEAR = 10;
 
 /** 渡した線が図形に当たるなら、避ける折れ点を付ける。ほかの線と図形は変えない。 */
+// @trace SPEC-PAT-013 SPEC-PAT-014 SPEC-PAT-015
 export function wire(file: DrawioFile, edges: Iterable<Cell>): void {
   const todo = new Set(edges);
   if (todo.size === 0) return;
@@ -66,6 +67,7 @@ function endsOf(file: DrawioFile, edge: Cell): Ends | undefined {
 }
 
 /** 見えている線の、ページ上の道筋。折れ点がなければ、Draw.io が引く形で見積もる。 */
+// @trace SPEC-PAT-016
 export function drawnLines(file: DrawioFile): Map<Cell, Line> {
   const isHidden = hiddenIn(file);
   const result = new Map<Cell, Line>();

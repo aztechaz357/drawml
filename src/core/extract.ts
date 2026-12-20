@@ -30,6 +30,7 @@ export function extract(source: string): ExtractResult {
 }
 
 /** 線のラベルを持つもの。線そのものか、線の上に 1 つだけ置いたラベル。 */
+// @trace SPEC-EXT-007
 export function edgeLabelCell(file: DrawioFile, edge: Cell): Cell {
   if (edge.label !== '') return edge;
   const labels = file.children(edge.id).filter((c) => c.isVertex && c.label !== '');
@@ -37,6 +38,7 @@ export function edgeLabelCell(file: DrawioFile, edge: Cell): Cell {
 }
 
 /** keep にある id は、ラベルも矢印もなくても残す。 */
+// @trace SPEC-EXT-003 SPEC-EXT-004
 export function readDiagram(file: DrawioFile, keep: Iterable<string> = []): Reading {
   const all = [...file.cells.values()];
   const vertices = all.filter((c) => c.isVertex && !file.isOnEdge(c));
@@ -103,6 +105,7 @@ const VALID_ID = new RegExp(`^${ID_PATTERN}$`, 'u');
 const GENERATED_ID = /^([\w-]{20}-\d+|\d+)$/;
 
 /** 読みにくい id の付け替え先を決める。reserved は、ほかで使われている id。 */
+// @trace SPEC-EXT-005
 export function friendlyIds(
   file: DrawioFile,
   nodes: DiagramNode[],

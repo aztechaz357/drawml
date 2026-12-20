@@ -16,10 +16,12 @@ describe('HTML のラベル', () => {
     expect(labelToText(html, true)).toBe(text);
   });
 
+  // @verifies SPEC-EXT-002
   it('UT-LBL-02 HTML でないラベルは、そのまま読む', () => {
     expect(labelToText('<b>\nx', false)).toBe('<b>\nx');
   });
 
+  // @verifies SPEC-PAT-001
   it('UT-LBL-03 書き換えは、HTML として正しくエスケープする', () => {
     expect(replaceLabel('old', 'a<b>\n&', true)).toEqual({
       value: 'a&lt;b&gt;<br>&amp;',
@@ -28,6 +30,7 @@ describe('HTML のラベル', () => {
     expect(replaceLabel('old', 'a<b>\n&', false).value).toBe('a<b>\n&');
   });
 
+  // @verifies SPEC-PAT-017
   it('UT-LBL-04 全体にかかる装飾は残し、一部だけの装飾は失ったと知らせる', () => {
     expect(replaceLabel('<b><font color="red">x</font></b>', 'y', true)).toEqual({
       value: '<b><font color="red">y</font></b>',
@@ -39,6 +42,7 @@ describe('HTML のラベル', () => {
 });
 
 describe('スタイル', () => {
+  // @verifies SPEC-PAT-004
   it.each([
     ['rounded=0;whiteSpace=wrap;html=1;', undefined],
     ['rounded=1;html=1;', 'rounded'],
@@ -53,6 +57,7 @@ describe('スタイル', () => {
     expect(shapeOf(style)).toBe(shape);
   });
 
+  // @verifies SPEC-PAT-004
   it.each([
     'rounded',
     'ellipse',
@@ -72,6 +77,7 @@ describe('スタイル', () => {
     expect(shapeOf(withShape(changed, 'rect'))).toBeUndefined();
   });
 
+  // @verifies SPEC-PAT-004
   it.each(['->', '<-', '<->', '--', '-->', '<--', '<-->', '---'] as const)(
     'UT-STY-03 矢印 %s をスタイルにして読み戻す',
     (arrow) => {
@@ -81,6 +87,7 @@ describe('スタイル', () => {
     },
   );
 
+  // @verifies SPEC-PAT-004
   it('UT-STY-04 矢じりの種類は、向きが同じなら残す', () => {
     expect(withArrow('endArrow=block;endFill=1;', '-->')).toBe(
       'endArrow=block;endFill=1;dashed=1;',

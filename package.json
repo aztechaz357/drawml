@@ -2,7 +2,7 @@
   "name": "drawml",
   "displayName": "drawml",
   "description": "%description%",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "publisher": "aztechaz357",
   "private": true,
   "license": "MIT",
@@ -31,6 +31,9 @@
     "test": "vitest run",
     "cov": "vitest run --coverage",
     "test:vscode": "npm run build && node tests/vscode/run.mjs",
+    "site:test": "vitest run --coverage --coverage.reporter=html --coverage.reporter=json-summary --reporter=default --reporter=json --outputFile.json=results/vitest.json",
+    "site": "node scripts/build-site.ts",
+    "demo": "npm run build && node scripts/demo/record.mjs",
     "package": "npm run build && vsce package --no-dependencies -o drawml.vsix"
   },
   "devDependencies": {
@@ -42,8 +45,10 @@
     "@vscode/vsce": "^4.1.1",
     "@xmldom/xmldom": "^0.9.12",
     "esbuild": "^0.28.2",
+    "marked": "^18.4.2",
     "typescript": "^7.1.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
   },
   "activationEvents": [],
   "contributes": {

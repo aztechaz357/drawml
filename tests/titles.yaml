@@ -1,0 +1,126 @@
+# テスト名の英語。文書サイトの英語版に使う。すべてのテストに必要（SA-10 が確かめる）
+# 値が変わるだけの繰り返しテストは、ID ごとにまとめた日本語の名前もここに書く
+AT-01: After every save, the diagram has the same structure as the text, and untouched items do not move
+AT-02: After separate edits to the diagram and the text, pulling and applying gives both the same structure
+UT-DSL-01: Reads a node's id, label and shape
+UT-DSL-02: Reads square brackets and @ inside labels as they are
+UT-DSL-03: { en: Reads every type of arrow, ja: すべての種類の矢印を読む }
+UT-DSL-04: Arrow without a label
+UT-DSL-05: A group can contain definitions and lines with only an id
+UT-DSL-06: A group can contain ids defined after it
+UT-DSL-07: Line breaks, backslashes and comments
+UT-DSL-08: Ids with Japanese letters and hyphens
+UT-DSL-09: CRLF line endings
+UT-DSL-10:
+  { en: Reports each kind of mistake with the reason, ja: 書き間違いの種類ごとに、理由を示す }
+UT-DSL-11: Reports the columns where a mistake is
+UT-DSL-12: Writing and reading back gives the same diagram
+UT-DSL-13: Empty diagram
+UT-EXT-01: Creates the same text from compressed and uncompressed files
+UT-EXT-02: Reads a file with only an mxGraphModel
+UT-EXT-03: Does not change the diagram if every id is already readable
+UT-EXT-04: Leaves out decorations and unconnected lines, and reports how many
+UT-EXT-05: Replaces unreadable ids and updates parent and arrow references
+UT-EXT-06: Replaced ids do not clash with existing ids
+UT-EXT-07: { en: Shapes wrapped in UserObject or object, ja: UserObject・object で包まれた図形 }
+UT-EXT-08: Label placed separately on a line
+UT-EXT-09: Shapes on other layers are read as outside any group
+UT-EXT-10: An empty file is an empty diagram, and content that is not Draw.io is an error
+UT-EXT-11: Reports that there are two or more pages
+UT-LBL-01: { en: Converts HTML labels to plain text, ja: HTML のラベルを文字だけにする }
+UT-LBL-02: Reads non-HTML labels as they are
+UT-LBL-03: Escapes new labels correctly as HTML
+UT-LBL-04: Keeps formatting of the whole label, and reports formatting lost on part of it
+UT-LIN-01: { en: Replaces only the lines that changed, ja: 変わった行だけを置き換える }
+UT-STY-01: { en: Reads the shape from a style, ja: スタイルから形を読む }
+UT-STY-02:
+  {
+    en: "After changing to each shape, it reads back as that shape and keeps its colors",
+    ja: 形を変えると、その形と読める。色は残る,
+  }
+UT-STY-03:
+  {
+    en: Writes each arrow type to a style and reads it back,
+    ja: 矢印の種類をスタイルにして読み戻す,
+  }
+UT-STY-04: Keeps the arrowhead type if the direction is the same
+UT-PAT-01: Changing a label changes only that one line
+UT-PAT-02: Changing an arrow's label keeps its color and bends
+UT-PAT-03: Does not change a single character if nothing changed
+UT-PAT-04: Changing an arrow's direction and a node's shape keeps the colors
+UT-PAT-05: If no shape is written, the shape in the diagram stays
+UT-PAT-06: Changing an arrow's target reconnects the same line
+UT-PAT-07: Tells apart arrows between the same two nodes by label
+UT-PAT-08: Reports when formatting on part of a label is lost
+UT-PAT-10: Moving out of a group keeps the position on the page
+UT-PAT-11: Moving into a group fits inside it without overlapping others
+UT-PAT-12: Wrapping existing shapes in a new group leaves them in place and draws the frame around them
+UT-PAT-13: A node can become a group and receive contents
+UT-PAT-20: Deletes only what was deleted from the text
+UT-PAT-21: Deletes nothing and reports it when the previous text is unknown
+UT-PAT-22: Keeps a label changed in the diagram if the text did not touch it
+UT-PAT-23: Does not bring back things deleted in the diagram, and reports it
+UT-PAT-24: Deleting a group keeps contents and lines the text does not know
+UT-PAT-25: Lines connected to a deleted node are deleted too
+UT-PAT-30: Places nodes near what they connect to, without overlaps
+UT-PAT-31: Without a diagram, lays out from left to right along the flow
+UT-PAT-32: Arranges whole groups even when arrows cross group borders
+UT-PAT-33: Enlarges the group when things do not fit
+UT-PAT-34: Reports that a node with the same id as a line cannot be created
+UT-PAT-35: A new frame grows with its contents and does not overlap new nodes outside
+UT-PAT-36: Arrows that span columns go around the shapes in between
+UT-PAT-37: One-to-one links are placed at heights that allow a straight line, even into a group
+UT-PAT-38: An arrow added to an existing diagram avoids shapes, and nothing else moves
+UT-PAT-39: A reconnected arrow also avoids shapes, and stays in place even when the line belongs to a group
+UT-PAT-40: Adds no waypoints when nothing is in the way
+UT-PAT-41: A line with a fixed connection point goes around from that point
+UT-PAT-42: Ignores hidden shapes, and adds no waypoints to lines that cannot bend at them
+UT-PAT-43: Does not place new nodes on existing lines
+UT-PAT-44: When a straight line avoids everything, fixes its path with two waypoints
+UT-PUL-01: Changes neither side if there is no difference
+UT-PUL-02: Label, shape and arrow changes rewrite only that part of the line
+UT-PUL-03: Shapes and labels that appear or disappear
+UT-PUL-04: Adds new items in the place that matches their group
+UT-PUL-05: Can add to empty text
+UT-PUL-06: Removes lines of deleted items and keeps comments
+UT-PUL-07: Deleting a group removes only its frame lines, and the contents move out
+UT-PUL-08: Changing groups moves the line
+UT-PUL-09: If membership is written as a line with only the id, that line moves
+UT-PUL-10: Putting a shape inside a node turns the node into a group
+UT-PUL-11: If both sides changed, keeps the text and reports it
+UT-PUL-12: Keeps a node deleted in the diagram if the text added an arrow to it
+UT-PUL-13: Does not bring back what was deleted in the text
+UT-PUL-14: Reconnecting an arrow changes the same line
+UT-PUL-15: Replaces unreadable ids without clashing with ids in the text
+UT-PUL-16: Does not mistake a node with an empty label for a deleted one
+UT-RTE-01: Draws a straight line if nothing is in the way
+UT-RTE-02: Avoids shapes in between and does not cross the end shapes
+UT-RTE-03: Returns undefined when enclosed with no way out
+UT-RTE-04: Goes through a narrow gap if it is the only one
+UT-RTE-05: Does not overlap lines drawn earlier
+UT-RTE-06: Finishes quickly even with many shapes
+SA-01: core does not touch VS Code, files or the extension
+SA-02: Spec ids are unique
+SA-03: Every spec has a test that verifies it
+SA-04: Test tags point to existing specs
+SA-05: Every message exists in English and Japanese without mixing languages
+SA-06: Uses Japanese only in Japanese environments, and English otherwise
+SA-07: No Japanese messages are written outside the message list
+SA-08: Text in package.json is defined in both languages
+SA-09: The English and Japanese READMEs link to each other, and linked files exist
+SA-10: Requirements and test names have both English and Japanese
+SA-11: Every spec has an implementation, and every test has a spec
+SA-12: The site has every document in both languages, and its links work
+SA-13: The site shows test results, and marks tests that were not run
+SA-14: The workflow builds the site on every push to main
+SA-15: The README and the site show the usage GIF
+SIT-01: Saving creates a .drawio file if there is none, and otherwise applies only the changes
+SIT-02: Underlines mistakes and does not apply the text until they are fixed
+SIT-03: Creates and opens a .drawml file with the same name from a .drawio file
+SIT-04: Applies the text on top of unsaved changes in the diagram
+SIT-05: Works with the Draw.io editor open, and nothing is written back over it
+SIT-06: Saving the diagram updates the .drawml file and keeps its comments
+SIT-07: Only merges into unsaved text, and does not save it
+SIT-08: Also picks up saves made outside VS Code
+SIT-09: Keeps changes saved outside VS Code right after its own save
+SIT-10: Does not save text typed at the moment a save finishes

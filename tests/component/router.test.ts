@@ -23,6 +23,7 @@ const isOrthogonal = (line: Line) =>
 const bends = (line: Line) => line.length - 2;
 
 describe('図形を避ける線', () => {
+  // @verifies SPEC-PAT-014
   it('UT-RTE-01 何もなければ、まっすぐ引く', () => {
     expect(routeLine(A, B, [])).toEqual([
       { x: 100, y: 130 },
@@ -30,6 +31,7 @@ describe('図形を避ける線', () => {
     ]);
   });
 
+  // @verifies SPEC-PAT-014
   it('UT-RTE-02 間の図形を避け、端の図形の中も通らない', () => {
     const wall = [rect(200, 60, 100, 200), rect(400, -100, 100, 250)];
     const line = routeLine(A, B, wall) as Line;
@@ -37,6 +39,7 @@ describe('図形を避ける線', () => {
     for (const r of [...wall, A, B]) expect(hits(line, r)).toBe(false);
   });
 
+  // @verifies SPEC-PAT-014
   it('UT-RTE-03 囲まれていて通れないときは undefined', () => {
     const cage = [
       rect(-60, 40, 220, 30),
@@ -47,12 +50,14 @@ describe('図形を避ける線', () => {
     expect(routeLine(A, B, cage)).toBeUndefined();
   });
 
+  // @verifies SPEC-PAT-014
   it('UT-RTE-04 狭いすき間しかなければ、そこを通る', () => {
     const wall = [rect(300, -2000, 40, 2118), rect(300, 142, 40, 2000)];
     const line = routeLine(A, B, wall) as Line;
     expect(bends(line)).toBe(0);
   });
 
+  // @verifies SPEC-PAT-014
   it('UT-RTE-05 先に引いた線と重ねない', () => {
     const wall = [rect(300, 60, 60, 140)];
     const first = routeLine(A, B, wall) as Line;
@@ -74,6 +79,7 @@ describe('図形を避ける線', () => {
     }
   });
 
+  // @verifies SPEC-PAT-014
   it('UT-RTE-06 図形が多くても、すぐに終わる', () => {
     const many = Array.from({ length: 200 }, (_, i) =>
       rect((i % 20) * 160, 300 + Math.floor(i / 20) * 120),

@@ -4,3 +4,5 @@ coverage/
 .vscode-test/
 *.vsix
 .env
+_site/
+results/

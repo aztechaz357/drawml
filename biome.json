@@ -1,5 +1,30 @@
 {
-  "files": { "includes": ["**", "!dist", "!coverage", "!.vscode-test", "!package-lock.json"] },
-  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
-  "javascript": { "formatter": { "quoteStyle": "single" } }
+  "files": {
+    "includes": [
+      "**",
+      "!dist",
+      "!coverage",
+      "!_site",
+      "!results",
+      "!.vscode-test",
+      "!package-lock.json"
+    ]
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single"
+    }
+  },
+  "linter": {
+    "rules": {
+      "style": {
+        "noDescendingSpecificity": "off"
+      }
+    }
+  }
 }
