@@ -211,3 +211,5 @@ UT-SYM-01: Lists pages, groups and shapes nested as written, with labels and ids
 UT-SYM-02: Selecting an item goes to the id on the line that defines it, and its range runs to where it closes
 UT-SYM-03: Lists the parts that can be read even when there are mistakes
 SIT-18: Pages, groups and shapes appear in the VS Code outline
+UT-REN-09: Collects where the id at the cursor is written on the same page, separating the definition from its uses
+SIT-19: An id leads to its definition and its uses on the same page

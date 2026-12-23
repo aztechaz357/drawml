@@ -3,7 +3,7 @@ import { DrawioFile } from '../../src/core/drawio';
 import { parse } from '../../src/core/parser';
 import { patch } from '../../src/core/patch';
 import { pull } from '../../src/core/pull';
-import { mentions } from '../../src/core/rename';
+import { mentions, mentionsAt } from '../../src/core/rename';
 
 const TEXT = `client [Web]
 group back [Backend] {
@@ -127,5 +127,48 @@ describe('id の書き換え', () => {
       'b:6:3',
       'group:7:6',
     ]);
+  });
+
+  // @verifies SPEC-VSC-015
+  it('UT-REN-09 カーソルの id が書かれたところを、定義と参照を分けて、同じページから集める', () => {
+    const text = `=== P
+a [A]
+b [B]
+group g [G] {
+  a
+}
+a -> b : a
+# a
+=== Q
+a [別の A]
+a -> 未定義`;
+    const at = (line: number, column: number) =>
+      mentionsAt(text, line, column).map(
+        (m) => `${m.line}:${m.start}${m.isDefinition ? ' 定義' : ''}`,
+      );
+    const a = ['1:0 定義', '4:2', '6:0'];
+    // 定義・グループの中・矢印の端のどれからでも同じ。id の直後にカーソルがあってもよい
+    for (const [line, column] of [
+      [1, 0],
+      [1, 1],
+      [4, 2],
+      [6, 1],
+    ] as const) {
+      expect(at(line, column)).toEqual(a);
+    }
+    expect(at(6, 5)).toEqual(['2:0 定義', '6:5']);
+    expect(at(3, 6)).toEqual(['3:6 定義']);
+    expect(at(9, 0)).toEqual(['9:0 定義', '10:0']);
+    expect(at(10, 6)).toEqual(['10:5']);
+    // ラベル・コメント・見出し
+    for (const [line, column] of [
+      [1, 3],
+      [6, 9],
+      [7, 2],
+      [0, 4],
+      [99, 0],
+    ] as const) {
+      expect(at(line, column)).toEqual([]);
+    }
   });
 });
