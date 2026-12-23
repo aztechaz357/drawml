@@ -1,8 +1,13 @@
 /** 人が選べる形。Draw.io のスタイルとの対応は style.ts にある。 */
 export const SYSML = ['requirement', 'testCase', 'block'] as const;
 export type SysmlShape = (typeof SYSML)[number];
+/** 部品でできていて、1 つのノードとして読み書きする形。 */
+export const CARDS = [...SYSML, 'class'] as const;
+export type CardShape = (typeof CARDS)[number];
+/** クラスの、属性と操作の間などの区切り線。 */
+export const DIVIDER = '--';
 export const SHAPES = [
-  ...SYSML,
+  ...CARDS,
   'rect',
   'rounded',
   'ellipse',
@@ -70,6 +75,8 @@ export interface DiagramNode {
   shape?: Shape;
   /** 要求の id は、矢印で使うノードの id とは別。 */
   requirement?: { id: string; text: string };
+  /** クラスの行。図に並ぶ順で、区切り線は DIVIDER。クラスなら、行がなくても空の配列を持つ。 */
+  members?: string[];
 }
 
 export interface DiagramEdge {

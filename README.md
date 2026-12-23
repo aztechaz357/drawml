@@ -67,6 +67,7 @@ Unreadable ids such as `sXNEu…-1` are replaced with ids based on the labels. T
 | Arrow       | `a -> b : Label`. Also `<-`, `<->` and `--` (no arrowhead). Add one more dash for a dashed line: `-->`, `<--`, `<-->`, `---` |
 | Interface   | `a -(o- b : Label`: `a` requires (half circle) and `b` provides (circle). The reverse is `a -o)- b`                          |
 | Requirement | `id [Name] @requirement { … }`. See [SysML requirement diagrams](#sysml-requirement-diagrams)                                |
+| Class       | `id [Name] @class { … }`. See [UML classes](#uml-classes)                                                                    |
 | Page        | A heading: `=== Name`. See [Pages](#pages)                                                                                   |
 | Line break  | `\n`                                                                                                                         |
 | Comment     | `#` at the start of a line                                                                                                   |
@@ -136,14 +137,32 @@ A relationship with a kind cannot have a label. `a --> b : <<satisfy>>`, written
 
 Requirements and test cases placed from the SysML palette of Draw.io are read in this form too. If parts were added or removed in the diagram, the shape appears as a group that lists its parts.
 
+### UML classes
+
+Write one attribute or operation per line. A line with only `--` is a dividing line.
+
+```text
+Dog [Dog] @class {
+  + name: String
+  # age: int
+  --
+  + bark(): void
+}
+Animal [<<interface>>\nAnimal] @class
+```
+
+Everything between `{` and `}` is a row of the class, so a line starting with `#` is a protected member, not a comment. Leave out the braces when there are no rows.
+
+Adding, deleting or reordering lines does the same to the rows in the diagram, and the class stays where it is. Classes placed from the UML palette of Draw.io are read in this form too. If other shapes were mixed in, the class appears as a group that lists its parts.
+
 ### UML class relationships
 
 Read them from left to right: `Dog -inherit-> Animal` means that Dog inherits from Animal.
 
 ```text
-Animal [Animal]
-Dog    [Dog]
-Tail   [Tail]
+Animal [Animal] @class
+Dog    [Dog]    @class
+Tail   [Tail]   @class
 
 Dog -inherit-> Animal
 Dog -compose-> Tail   : 1
@@ -164,17 +183,17 @@ Draw.io has many more shapes, and **drawml keeps the ones it does not know as th
 
 You cannot create those shapes from text yet. Draw them in Draw.io, then edit the labels and arrows as text.
 
-| Diagram                           | Editing as text | What to expect                                                                                          |
-| --------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------- |
-| System structure, flowchart, DFD  | Works well      |                                                                                                         |
-| AWS, Azure                        | Works well      | Frames such as VPC are kept, but groups added in text are plain frames                                  |
-| State machine, component, package | Works well      | Start and end points appear as nodes with an empty label                                                |
-| SysML requirements                | Works well      | See [how to write them](#sysml-requirement-diagrams). Callout notes appear as ordinary shapes           |
-| Circuit                           | Partly          | Connections are shown, but not which terminal of a part a wire is attached to                           |
-| Class                             | Partly          | See [relationships](#uml-class-relationships). Attributes added in text appear as boxes, not rows       |
-| ER (tables)                       | Partly          | Names can be edited, but the text is long because every row is a group. Cardinality is not shown        |
-| Blocks with sections (SysML, UML) | Partly          | If a shape is divided by lines inside its label, editing that label removes the lines. drawml warns you |
-| Sequence                          | Not suited      | Only lifelines appear. Messages not attached to a shape stay in the diagram but are not shown           |
+| Diagram                           | Editing as text | What to expect                                                                                                                                        |
+| --------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| System structure, flowchart, DFD  | Works well      |                                                                                                                                                       |
+| AWS, Azure                        | Works well      | Frames such as VPC are kept, but groups added in text are plain frames                                                                                |
+| State machine, component, package | Works well      | Start and end points appear as nodes with an empty label                                                                                              |
+| SysML requirements                | Works well      | See [how to write them](#sysml-requirement-diagrams). Callout notes appear as ordinary shapes                                                         |
+| Circuit                           | Partly          | Connections are shown, but not which terminal of a part a wire is attached to                                                                         |
+| Class                             | Works well      | See [classes](#uml-classes) and [relationships](#uml-class-relationships). Classes drawn as a single shape with lines inside are sections (see below) |
+| ER (tables)                       | Partly          | Names can be edited, but the text is long because every row is a group. Cardinality is not shown                                                      |
+| Blocks with sections (SysML, UML) | Partly          | If a shape is divided by lines inside its label, editing that label removes the lines. drawml warns you                                               |
+| Sequence                          | Not suited      | Only lifelines appear. Messages not attached to a shape stay in the diagram but are not shown                                                         |
 
 ## How it differs from Draw.io Integration
 
@@ -198,8 +217,9 @@ For details, see the [documentation site](https://aztechaz357.github.io/drawml/)
 
 ## Limitations
 
-- Text can set only 11 basic shapes, 3 shapes for SysML requirement diagrams, and the AWS and Azure icons. See [Other shapes](#other-shapes-uml-electrical-and-more)
+- Text can set only 11 basic shapes, 3 shapes for SysML requirement diagrams, UML classes, and the AWS and Azure icons. See [Other shapes](#other-shapes-uml-electrical-and-more)
 - Arrows avoid other shapes only when you add or reconnect them in the text. Moving shapes later does not reroute them
+- Adding rows to a class makes it taller, but shapes below it do not move. If they overlap, move them in Draw.io
 - Changing an id keeps the shape only if its label and group stay the same. If you change them together, save once in between
 
 ## Display language

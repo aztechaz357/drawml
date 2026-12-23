@@ -1,8 +1,10 @@
 import { closestRelation, closestShape, resolveShape } from './icons';
+import { tidy } from './label';
 import { t } from './messages';
 import {
   ARROW_PATTERN,
   type Arrow,
+  DIVIDER,
   type Diagram,
   type DiagramEdge,
   type DiagramNode,
@@ -60,7 +62,8 @@ export function parse(text: string): ParseResult {
   const edges: DiagramEdge[] = [];
   const errors: ParseError[] = [];
   const open: Mention[] = [];
-  let requirement:
+  /** 開いている、要求かクラス。 */
+  let card:
     | { node: DiagramNode; line: number; start: number; id?: string; text?: string }
     | undefined;
   const edgeEnds: Mention[] = [];
@@ -84,20 +87,30 @@ export function parse(text: string): ParseResult {
     const line = index + 1;
     const body = raw.trim();
     const indent = raw.length - raw.trimStart().length;
+    // @trace SPEC-DSL-015
+    if (card?.node.members && body !== '}') {
+      // UML では # も protected の印なので、コメントとはみなさない
+      const member = /^-{2,}$/.test(body) ? DIVIDER : tidy(unescapeLabel(body));
+      if (member !== '') card.node.members.push(member);
+      return;
+    }
     if (body === '' || body.startsWith('#')) return;
     // @trace SPEC-DSL-011
-    if (requirement) {
+    if (card) {
       if (body === '}') {
-        const { node, id, text } = requirement;
+        const { node, id, text } = card;
+        if (node.members) {
+          card = undefined;
+          return;
+        }
         if (id === undefined || text === undefined) fail(line, indent, 1, t().requirementBody);
         else node.requirement = { id, text };
-        requirement = undefined;
+        card = undefined;
       } else {
         const field = FIELD.exec(body);
         const key = field?.[1] as 'id' | 'text' | undefined;
-        if (!key || requirement[key] !== undefined)
-          fail(line, indent, body.length, t().requirementField);
-        else requirement[key] = unescapeLabel(field?.[2] ?? '');
+        if (!key || card[key] !== undefined) fail(line, indent, body.length, t().requirementField);
+        else card[key] = unescapeLabel(field?.[2] ?? '');
       }
       return;
     }
@@ -150,11 +163,12 @@ export function parse(text: string): ParseResult {
       }
       const found: DiagramNode = { id, label: unescapeLabel(node[2] ?? ''), parent, group: false };
       if (shape !== undefined) found.shape = shape;
-      if ((shape === 'requirement') !== Boolean(node[4])) {
+      if (shape === 'class') found.members = [];
+      else if ((shape === 'requirement') !== Boolean(node[4])) {
         fail(line, indent, body.length, t().requirementBody);
         return;
       }
-      if (shape === 'requirement') requirement = { node: found, line, start: indent };
+      if (node[4]) card = { node: found, line, start: indent };
       define(found, line, indent);
       return;
     }
@@ -169,8 +183,10 @@ export function parse(text: string): ParseResult {
     fail(line, indent, body.length, t().unreadableLine);
   });
 
-  if (requirement)
-    fail(requirement.line, requirement.start, requirement.node.id.length, t().requirementBody);
+  if (card) {
+    const { node, line, start } = card;
+    fail(line, start, node.id.length, node.members ? t().classBody : t().requirementBody);
+  }
   for (const g of open) {
     fail(g.line, g.start, g.id.length, t().unclosedGroup(g.id));
   }
@@ -204,13 +220,16 @@ function contains(nodes: Map<string, DiagramNode>, outer: string, inner: string)
   return false;
 }
 
-/** その行（0 から）が、要求の { と } の間か。 */
-export function isInRequirement(text: string, line: number): boolean {
+/** 行ごとに、要求かクラスの { と } の間かどうか。 */
+export function insideCards(lines: string[]): boolean[] {
   let isInside = false;
-  for (const raw of text.split(/\r?\n/).slice(0, line)) {
+  return lines.map((raw) => {
     const body = raw.trim();
-    if (body.startsWith('#')) continue;
-    isInside = isInside ? body !== '}' : NODE.exec(body)?.[4] !== undefined;
-  }
-  return isInside;
+    if (isInside) {
+      isInside = body !== '}';
+      return isInside;
+    }
+    isInside = !body.startsWith('#') && NODE.exec(body)?.[4] !== undefined;
+    return false;
+  });
 }

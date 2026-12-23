@@ -40,6 +40,9 @@ export function labelToText(value: string, html: boolean): string {
   return out.trim();
 }
 
+/** クラスの行の、続いた空白を 1 つにする。桁をそろえて書いても、図の行と同じとみなすため。 */
+export const tidy = (text: string) => text.replace(/[^\S\n]+/g, ' ').trim();
+
 function textToHtml(text: string): string {
   return text
     .replace(/&/g, '&amp;')

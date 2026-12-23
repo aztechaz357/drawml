@@ -444,6 +444,8 @@ const tests = {
     assert.equal(aks.insertText, '@azure.kubernetes_services');
     const requirement = items.find((i) => i.label === '@requirement');
     assert.match(requirement.insertText.value, /^@requirement \{\n\tid: .*\n\ttext: .*\n\}$/);
+    const uml = items.find((i) => i.label === '@class');
+    assert.match(uml.insertText.value, /^@class \{\n\t.*\n\t--\n\t.*\n\}$/);
     const range = lambda.range.replacing ?? lambda.range;
     assert.equal(doc.getText(range), '@aws.la');
     assert.deepEqual(await list(1, 8), []);

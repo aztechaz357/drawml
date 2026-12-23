@@ -2,6 +2,19 @@
   "scopeName": "source.drawml",
   "patterns": [
     {
+      "begin": "^\\s*([\\p{L}\\p{N}_]+(?:-[\\p{L}\\p{N}_]+)*)\\s*(\\[.*\\])\\s*(@class)\\s*\\{\\s*$",
+      "beginCaptures": {
+        "1": { "name": "variable.other.drawml" },
+        "2": { "name": "string.unquoted.drawml" },
+        "3": { "name": "support.type.drawml" }
+      },
+      "end": "^\\s*\\}\\s*$|^(?=\\s*===)",
+      "patterns": [
+        { "match": "^\\s*-{2,}\\s*$", "name": "keyword.operator.drawml" },
+        { "match": "^\\s*([-+#~])(?=\\s*\\S)", "name": "keyword.operator.drawml" }
+      ]
+    },
+    {
       "match": "^\\s*(===)\\s*(.*)$",
       "captures": {
         "1": { "name": "keyword.control.drawml" },

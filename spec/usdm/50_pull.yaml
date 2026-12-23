@@ -41,6 +41,9 @@ requirements:
       - id: SPEC-PUL-012
         text: "図の矢じりが UML の関係なら、その書き方で矢印に書く。-> と書いた前からの行も、図の矢じりを変えずに書き換える"
         text_en: "Write arrowheads that stand for UML relationships into the arrow. Older lines written with -> are rewritten too, without changing the arrowhead in the diagram"
+      - id: SPEC-PUL-013
+        text: "図でのクラスの行の変更を、変わった行だけに取り込む。テキストと図で別の行を変えていれば両方を残し、同じところを変えていればテキスト側を使い、知らせる"
+        text_en: "Bring changes to the rows of a class into only the lines that changed. If the text and the diagram changed different lines, keep both. If they changed the same place, use the text and tell the user"
       - id: SPEC-PUL-010
         text: "図でのページの追加・削除・名前の変更を、見出しに取り込む。両方で変えたページは消さずに知らせる"
         text_en: "Bring pages added, deleted or renamed in the diagram into the headings. Pages changed on both sides are kept, and the user is told"

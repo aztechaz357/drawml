@@ -1,5 +1,5 @@
 import { ARROW_PATTERN, type DiagramNode, ID_PATTERN } from './model';
-import { isInRequirement, parse } from './parser';
+import { insideCards, parse } from './parser';
 import { bodyOf, sectionAt } from './sections';
 
 /** id を書くところ。start から end（0 からの桁）を、nodes のどれかの id に置き換える。 */
@@ -27,7 +27,7 @@ export function completeId(
   const section = sectionAt(text, line);
   if (!section) return undefined;
   const page = bodyOf(section);
-  if (isInRequirement(page, line - section.start)) return undefined;
+  if (insideCards(section.lines)[line - section.start]) return undefined;
   const raw = section.lines[line - section.start] ?? '';
   const [before, after] = [raw.slice(0, column), raw.slice(column)];
   const target = ARROW_TARGET.exec(before);

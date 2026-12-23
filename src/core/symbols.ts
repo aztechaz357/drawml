@@ -46,6 +46,7 @@ export function symbols(text: string): SymbolItem[] {
 function itemsIn(lines: string[], first: number): SymbolItem[] {
   const top: SymbolItem[] = [];
   const open: SymbolItem[] = [];
+  let isInClass = false;
   lines.forEach((raw, i) => {
     const line = first + i;
     const body = raw.trim();
@@ -58,8 +59,13 @@ function itemsIn(lines: string[], first: number): SymbolItem[] {
     const group = GROUP.exec(body);
     const found = group ?? NODE.exec(body);
     if (!found) return;
-    // 要求の中に図形は書けないので、閉じ忘れとみなす
-    if (open.at(-1)?.kind === 'node') open.pop();
+    if (open.at(-1)?.kind === 'node') {
+      // 「items [0..*]」は、クラスの行
+      if (isInClass && !group && !found[3]) return;
+      // 要求とクラスの中に図形は書けないので、閉じ忘れとみなす
+      open.pop();
+    }
+    isInClass = !group && found[3] === 'class';
     const id = found[1] as string;
     const start = raw.indexOf(body) + (found.indices?.[1]?.[0] ?? 0);
     const item: SymbolItem = {

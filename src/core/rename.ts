@@ -1,5 +1,5 @@
 import type { Diagram, DiagramNode } from './model';
-import { EDGE, GROUP, NODE, REF } from './parser';
+import { EDGE, GROUP, insideCards, NODE, REF } from './parser';
 import { splitText } from './sections';
 
 /** テキストの中で id が書かれているところ。line と start は 0 から。 */
@@ -30,7 +30,9 @@ export function mentionsAt(text: string, line: number, column: number): Mention[
 }
 
 function mentionsIn(lines: string[], first: number, page: number): Mention[] {
+  const isInside = insideCards(lines);
   return lines.flatMap((raw, i) => {
+    if (isInside[i]) return [];
     const line = first + i;
     const body = raw.trim();
     const indent = raw.length - raw.trimStart().length;

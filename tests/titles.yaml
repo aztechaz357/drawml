@@ -223,3 +223,14 @@ UT-UML-04: Reads arrowheads that only look similar as ordinary arrows
 UT-UML-05: New relationships get the same arrowheads as the palette
 UT-UML-06: Any arrow can be changed to any other from the text or the diagram, keeping the color
 UT-UML-07: Older text written with -> changes to the relationship form without changing the arrowhead
+UT-CLS-01: "Attributes and operations take one line each, and # is read as the protected mark"
+UT-CLS-02: "Lines in a class are not mistaken for ids in suggestions, renaming or the outline"
+UT-CLS-03: "Reads palette classes as one node, and changes no character if nothing changed"
+UT-CLS-04: "Broken classes and shapes that only look similar stay groups"
+UT-CLS-05: "A new class is built from stacked parts, the same as the palette"
+UT-CLS-06: "Editing changes only that row. Adding, deleting and reordering restack the rows and keep their style"
+UT-CLS-07: "Rows added, deleted, reordered or edited in the diagram are brought in, keeping how the text was written"
+UT-CLS-08: "Changes to different rows on both sides are both kept. For the same row, the text wins and the user is told"
+UT-CLS-09: "Older text that lists the parts as a group still works, and switching to @class does not change the diagram"
+UT-CLS-10: "A class broken in the diagram becomes a group, unless its text was also changed, which is kept and reported"
+UT-CLS-11: "Changing to or from other shapes keeps the name, color and position, and leaves no parts behind"
