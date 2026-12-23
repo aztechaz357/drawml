@@ -5,6 +5,8 @@ import { labelToText } from './label';
 import { type Diagram, type DiagramEdge, type DiagramNode, ID_PATTERN } from './model';
 import { arrowOf, hasFlag, shapeOf, styleValue } from './style';
 
+import { type Card, readCards } from './sysml';
+
 export interface ExtractResult {
   text: string;
   /** id を付け替えた後の図。付け替えがなければ、元の文字列のまま。 */
@@ -17,6 +19,7 @@ export interface ExtractResult {
 /** 図から読んだ構造と、矢印ごとの元の線か接続（edges と同じ順）。 */
 export interface Reading {
   diagram: Diagram;
+  cards: Map<string, Card>;
   wires: (Cell | Joint)[];
   hidden: number;
 }
@@ -36,11 +39,15 @@ export function readDiagram(
   file: DrawioFile,
   keep: Iterable<string> = [],
   balls: Set<string> = new Set(),
+  expanded: Set<string> = new Set(),
 ): Reading {
   const joints = findJoints(file).filter((j) => !balls.has(j.id));
   const jointOf = new Map(joints.flatMap((j) => j.cells.map((c) => [c, j] as const)));
   const all = [...file.cells.values()];
-  const vertices = all.filter((c) => c.isVertex && !file.isOnEdge(c) && !jointOf.has(c));
+  const cards = readCards(file, expanded);
+  const vertices = all.filter(
+    (c) => c.isVertex && !file.isOnEdge(c) && !jointOf.has(c) && !cards.has(c.ref('parent') ?? ''),
+  );
   const isVertex = new Set(vertices.map((c) => c.id));
   const isWire = (c: Cell) =>
     c.isEdge && isVertex.has(c.ref('source') ?? '') && isVertex.has(c.ref('target') ?? '');
@@ -63,7 +70,7 @@ export function readDiagram(
     show(parent);
   };
   for (const id of keep) show(id);
-  for (const c of vertices) if (textOf(c) !== '') show(c.id);
+  for (const c of vertices) if (cards.has(c.id) || textOf(c) !== '') show(c.id);
   for (const e of edges) {
     show(e.source);
     show(e.target);
@@ -73,6 +80,18 @@ export function readDiagram(
     .filter((c) => shown.has(c.id))
     .map((c): DiagramNode => {
       const parent = c.ref('parent');
+      const card = cards.get(c.id);
+      if (card) {
+        const node: DiagramNode = {
+          id: c.id,
+          label: textOf(card.name),
+          group: false,
+          shape: card.shape,
+          parent: parent && isVertex.has(parent) ? parent : null,
+        };
+        if (card.requirement) node.requirement = card.requirement;
+        return node;
+      }
       const group =
         groups.has(c.id) ||
         hasFlag(c.style, 'swimlane') ||
@@ -90,7 +109,7 @@ export function readDiagram(
   // 接続 1 つは、線 2 本でできている
   const edgeCount = all.filter((c) => c.isEdge).length - joints.length;
   const hidden = vertices.length - nodes.length + edgeCount - edges.length;
-  return { diagram: { nodes, edges }, wires, hidden };
+  return { diagram: { nodes, edges }, wires, hidden, cards };
 }
 
 function textOf(cell: Cell): string {

@@ -336,6 +336,8 @@ const tests = {
     assert.equal(lambda.detail, 'AWS Lambda');
     const aks = items.find((i) => i.label === '@azure.aks');
     assert.equal(aks.insertText, '@azure.kubernetes_services');
+    const requirement = items.find((i) => i.label === '@requirement');
+    assert.match(requirement.insertText.value, /^@requirement \{\n\tid: .*\n\ttext: .*\n\}$/);
     const range = lambda.range.replacing ?? lambda.range;
     assert.equal(doc.getText(range), '@aws.la');
     assert.deepEqual(await list(1, 8), []);

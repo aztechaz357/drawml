@@ -38,6 +38,9 @@ requirements:
       - id: SPEC-EXT-010
         text: 図の「空の丸に、半円の線と丸の線が 1 本ずつ向かう形」を、-(o- の 1 行として読む。1 行で表せない形は、図形と矢印のまま読む
         text_en: "Read an empty circle with one half-circle line and one circle line pointing to it as a single -(o- line. Forms that do not fit on one line are read as a shape and arrows"
+      - id: SPEC-EXT-011
+        text: SysML のパレットから置いた要求・テストケースを、1 つのノードとして読む。部品が足りない、増えている、線がつながっているなど形が崩れていれば、グループとして読む
+        text_en: "Read a requirement or test case placed from the SysML palette as one node. If its form is broken, such as missing or extra parts or a line attached to a part, read it as a group"
       - id: SPEC-EXT-009
         text: 図にある AWS と Azure のアイコンを、その名前で読む
         text_en: "Read AWS and Azure icons in a diagram by name"

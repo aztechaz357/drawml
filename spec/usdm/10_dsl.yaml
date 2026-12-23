@@ -38,6 +38,9 @@ requirements:
       - id: SPEC-DSL-010
         text: "要求インターフェースと提供インターフェースの接続を「要求する側 -(o- 提供する側 : ラベル」の 1 行で書く。逆向きは -o)- と書く"
         text_en: 'Write a connection between a required and a provided interface on one line, as "requirer -(o- provider : label". The reverse is -o)-'
+      - id: SPEC-DSL-011
+        text: "SysML の要求を「R1 [名前] @requirement { … }」で書く。中には「id: 値」と「text: 値」を 1 行ずつ書く。テストケースは @testCase、ブロックは @block と書く"
+        text_en: 'Write a SysML requirement as "R1 [Name] @requirement { … }", with one "id: value" line and one "text: value" line inside. Write test cases as @testCase and blocks as @block'
       - id: SPEC-DSL-009
         text: 形の名前を間違えたときは、近い名前を示す
         text_en: "When a shape name is wrong, suggest the closest one"

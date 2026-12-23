@@ -25,6 +25,13 @@ export interface Placement {
   lines: Line[];
 }
 
+/** 幅に合わせて折り返したときの行数。 */
+export function wrappedLines(label: string, width: number): number {
+  return label
+    .split('\n')
+    .reduce((n, l) => n + Math.max(1, Math.ceil((textWidth(l) * 7) / (width - 20))), 0);
+}
+
 /** ラベルが入る大きさ。 */
 export function defaultSize(node: DiagramNode): { width: number; height: number } {
   if (node.shape === 'actor') return { width: 30, height: 60 };
@@ -33,10 +40,7 @@ export function defaultSize(node: DiagramNode): { width: number; height: number 
   const lines = node.label.split('\n');
   const longest = Math.max(...lines.map(textWidth));
   const width = Math.min(260, Math.max(120, Math.ceil((longest * 7 + 24) / 10) * 10));
-  const wrapped = lines.reduce(
-    (n, l) => n + Math.max(1, Math.ceil((textWidth(l) * 7) / (width - 20))),
-    0,
-  );
+  const wrapped = wrappedLines(node.label, width);
   const min = { text: 30, cylinder: 80, diamond: 80, cloud: 80 } as Partial<Record<string, number>>;
   const height = Math.max(min[node.shape ?? ''] ?? 60, wrapped * 16 + 28);
   return { width, height };

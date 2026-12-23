@@ -54,14 +54,15 @@ Unreadable ids such as `sXNEu…-1` are replaced with ids based on the labels. T
 
 ## Syntax
 
-| Element    | How to write it                                                                                                              |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Node       | `id [Label]`, or `id [Label] @cylinder` to set a shape                                                                       |
-| Group      | `group id [Label] { … }` (groups can be nested)                                                                              |
-| Arrow      | `a -> b : Label`. Also `<-`, `<->` and `--` (no arrowhead). Add one more dash for a dashed line: `-->`, `<--`, `<-->`, `---` |
-| Interface  | `a -(o- b : Label`: `a` requires (half circle) and `b` provides (circle). The reverse is `a -o)- b`                          |
-| Line break | `\n`                                                                                                                         |
-| Comment    | `#` at the start of a line                                                                                                   |
+| Element     | How to write it                                                                                                              |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Node        | `id [Label]`, or `id [Label] @cylinder` to set a shape                                                                       |
+| Group       | `group id [Label] { … }` (groups can be nested)                                                                              |
+| Arrow       | `a -> b : Label`. Also `<-`, `<->` and `--` (no arrowhead). Add one more dash for a dashed line: `-->`, `<--`, `<-->`, `---` |
+| Interface   | `a -(o- b : Label`: `a` requires (half circle) and `b` provides (circle). The reverse is `a -o)- b`                          |
+| Requirement | `id [Name] @requirement { … }`. See [SysML requirement diagrams](#sysml-requirement-diagrams)                                |
+| Line break  | `\n`                                                                                                                         |
+| Comment     | `#` at the start of a line                                                                                                   |
 
 Shapes: `rect` `rounded` `ellipse` `diamond` `hexagon` `cylinder` `cloud` `actor` `document` `note` `text`
 
@@ -80,6 +81,24 @@ fn -> db
 
 Draw.io draws the icons. drawml only writes their names into the diagram, so an older Draw.io may show the newest icons as a plain colored square.
 
+### SysML requirement diagrams
+
+Inside a requirement, write one `id:` line and one `text:` line. `R1` is the name used by arrows, and `id:` is the requirement number shown in the diagram. Write a line break as `\n`.
+
+```text
+R1 [Hold speed] @requirement {
+  id: REQ-001
+  text: Hold 3000 rpm at rated load
+}
+T1    [Speed Test] @testCase
+Motor [Motor]      @block
+
+Motor --> R1 : <<satisfy>>
+T1    --> R1 : <<verify>>
+```
+
+Requirements and test cases placed from the SysML palette of Draw.io are read in this form too. If parts were added or removed in the diagram, the shape appears as a group that lists its parts.
+
 ### Other shapes: UML, electrical and more
 
 Draw.io has many more shapes, and **drawml keeps the ones it does not know as they are**: shape, colors and size do not change, and you can still edit the label and arrows in the text. Such a node simply has no `@shape`.
@@ -91,6 +110,7 @@ You cannot create those shapes from text yet. Draw them in Draw.io, then edit th
 | System structure, flowchart, DFD  | Works well      |                                                                                                         |
 | AWS, Azure                        | Works well      | Frames such as VPC are kept, but groups added in text are plain frames                                  |
 | State machine, component, package | Works well      | Start and end points appear as nodes with an empty label                                                |
+| SysML requirements                | Works well      | Write relationships as dashed arrows with labels such as `<<satisfy>>`                                  |
 | Circuit                           | Partly          | Connections are shown, but not which terminal of a part a wire is attached to                           |
 | Class                             | Partly          | Attributes added in text appear as boxes, not rows. Inheritance is shown as a plain `->`                |
 | ER (tables)                       | Partly          | Names can be edited, but the text is long because every row is a group. Cardinality is not shown        |
@@ -119,7 +139,7 @@ For details, see the [documentation site](https://aztechaz357.github.io/drawml/)
 
 ## Limitations
 
-- Text can set only 11 basic shapes and the AWS and Azure icons. See [Other shapes](#other-shapes-uml-electrical-and-more)
+- Text can set only 11 basic shapes, 3 shapes for SysML requirement diagrams, and the AWS and Azure icons. See [Other shapes](#other-shapes-uml-electrical-and-more)
 - Arrows avoid other shapes only when you add or reconnect them in the text. Moving shapes later does not reroute them
 - Only the first page of a multi-page diagram is used
 - Changing an id keeps the shape only if its label and group stay the same. If you change them together, save once in between

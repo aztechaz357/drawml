@@ -1,5 +1,5 @@
 import { iconName, iconOf } from './icons';
-import type { Arrow, IconShape, Shape } from './model';
+import type { Arrow, IconShape, Shape, SysmlShape } from './model';
 
 /** Draw.io のスタイル文字列（`ellipse;html=1;`）。値のない項目は undefined を持つ。 */
 type Style = Map<string, string | undefined>;
@@ -29,7 +29,7 @@ export function hasFlag(style: string, flag: string): boolean {
 }
 
 /** 形ごとの、その形だけに関わるスタイル。 */
-const SHAPE_STYLE: Record<Exclude<Shape, IconShape>, string> = {
+const SHAPE_STYLE: Record<Exclude<Shape, IconShape | SysmlShape>, string> = {
   rect: 'rounded=0;',
   rounded: 'rounded=1;',
   ellipse: 'ellipse;',

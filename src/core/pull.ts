@@ -15,6 +15,7 @@ import {
 import { type Item, Outline } from './outline';
 import { parse } from './parser';
 import { findRenames, renameDiagram } from './rename';
+import { isSysml, writtenGroups } from './sysml';
 
 export interface PullResult {
   text: string;
@@ -44,15 +45,16 @@ export function pull(source: string, text: string, base?: string, isDraft = fals
   const isMoved = [...moved.keys()].some((id) => file.cells.has(id));
   if (isMoved) file.rename(moved);
   const balls = writtenBalls(file, current);
+  const groups = writtenGroups(current);
   const old = alignJoints(file, renameDiagram(written, moved), balls);
   const known = new Set([...current.nodes, ...old.nodes].map((n) => n.id));
   const renamed = friendlyIds(
     file,
-    readDiagram(file, known, balls).diagram.nodes.filter((n) => !known.has(n.id)),
+    readDiagram(file, known, balls, groups).diagram.nodes.filter((n) => !known.has(n.id)),
     [...known, ...moved.keys()],
   );
   if (renamed.size > 0) file.rename(renamed);
-  const now = readDiagram(file, known, balls).diagram;
+  const now = readDiagram(file, known, balls, groups).diagram;
 
   const merged = new Merger(text, current, old, now, base !== undefined).run();
   if (isDraft && isMoved) file.rename(new Map([...moved].map(([from, to]) => [to, from])));
@@ -66,6 +68,7 @@ export function pull(source: string, text: string, base?: string, isDraft = fals
             file,
             written.nodes.map((n) => n.id),
             writtenBalls(file, written),
+            writtenGroups(written),
           ).diagram
         : now,
     ),
@@ -195,7 +198,7 @@ class Merger {
     for (const before of this.old.nodes) {
       const mine = this.currentNodes.get(before.id);
       if (!mine || this.nowNodes.has(before.id)) continue;
-      const changed = mine.label !== before.label || mine.shape !== before.shape;
+      const changed = !sameContent(mine, before);
       if (changed || this.usedByEdges.has(before.id)) {
         const { id } = before;
         this.conflicts.push(changed ? t().keptChanged(id) : t().keptUsed(id));
@@ -205,19 +208,32 @@ class Merger {
     }
   }
 
-  // @trace SPEC-PUL-001 SPEC-PUL-005
+  // @trace SPEC-PUL-001 SPEC-PUL-005 SPEC-PUL-008
   private updateNodes(): void {
     for (const after of this.now.nodes) {
       const before = this.oldNodes.get(after.id);
       const mine = this.currentNodes.get(after.id);
       if (!before || !mine) continue;
+      if (after.group && !before.group && isSysml(mine.shape) && !sameContent(mine, before)) {
+        // 図で形が崩れた。グループに書き直すと、テキストで変えた欄が消えてしまう
+        this.conflicts.push(t().keptChanged(after.id));
+        continue;
+      }
       if (after.label !== before.label && mine.label !== after.label) {
         if (mine.label === before.label) this.outline.setLabel(after.id, after.label);
         else this.conflicts.push(t().bothChanged(after.id, 'label'));
       }
       if (after.shape !== before.shape && mine.shape !== after.shape && !after.group) {
-        if (mine.shape === before.shape) this.outline.setShape(after.id, after.shape);
+        if (mine.shape === before.shape) this.outline.setShape(after);
         else this.conflicts.push(t().bothChanged(after.id, 'shape'));
+      }
+      for (const key of ['id', 'text'] as const) {
+        const [was, is] = [before.requirement?.[key], after.requirement?.[key]];
+        const written = mine.requirement?.[key];
+        if (was === undefined || is === undefined || written === undefined) continue;
+        if (is === was || is === written) continue;
+        if (written === was) this.outline.setField(after.id, key, is);
+        else this.conflicts.push(t().bothChanged(after.id, key));
       }
       if (after.group && !before.group) this.outline.makeGroup(after.id);
     }
@@ -229,7 +245,9 @@ class Merger {
       if (this.outline.has(node.id) || this.oldNodes.has(node.id)) return;
       const parent = this.nowNodes.get(node.parent ?? '');
       if (parent) add(parent);
-      this.outline.addNode(node, this.home(node));
+      const home = this.home(node);
+      // 崩れた図形をテキスト側でまとめたまま残したときは、部品の行を足せない
+      if (home === null || !this.outline.isCard(home)) this.outline.addNode(node, home);
     };
     this.now.nodes.forEach(add);
   }
@@ -266,6 +284,12 @@ class Merger {
     return parent;
   }
 }
+
+const sameContent = (a: DiagramNode, b: DiagramNode) =>
+  a.label === b.label &&
+  a.shape === b.shape &&
+  a.requirement?.id === b.requirement?.id &&
+  a.requirement?.text === b.requirement?.text;
 
 const sameEdge = (a: DiagramEdge, b: DiagramEdge) =>
   samePair(a, b) && a.label === b.label && a.arrow === b.arrow;

@@ -167,3 +167,16 @@ UT-JNT-09: Brings changes made in the diagram back, also into lines written as -
 UT-JNT-10: Keeps older text that writes the circle as a shape, and allows rewriting it
 UT-JNT-11: Does not mix up a new shape that uses the id of a hidden circle
 SIT-16: Swapping the sides in text shows up in the open Draw.io editor
+UT-SYS-01: Reads a requirement as one node, also inside a group, keeping line breaks and symbols
+UT-SYS-02: Reports missing, repeated and misspelled fields and wrong braces on their line
+UT-SYS-03: Extracts a requirement without its parts, and changes no character if nothing changed
+UT-SYS-04: Changes only the edited name, id or text of a requirement
+UT-SYS-05: Reads forms with missing, extra, connected or different parts as a group
+UT-SYS-06: Creates requirements, test cases and blocks from stacked parts, and removes them completely
+UT-SYS-07: Brings changes back field by field, keeping comments, indentation and edits in the text
+UT-SYS-08: Keeps older text written as a group, and does not overwrite hidden parts that share an id
+UT-SYS-09: Rewriting a group as @requirement does not change the diagram
+UT-SYS-10: Rewrites a broken form as a group, or keeps its parts and tells the user if the text also changed
+UT-SYS-11: Wraps long requirements, and moves the parts below when an edited text grows
+UT-SYS-12: Leaves no extra fields or parts behind when the kind changes on either side
+UT-SYS-13: Does not list ids inside a requirement, and lists them again after it is closed

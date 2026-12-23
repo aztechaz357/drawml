@@ -80,7 +80,16 @@ function suggestShapes(
     return found;
   };
   return [
-    ...SHAPES.map((name) => item(name, '')),
+    ...SHAPES.map((name) => {
+      const found = item(name, '');
+      // 要求は欄がないと書き間違いになるので、欄ごと入れる
+      if (name === 'requirement') {
+        found.insertText = new vscode.SnippetString(
+          `@${name} {\n\tid: \${1:REQ-001}\n\ttext: $2\n}`,
+        );
+      }
+      return found;
+    }),
     // 略称でも探せるように並べ、選んだら正式な名前を入れる
     ...ICONS.flatMap(({ name, title, aliases }) =>
       [name, ...aliases].map((label) => item(label, title, name)),

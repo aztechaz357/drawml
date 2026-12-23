@@ -1,5 +1,5 @@
 import { ARROW_PATTERN, type DiagramNode, ID_PATTERN } from './model';
-import { parse } from './parser';
+import { isInRequirement, parse } from './parser';
 
 /** id を書くところ。start から end（0 からの桁）を、nodes のどれかの id に置き換える。 */
 export interface IdSlot {
@@ -23,6 +23,7 @@ export function completeId(
   column: number,
   isSpaceTyped = false,
 ): IdSlot | undefined {
+  if (isInRequirement(text, line)) return undefined;
   const raw = text.split(/\r?\n/)[line] ?? '';
   const [before, after] = [raw.slice(0, column), raw.slice(column)];
   const target = ARROW_TARGET.exec(before);

@@ -37,12 +37,18 @@ function mutate(d: Diagram, rnd: (n: number) => number, serial: () => number): D
       case 1: {
         const id = `n${serial()}`;
         const made: DiagramNode = { id, label: `ラベル ${id}`, parent, group: rnd(3) === 0 };
-        if (!made.group && rnd(2)) made.shape = 'cylinder';
+        if (!made.group) {
+          const shape = ([undefined, 'cylinder', 'requirement', 'block'] as const)[rnd(4)];
+          if (shape) made.shape = shape;
+          if (shape === 'requirement') made.requirement = { id, text: `本文 ${id}` };
+        }
         nodes.push(made);
         break;
       }
       case 2:
-        if (node) node.label = `変更 <${serial()}>\n2 行目`;
+        if (node?.requirement && rnd(2)) {
+          node.requirement = { ...node.requirement, text: `変更 "<${serial()}>"\n2 行目` };
+        } else if (node) node.label = `変更 <${serial()}>\n2 行目`;
         break;
       case 3:
         if (node && !(parent && inside(parent, node.id))) node.parent = parent;
@@ -78,7 +84,9 @@ function mutate(d: Diagram, rnd: (n: number) => number, serial: () => number): D
 }
 
 const shape = (d: Diagram) => ({
-  nodes: d.nodes.map((n) => [n.id, n.label, n.parent, n.group, n.shape].join('|')).sort(),
+  nodes: d.nodes
+    .map((n) => JSON.stringify([n.id, n.label, n.parent, n.group, n.shape, n.requirement]))
+    .sort(),
   edges: d.edges
     .map(canonical)
     .map((e) => [e.source, e.arrow, e.target, e.label].join('|'))
@@ -117,7 +125,10 @@ describe('編集と保存を繰り返す', { timeout: 30_000 }, () => {
             const was = base.nodes.find((b) => b.id === n.id);
             const [a, b] = [old.cells.get(n.id), file.cells.get(n.id)];
             if (!a || !b || !was || was.parent !== n.parent || n.group) continue;
-            expect(b.rect, `${where} ${n.id}`).toEqual(a.rect);
+            // 要求などは、書き換えた行が増えると高くなる
+            const isCard = n.shape === 'requirement' || n.shape === 'block';
+            const height = isCard ? b.rect.height : a.rect.height;
+            expect(b.rect, `${where} ${n.id}`).toEqual({ ...a.rect, height });
           }
         }
         expect(patch(xml, text, text).xml, where).toBe(xml);
