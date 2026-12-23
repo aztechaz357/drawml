@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.20.0 (2026-12-24)
+
+- The selection is linked between the text and an open Draw.io editor. Shapes and arrows on the selected lines get an orange outline in the diagram, and selecting something in the diagram highlights its line in the text. This needs Draw.io Integration
+
 ## 0.19.0 (2026-12-24)
 
 - ER multiplicities can be written at the ends of a line: `Customer 1--0..* Order`. Each end can be `1`, `1..1`, `0..1`, `*`, `0..*` or `1..*`. When a line uses another notation, such as `1--n` or `||--o{`, a quick fix changes it to this form

@@ -81,6 +81,18 @@ async function openedDrawio() {
     const expression = `(() => { const search = ${search}; return search(window, ${JSON.stringify(label)}); })()`;
     return (await send('Runtime.evaluate', { expression, returnByValue: true })).result.value;
   };
+  /** 図の中で、その色の線で描かれているものの数。 */
+  const count = async (color) => {
+    const search = (w, stroke) => {
+      // 矢印は、線と矢じりで 1 つ
+      const drawn = [...w.document.querySelectorAll(`svg [stroke="${stroke}"]`)];
+      let n = new Set(drawn.map((e) => e.parentNode)).size;
+      for (let i = 0; i < w.frames.length; i++) n += search(w.frames[i], stroke);
+      return n;
+    };
+    const expression = `(() => { const search = ${search}; return search(window, ${JSON.stringify(color)}); })()`;
+    return (await send('Runtime.evaluate', { expression, returnByValue: true })).result.value;
+  };
   const click = async (at, times = 1) => {
     for (let clickCount = 1; clickCount <= times; clickCount++) {
       for (const type of ['mousePressed', 'mouseReleased']) {
@@ -96,7 +108,7 @@ async function openedDrawio() {
     }
   };
   const type = (text) => send('Input.insertText', { text });
-  return { find, click, key, type, close };
+  return { find, count, click, key, type, close };
 }
 
 const tests = {
@@ -477,6 +489,70 @@ const tests = {
   },
 };
 
+// 画面の代わりに、渡されたプログラムのアドレスへ直接つなぐ
+// @verifies SPEC-VSC-017 SPEC-VSC-018
+tests['SIT-21 テキストの選択が図の画面に届き、画面での選択でテキストの行まで動く'] = async () => {
+  await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+  const filler = Array.from({ length: 200 }, (_, i) => `# ${i}`).join('\n');
+  const text = `a [A]\nb [B]\na -> b\n${filler}\nfar [Far]`;
+  writeFileSync(path('link.drawml'), text);
+  const doc = await open('link.drawml');
+  await replace(doc, 'far [Far]', 'far [Far]\n');
+  await doc.save();
+  await until(() => existsSync(path('link.drawio')), '図ができる');
+  const figure = await vscode.workspace.openTextDocument(path('link.drawio'));
+  const saved = read('link.drawio');
+
+  const { drawioExtensionV1 } = await vscode.extensions
+    .getExtension('aztechaz357.drawml')
+    .activate();
+  const pluginsOf = (uri) => drawioExtensionV1.getDrawioPlugins({ uri });
+  assert.deepEqual(await pluginsOf(vscode.Uri.file(path('x.drawio.svg'))), []);
+  const [{ jsCode }] = await pluginsOf(figure.uri);
+  const { marks, picked } = JSON.parse(/\((\{"marks".*\})\);$/.exec(jsCode)[1]);
+  // 合言葉がなければ断る
+  assert.equal((await fetch(marks.replace(/token=[^&]*/, 'token=x'))).status, 403);
+
+  const abort = new AbortController();
+  const stream = await fetch(marks, { signal: abort.signal });
+  let last;
+  (async () => {
+    for await (const chunk of stream.body.pipeThrough(new TextDecoderStream())) {
+      for (const [, data] of chunk.matchAll(/^data: (.*)$/gm)) last = data;
+    }
+  })().catch(() => {});
+  const shows = (ids) =>
+    until(() => last === JSON.stringify(ids.length > 0 ? [{ page: 0, ids }] : []), `印: ${ids}`);
+  const editor = vscode.window.activeTextEditor;
+  const select = (...range) => {
+    editor.selection = new vscode.Selection(...range);
+  };
+  select(1, 0, 1, 0);
+  await shows(['b']);
+  select(0, 0, 2, 0); // 行の頭までなので、矢印は含まない
+  await shows(['a', 'b']);
+  select(3, 0, 3, 0);
+  await shows([]);
+  select(0, 0, 0, 0);
+  await shows(['a']);
+
+  const pick = (body) => fetch(picked, { method: 'POST', body: JSON.stringify(body) });
+  const line = doc.getText().split('\n').indexOf('far [Far]');
+  const isInView = (n) => editor.visibleRanges.some((r) => r.start.line <= n && n <= r.end.line);
+  assert.ok(!isInView(line));
+  assert.equal((await pick({ page: 0, ids: ['far'] })).status, 200);
+  await until(() => isInView(line), '選んだ図形の行まで動く');
+  await shows([]);
+  assert.equal(editor.selection.active.line, 0);
+  assert.equal((await pick('?')).status, 400);
+  // テキストに戻ると、また図に印が付く
+  select(1, 0, 1, 0);
+  await shows(['b']);
+  assert.ok(!doc.isDirty && !figure.isDirty);
+  assert.equal(read('link.drawio'), saved);
+  abort.abort();
+};
+
 if (process.env.DRAWIO_EXTENSION) {
   // @verifies SPEC-VSC-004
   tests['SIT-05 Draw.io の画面を開いたままでも反映でき、書き戻されない'] = async () => {
@@ -663,6 +739,81 @@ if (process.env.DRAWIO_EXTENSION) {
       assert.match(read('iface.drawio'), provides);
       screen.close();
     };
+
+  // @verifies SPEC-VSC-017 SPEC-VSC-018
+  tests['SIT-22 テキストと Draw.io の画面で、選んでいるところが連動する'] = async () => {
+    await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+    const text = '=== P1\na [Alpha]\nb [Beta]\na -> b : link\n\n=== P2\na [Other]\n';
+    writeFileSync(path('both.drawml'), text);
+    const doc = await open('both.drawml');
+    const editor = vscode.window.activeTextEditor;
+    await replace(doc, '[Other]\n', '[Other]\n\n');
+    await doc.save();
+    await until(() => existsSync(path('both.drawio')), '図ができる');
+    const uri = vscode.Uri.file(path('both.drawio'));
+    const beside = vscode.ViewColumn.Beside;
+    await vscode.commands.executeCommand(
+      'vscode.openWith',
+      uri,
+      'hediet.vscode-drawio-text',
+      beside,
+    );
+    await new Promise((r) => setTimeout(r, 6000)); // 画面の読み込みを待つ
+    const figure = await vscode.workspace.openTextDocument(uri);
+    const saved = read('both.drawio');
+    const screen = await openedDrawio();
+    const page = await connect((t) => t.type === 'page' && t.url.includes('workbench'));
+    const evaluate = async (expression) =>
+      (await page.send('Runtime.evaluate', { expression, returnByValue: true })).result.value;
+    // 印の色の線の数。図形も矢印も、縁取りが 1 つ付く
+    const marks = async () => (await screen.count('#ff8800')) ?? -1;
+    const marked = async (n) => {
+      let now;
+      for (let i = 0; i < 60; i++) {
+        now = await marks();
+        if (now === n) return;
+        await new Promise((r) => setTimeout(r, 50));
+      }
+      assert.fail(`印の数が ${n} にならない: ${now}`);
+    };
+    await vscode.window.showTextDocument(doc, editor.viewColumn);
+    const text1 = vscode.window.activeTextEditor;
+    const select = (...range) => {
+      text1.selection = new vscode.Selection(...range);
+    };
+    select(1, 0, 1, 0);
+    await marked(1);
+    select(1, 0, 3, 5);
+    await marked(3);
+    await screenshot('link-text.png');
+    select(6, 0, 6, 0); // 別のページの、同じ id
+    await marked(0);
+    assert.equal(vscode.window.activeTextEditor, text1);
+
+    // 書いている間に図が変わっても、付け直す
+    select(2, 0, 2, 0);
+    await marked(1);
+    await replace(doc, '[Beta]', '[Beta2]');
+    await doc.save();
+    await until(() => read('both.drawio').includes('Beta2'), '反映');
+    await new Promise((r) => setTimeout(r, 1500));
+    await marked(1);
+
+    const lit = () =>
+      evaluate(
+        `[...document.querySelectorAll('.view-overlays .cdr')].filter((e) => /\\bced-/.test(e.className)).length`,
+      );
+    const before = await lit();
+    await screen.click(await screen.find('Alpha'));
+    await until(async () => (await lit()) === before + 1, 'テキストの行が目立つ');
+    await marked(0);
+    await screenshot('link-diagram.png');
+    assert.equal(text1.selection.active.line, 2);
+    assert.ok(!doc.isDirty && !figure.isDirty);
+    assert.equal(read('both.drawio'), saved.replace('Beta', 'Beta2'));
+    page.close();
+    screen.close();
+  };
 }
 
 exports.run = async () => {

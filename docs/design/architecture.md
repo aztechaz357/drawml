@@ -38,7 +38,10 @@ flowchart TD
 | `core/rename.ts`                  | Finds ids in text with their definitions and uses, and pairs up nodes whose id changed                    |
 | `core/complete.ts`                | Finds where an id is being written, and the ids to suggest                                                |
 | `core/symbols.ts`                 | Lists pages, groups and shapes, nested as written                                                         |
+| `core/links.ts`                   | Matches lines of the text with shapes and connectors in the diagram                                       |
 | `core/messages.ts`                | On-screen messages in English and Japanese. The extension picks the language at startup                   |
+| `extension/link.ts`               | Exchanges the selection between the text and the Draw.io editor                                           |
+| `extension/screen.ts`             | The program that runs inside the Draw.io editor                                                           |
 
 ## 3. Applying changes (three-way comparison)
 
@@ -93,6 +96,9 @@ Rules:
 | An id change is recognized when the label and group stay the same (`core/rename.ts`); if the numbers do not match, the nodes are treated as new                                                                                                                          | Renames are not recorded anywhere, so only cases that are certain from the two versions of the text are accepted                                                                                                                   |
 | Coordinates are recalculated when a shape changes groups                                                                                                                                                                                                                 | Child coordinates are relative to the parent, so changing only the parent would make the shape jump                                                                                                                                |
 | A compressed diagram is written back uncompressed                                                                                                                                                                                                                        | Draw.io opens it as is, and Git diffs become readable                                                                                                                                                                              |
+| The selection is exchanged between a program passed to the Draw.io editor and a server on `127.0.0.1`. Requests without a token, which changes on every start, are refused                                                                                               | Draw.io Integration has no public way to exchange the selection. Calling a command from the editor cannot pass arguments, and cannot send anything from the text to the diagram                                                    |
+| Items selected in the text are only outlined in the diagram, not selected                                                                                                                                                                                                | Changing the selection there would notify the text again and loop, and a key press could delete the shapes                                                                                                                         |
+| A selection in the diagram is sent only while its editor has the focus                                                                                                                                                                                                   | The selection also changes when text changes are merged, which would scroll the text while the user is typing                                                                                                                      |
 
 ## 5. Current limitations
 
@@ -103,3 +109,4 @@ Rules:
 - Arrows avoid shapes only when they are added or reconnected. Moving shapes later does not reroute them
 - Arrows enclosed on all sides, and arrows whose path cannot be set with waypoints such as curves, are left to Draw.io's automatic routing
 - Changing an id together with the label or the group makes it a different node
+- Linking the selection relies on a mechanism that Draw.io Integration does not document (`isDrawioExtension`). If it stops working, only the linking stops. It has not been checked over remote connections, and is not expected to work with the online editor

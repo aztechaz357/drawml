@@ -8,14 +8,23 @@ import { checkBook, extractBook, patchBook, pullBook } from '../core/pages';
 import type { ParseError } from '../core/parser';
 import { type Mention, mentions, mentionsAt } from '../core/rename';
 import { type SymbolItem, symbols } from '../core/symbols';
+import { DIAGRAM, sibling } from './files';
+import { SelectionLink } from './link';
 
 const LANGUAGE = 'drawml';
-const DIAGRAM = /\.(drawio|dio)$/i;
 
-export function activate(context: vscode.ExtensionContext): void {
+/** Draw.io Integration が、図を開くときに呼ぶ。package.json の isDrawioExtension で見つけてもらう。 */
+interface Api {
+  drawioExtensionV1: {
+    getDrawioPlugins(context: { uri: vscode.Uri }): Promise<{ jsCode: string }[]>;
+  };
+}
+
+export function activate(context: vscode.ExtensionContext): Api {
   useLanguage(vscode.env.language);
   const problems = vscode.languages.createDiagnosticCollection(LANGUAGE);
   const sync = new Sync(context.workspaceState);
+  const link = new SelectionLink();
   // Draw.io のアプリなど、VS Code の外での保存も拾う
   const figures = vscode.workspace.createFileSystemWatcher('**/*.{drawio,dio}', true, false, true);
   const check = (doc: vscode.TextDocument) => {
@@ -29,6 +38,7 @@ export function activate(context: vscode.ExtensionContext): void {
 
   context.subscriptions.push(
     problems,
+    link,
     vscode.workspace.onDidOpenTextDocument(opened),
     vscode.workspace.onDidChangeTextDocument((e) => check(e.document)),
     vscode.workspace.onDidCloseTextDocument((doc) => problems.delete(doc.uri)),
@@ -78,6 +88,7 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand('drawml.openDiagram', () => report(openDiagram)),
   );
   vscode.workspace.textDocuments.forEach(opened);
+  return { drawioExtensionV1: { getDrawioPlugins: ({ uri }) => link.plugins(uri) } };
 }
 
 // @trace SPEC-VSC-009
@@ -242,10 +253,6 @@ function activeUri(): vscode.Uri | undefined {
   if (input instanceof vscode.TabInputText || input instanceof vscode.TabInputCustom)
     return input.uri;
   return undefined;
-}
-
-function sibling(uri: vscode.Uri, extension: string): vscode.Uri {
-  return uri.with({ path: uri.path.replace(/\.(drawml|drawio|dio)$/i, extension) });
 }
 
 async function exists(uri: vscode.Uri): Promise<boolean> {
@@ -489,7 +496,7 @@ class Sync {
 
   // @trace SPEC-VSC-001
   async extract(uri: vscode.Uri | undefined): Promise<void> {
-    if (!uri || !/\.(drawio|dio)$/i.test(uri.path)) {
+    if (!uri || !DIAGRAM.test(uri.path)) {
       throw new Error(t().openDiagramFirst);
     }
     const source = (await vscode.workspace.openTextDocument(uri)).getText();

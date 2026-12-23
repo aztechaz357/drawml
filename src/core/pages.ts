@@ -250,6 +250,22 @@ function firstPageOf(source: string, base: string): string {
   return bodyOf(sections[at ?? 0] as Section);
 }
 
+/** テキストのページと、図の同じページの組。page は図での番号、file は 1 ページだけのファイル。 */
+export function pairPages(
+  source: string,
+  text: string,
+): { page: number; file: string; section: Section }[] {
+  const pages = source.trim() === '' ? [] : Book.parse(source).pages;
+  const { sections } = splitText(text);
+  const found = isPaged(sections)
+    ? matchPages(sections.map(entryOf), pages.map(entryOfPage))
+    : new Map([[0, 0]]);
+  return [...found].flatMap(([i, page]) => {
+    const [section, target] = [sections[i], pages[page]];
+    return section && target ? [{ page, file: alone(target), section }] : [];
+  });
+}
+
 /** 図で変えたところだけを、ページごとにテキストへ取り込む。 */
 // @trace SPEC-PUL-010
 export function pullBook(source: string, text: string, base?: string, isDraft = false): PullResult {
