@@ -213,3 +213,6 @@ UT-SYM-03: Lists the parts that can be read even when there are mistakes
 SIT-18: Pages, groups and shapes appear in the VS Code outline
 UT-REN-09: Collects where the id at the cursor is written on the same page, separating the definition from its uses
 SIT-19: An id leads to its definition and its uses on the same page
+UT-FIX-01: A misspelled shape or relationship with a close match can be fixed by changing only that part
+UT-FIX-02: Offers no fix without a close match, or for other mistakes
+SIT-20: A quick fix corrects a misspelled shape or relationship

@@ -248,6 +248,33 @@ const tests = {
     await until(() => editor.selection.active.line === 2, '定義への移動');
   },
 
+  // @verifies SPEC-VSC-016
+  async 'SIT-20 形と関係の書き間違いを、クイックフィックスで直せる'() {
+    writeFileSync(path('fix.drawml'), 'a [A]  @cylindr\nb [B] @xyzxyzxyz\na -satisfi-> b\n');
+    const doc = await open('fix.drawml');
+    const editor = vscode.window.activeTextEditor;
+    const fixesAt = async (line, column) => {
+      const at = new vscode.Range(line, column, line, column);
+      const command = 'vscode.executeCodeActionProvider';
+      const found = await vscode.commands.executeCommand(command, doc.uri, at);
+      return found.filter((f) => f.title.startsWith('Change to')).map((f) => f.title);
+    };
+    await until(async () => (await fixesAt(0, 9)).length > 0, '直し方の用意');
+    assert.deepEqual(await fixesAt(0, 9), ['Change to @cylinder']);
+    assert.deepEqual(await fixesAt(0, 0), []);
+    assert.deepEqual(await fixesAt(1, 8), []);
+    // 優先の直し方として、キー 1 つで直せる
+    for (const [line, column, fixed] of [
+      [0, 9, 'a [A]  @cylinder'],
+      [2, 4, 'a -satisfy-> b'],
+    ]) {
+      editor.selection = new vscode.Selection(line, column, line, column);
+      await vscode.commands.executeCommand('editor.action.autoFix');
+      await until(() => doc.lineAt(line).text === fixed, fixed);
+    }
+    assert.equal(doc.getText(), 'a [A]  @cylinder\nb [B] @xyzxyzxyz\na -satisfy-> b\n');
+  },
+
   // @verifies SPEC-VSC-005
   async 'SIT-06 図を保存すると、コメントを残したまま .drawml に入る'() {
     const doc = await open('web-service.drawml');

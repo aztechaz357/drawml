@@ -34,6 +34,7 @@ const en = {
     `Unknown shape "@${shape}"${close ? `. Did you mean @${close}?` : ''}`,
   unknownRelation: (kind: string, close: string | undefined, all: string) =>
     `Unknown relationship "-${kind}->". ${close ? `Did you mean -${close}->?` : `Use one of: ${all}`}`,
+  changeTo: (fix: string) => `Change to ${fix}`,
   relationLabel: 'A relationship such as -satisfy-> cannot have a label',
   outsidePage: 'Write this under a page heading (=== Name)',
   idOutsideGroup: 'A line with only an id must be inside a group',
@@ -115,6 +116,7 @@ const ja: typeof en = {
     `「@${shape}」という形はありません${close ? `。@${close} のことですか？` : ''}`,
   unknownRelation: (kind, close, all) =>
     `「-${kind}->」という関係はありません。${close ? `「-${close}->」のことですか？` : `使える種類: ${all}`}`,
+  changeTo: (fix) => `${fix} に直す`,
   relationLabel: '「-satisfy->」などの関係には、ラベルを付けられません',
   outsidePage: 'ページの見出し（=== 名前）の下に書いてください',
   idOutsideGroup: 'id だけの行は、グループの中で使います',

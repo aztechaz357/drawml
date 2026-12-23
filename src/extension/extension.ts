@@ -5,6 +5,7 @@ import { type LineEdit, lineEdits } from '../core/lines';
 import { t, useLanguage } from '../core/messages';
 import { ID_PATTERN, SHAPES } from '../core/model';
 import { checkBook, extractBook, patchBook, pullBook } from '../core/pages';
+import type { ParseError } from '../core/parser';
 import { type Mention, mentions, mentionsAt } from '../core/rename';
 import { type SymbolItem, symbols } from '../core/symbols';
 
@@ -53,6 +54,11 @@ export function activate(context: vscode.ExtensionContext): void {
       prepareRename: (doc, position) => rangeOf(mentionAt(doc, position)),
       provideRenameEdits: renameId,
     }),
+    vscode.languages.registerCodeActionsProvider(
+      LANGUAGE,
+      { provideCodeActions: suggestFixes },
+      { providedCodeActionKinds: [vscode.CodeActionKind.QuickFix] },
+    ),
     vscode.languages.registerDefinitionProvider(LANGUAGE, {
       provideDefinition: (doc, position) =>
         locate(doc, position).flatMap((m) => (m.isDefinition ? locationOf(doc, m) : [])),
@@ -182,13 +188,37 @@ function symbolOf(doc: vscode.TextDocument, item: SymbolItem): vscode.DocumentSy
   return symbol;
 }
 
+const rangeOfError = ({ line, start, end }: ParseError) =>
+  new vscode.Range(line - 1, start, line - 1, end);
+
 // @trace SPEC-VSC-003
 function diagnose(doc: vscode.TextDocument): vscode.Diagnostic[] {
   return checkBook(doc.getText()).map((e) => {
-    const range = new vscode.Range(e.line - 1, e.start, e.line - 1, e.end);
-    const found = new vscode.Diagnostic(range, e.message, vscode.DiagnosticSeverity.Error);
+    const found = new vscode.Diagnostic(
+      rangeOfError(e),
+      e.message,
+      vscode.DiagnosticSeverity.Error,
+    );
     found.source = LANGUAGE;
     return found;
+  });
+}
+
+// @trace SPEC-VSC-016
+function suggestFixes(
+  doc: vscode.TextDocument,
+  selected: vscode.Range,
+  { diagnostics }: vscode.CodeActionContext,
+): vscode.CodeAction[] {
+  return checkBook(doc.getText()).flatMap((e) => {
+    const range = rangeOfError(e);
+    if (e.fix === undefined || !range.intersection(selected)) return [];
+    const action = new vscode.CodeAction(t().changeTo(e.fix), vscode.CodeActionKind.QuickFix);
+    action.edit = new vscode.WorkspaceEdit();
+    action.edit.replace(doc.uri, range, e.fix);
+    action.diagnostics = diagnostics.filter((d) => d.range.isEqual(range));
+    action.isPreferred = true;
+    return [action];
   });
 }
 
