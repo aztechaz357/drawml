@@ -38,6 +38,9 @@ requirements:
       - id: SPEC-PUL-009
         text: "図で変えた関係の種類を、矢印に書く。関係をラベルで書いた前からの行は、図で種類が変わるまでそのまま残す"
         text_en: "Write a relationship kind changed in the diagram into the arrow. Older lines that write the relationship as a label stay as they are until the kind changes in the diagram"
+      - id: SPEC-PUL-012
+        text: "図の矢じりが UML の関係なら、その書き方で矢印に書く。-> と書いた前からの行も、図の矢じりを変えずに書き換える"
+        text_en: "Write arrowheads that stand for UML relationships into the arrow. Older lines written with -> are rewritten too, without changing the arrowhead in the diagram"
       - id: SPEC-PUL-010
         text: "図でのページの追加・削除・名前の変更を、見出しに取り込む。両方で変えたページは消さずに知らせる"
         text_en: "Bring pages added, deleted or renamed in the diagram into the headings. Pages changed on both sides are kept, and the user is told"

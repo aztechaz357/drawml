@@ -25,10 +25,21 @@ export const RELATIONS = ['satisfy', 'verify', 'deriveReqt', 'refine', 'trace', 
 export type Relation = `-${(typeof RELATIONS)[number]}->`;
 const RELATION_ARROWS = RELATIONS.map((kind): Relation => `-${kind}->`);
 
+/** UML のクラスの関係。左から右へ読む（子 -inherit-> 親、全体 -compose-> 部分）。ラベルも付けられる。 */
+// @trace SPEC-DSL-014
+export const UML = ['inherit', 'realize', 'aggregate', 'compose'] as const;
+export type UmlKind = (typeof UML)[number];
+export type UmlArrow = `-${UmlKind}->` | `<-${UmlKind}-`;
+const UML_ARROWS = UML.flatMap((kind): UmlArrow[] => [`-${kind}->`, `<-${kind}-`]);
+
+/** 矢印の中に書ける、関係の種類。 */
+export const KINDS = [...RELATIONS, ...UML] as const;
+
 /** 矢印。+-- は包含で、+ の側が親。ダッシュを 1 本足すと点線になる。-(o- は、要求（半円）と提供（丸）のインターフェースの接続。 */
 // @trace SPEC-DSL-010
 export const ARROWS = [
   ...RELATION_ARROWS,
+  ...UML_ARROWS,
   '+--',
   '<-->',
   '<->',
@@ -43,7 +54,11 @@ export const ARROWS = [
 ] as const;
 export type Arrow = (typeof ARROWS)[number];
 /** 矢印に当てはまる、正規表現の一部。 */
-export const ARROW_PATTERN = ARROWS.map((a) => a.replace(/[()+]/g, '\\$&')).join('|');
+export const ARROW_PATTERN = ARROWS.map((a) => {
+  // 「a <-inherit-b」は、inherit-b という id への矢印
+  const rest = umlOf(a)?.isReversed ? '(?=\\s)' : '';
+  return a.replace(/[()+]/g, '\\$&') + rest;
+}).join('|');
 
 export interface DiagramNode {
   id: string;
@@ -68,9 +83,17 @@ export const isJoint = ({ arrow }: { arrow: Arrow }) => arrow === '-(o-' || arro
 
 /** 両端を入れ替えて書いたときの矢印。 */
 export function flipArrow(arrow: Arrow): Arrow {
+  const uml = umlOf(arrow);
+  if (uml) return uml.isReversed ? `-${uml.kind}->` : `<-${uml.kind}-`;
   const mirror: Record<string, string> = { '<': '>', '>': '<', '(': ')', ')': '(' };
   const flipped = [...arrow].reverse().map((c) => mirror[c] ?? c);
   return flipped.join('') as Arrow;
+}
+
+/** UML の関係なら、その種類と、右から左へ書いた形か。 */
+export function umlOf(arrow: Arrow): { kind: UmlKind; isReversed: boolean } | undefined {
+  const kind = UML.find((k) => arrow === `-${k}->` || arrow === `<-${k}-`);
+  return kind && { kind, isReversed: arrow.startsWith('<') };
 }
 
 export const isRelation = (arrow: Arrow): arrow is Relation =>

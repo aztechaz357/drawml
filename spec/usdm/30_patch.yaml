@@ -50,6 +50,9 @@ requirements:
       - id: SPEC-PAT-027
         text: "関係の種類を書き換えると、ラベルだけを変え、線の位置と見た目を残す。新しい関係と包含は、矢じり・点線・ラベルを Draw.io のパレットと同じにして作る"
         text_en: "Changing the kind of a relationship changes only the label and keeps the position and look of the line. New relationships and containment lines get the same arrowhead, dashes and label as the Draw.io palette"
+      - id: SPEC-PAT-031
+        text: "UML の関係は、矢じりを Draw.io のパレットと同じにして作る。ほかの矢印との間で書き換えると、矢じりと点線だけを変える"
+        text_en: "Draw UML relationships with the same arrowheads as the Draw.io palette. Changing them to or from other arrows changes only the arrowheads and dashes"
       - id: SPEC-PAT-028
         text: "テキストで変えていないページは、図のファイルの中で 1 文字も変えない"
         text_en: "Do not change a single character of pages in the diagram file that were not changed in the text"

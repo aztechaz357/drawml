@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.17.0 (2026-12-24)
+
+- UML class relationships can be written as text: `child -inherit-> parent`, `class -realize-> interface`, `whole -aggregate-> part` and `whole -compose-> part`. They can also be written the other way round, such as `part <-compose- whole`, and can have a label
+- Lines with these arrowheads in the diagram now appear this way in the text. **Existing text that shows them as `->` or similar is updated the next time you save.** The arrowheads in the diagram do not change
+
 ## 0.16.0 (2026-12-24)
 
 - When a misspelled shape or relationship has a close match, a quick fix (Ctrl+.) corrects it. For example, `@cylindr` becomes `@cylinder`, and `-satisfi->` becomes `-satisfy->`

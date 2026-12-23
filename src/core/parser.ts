@@ -8,7 +8,7 @@ import {
   type DiagramNode,
   ID_PATTERN,
   isRelation,
-  RELATIONS,
+  KINDS,
 } from './model';
 
 /** 書き間違い。line は 1 から、start / end は 0 からの桁。 */
@@ -132,7 +132,7 @@ export function parse(text: string): ParseResult {
       const start = unknown.indices?.[1]?.[0] ?? 0;
       const kind = unknown[1] as string;
       const close = closestRelation(kind);
-      const message = t().unknownRelation(kind, close, RELATIONS.join(', '));
+      const message = t().unknownRelation(kind, close, KINDS.join(', '));
       fail(line, indent + start - 1, kind.length + 3, message, close && `-${close}->`);
       return;
     }

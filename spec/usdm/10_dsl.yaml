@@ -44,6 +44,9 @@ requirements:
       - id: SPEC-DSL-012
         text: "要求図の関係を「a -satisfy-> b」のように矢印の中に書く。satisfy・verify・deriveReqt・refine・trace・copy が使える。包含は「親 +-- 子」と書く。知らない種類には候補を示す"
         text_en: "Write relationships in requirement diagrams inside the arrow, as in a -satisfy-> b. The kinds are satisfy, verify, deriveReqt, refine, trace and copy. Write containment as parent +-- child. Suggest a kind when an unknown one is written"
+      - id: SPEC-DSL-014
+        text: "UML のクラスの関係を「子 -inherit-> 親」「クラス -realize-> インターフェース」「全体 -aggregate-> 部分」「全体 -compose-> 部分」と書く。「部分 <-compose- 全体」のように逆向きにも書け、ラベルも付けられる"
+        text_en: "Write UML class relationships as child -inherit-> parent, class -realize-> interface, whole -aggregate-> part and whole -compose-> part. They can also be written the other way round, as in part <-compose- whole, and can have a label"
       - id: SPEC-DSL-013
         text: "ページを「=== 名前」の見出しで分ける。id はページごとに独立する。見出しのないテキストは、最初のページだけを表す"
         text_en: "Separate pages with headings written as === Name. Ids are independent on each page. Text without headings stands for the first page only"
