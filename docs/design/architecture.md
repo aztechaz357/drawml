@@ -34,7 +34,7 @@ flowchart TD
 | `core/sysml.ts`                   | Converts SysML requirements, test cases and blocks between stacked parts and one node                     |
 | `core/sections.ts`                | Splits the text into pages at `===` headings                                                              |
 | `core/pages.ts`                   | Cuts the diagram into pages, runs extract, patch and pull on one page at a time, and puts the result back |
-| `core/rename.ts`                  | Finds ids in text, and pairs up nodes whose id changed                                                    |
+| `core/rename.ts`                  | Finds ids in text with their definitions and uses, and pairs up nodes whose id changed                    |
 | `core/complete.ts`                | Finds where an id is being written, and the ids to suggest                                                |
 | `core/symbols.ts`                 | Lists pages, groups and shapes, nested as written                                                         |
 | `core/messages.ts`                | On-screen messages in English and Japanese. The extension picks the language at startup                   |

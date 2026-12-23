@@ -5,7 +5,7 @@ import { type LineEdit, lineEdits } from '../core/lines';
 import { t, useLanguage } from '../core/messages';
 import { ID_PATTERN, SHAPES } from '../core/model';
 import { checkBook, extractBook, patchBook, pullBook } from '../core/pages';
-import { type Mention, mentions } from '../core/rename';
+import { type Mention, mentions, mentionsAt } from '../core/rename';
 import { type SymbolItem, symbols } from '../core/symbols';
 
 const LANGUAGE = 'drawml';
@@ -52,6 +52,16 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.languages.registerRenameProvider(LANGUAGE, {
       prepareRename: (doc, position) => rangeOf(mentionAt(doc, position)),
       provideRenameEdits: renameId,
+    }),
+    vscode.languages.registerDefinitionProvider(LANGUAGE, {
+      provideDefinition: (doc, position) =>
+        locate(doc, position).flatMap((m) => (m.isDefinition ? locationOf(doc, m) : [])),
+    }),
+    vscode.languages.registerReferenceProvider(LANGUAGE, {
+      provideReferences: (doc, position, { includeDeclaration }) =>
+        locate(doc, position).flatMap((m) =>
+          m.isDefinition && !includeDeclaration ? [] : locationOf(doc, m),
+        ),
     }),
     vscode.languages.registerDocumentSymbolProvider(LANGUAGE, {
       provideDocumentSymbols: (doc) => symbols(doc.getText()).map((s) => symbolOf(doc, s)),
@@ -124,6 +134,12 @@ function suggestIds(
 
 const rangeOf = ({ id, line, start }: Mention) =>
   new vscode.Range(line, start, line, start + id.length);
+
+// @trace SPEC-VSC-015
+const locate = (doc: vscode.TextDocument, { line, character }: vscode.Position) =>
+  mentionsAt(doc.getText(), line, character);
+const locationOf = (doc: vscode.TextDocument, mention: Mention) =>
+  new vscode.Location(doc.uri, rangeOf(mention));
 
 function mentionAt(doc: vscode.TextDocument, position: vscode.Position): Mention {
   const found = mentions(doc.getText()).find((m) => rangeOf(m).contains(position));

@@ -220,6 +220,34 @@ const tests = {
     assert.equal(alpha.selectionRange.start.line, 2);
   },
 
+  // @verifies SPEC-VSC-015
+  async 'SIT-19 id から、同じページの定義と、使っている場所が分かる'() {
+    const text = '=== First\na [Alpha]\nb [Bee]\na -> b\n=== Second\na [Other]\na -> a\n';
+    writeFileSync(path('definition.drawml'), text);
+    const doc = await open('definition.drawml');
+    const ask = async (what, line, column) => {
+      const at = new vscode.Position(line, column);
+      const found = await vscode.commands.executeCommand(
+        `vscode.execute${what}Provider`,
+        doc.uri,
+        at,
+      );
+      return found.map(({ range }) => `${range.start.line}:${range.start.character}`);
+    };
+    await until(async () => (await ask('Definition', 3, 0)).length > 0, '定義の用意');
+    assert.deepEqual(await ask('Definition', 3, 0), ['1:0']);
+    assert.deepEqual(await ask('Definition', 3, 5), ['2:0']);
+    assert.deepEqual(await ask('Definition', 6, 0), ['5:0']);
+    assert.deepEqual(await ask('Definition', 1, 4), []);
+    assert.deepEqual(await ask('Reference', 3, 0), ['1:0', '3:0']);
+
+    // F12 で、カーソルが定義に移る
+    const editor = vscode.window.activeTextEditor;
+    editor.selection = new vscode.Selection(3, 5, 3, 5);
+    await vscode.commands.executeCommand('editor.action.revealDefinition');
+    await until(() => editor.selection.active.line === 2, '定義への移動');
+  },
+
   // @verifies SPEC-VSC-005
   async 'SIT-06 図を保存すると、コメントを残したまま .drawml に入る'() {
     const doc = await open('web-service.drawml');

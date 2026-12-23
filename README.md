@@ -54,6 +54,8 @@ Unreadable ids such as `sXNEu…-1` are replaced with ids based on the labels. T
 
 **Find your way around**: pages, groups and shapes appear nested in the Outline view of the Explorer and in the breadcrumbs. Select one to go to the line that defines it. In the editor, press Ctrl+Shift+O (Cmd+Shift+O on Mac) to filter them by name.
 
+**See what an id is**: press F12 on an id in an arrow or a group to go to the line that defines it. Hold Ctrl (Cmd on Mac) and hover over the id to peek at it without moving. Press Shift+F12 to list everywhere the id is used.
+
 ## Syntax
 
 | Element     | How to write it                                                                                                              |

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.0 (2026-12-24)
+
+- Go to Definition (F12) on an id in an arrow or a group jumps to the line that defines it, and Find All References (Shift+F12) lists every line that uses it. Both look only within the same page
+
 ## 0.14.0 (2026-12-24)
 
 - Pages, groups and shapes now appear in the VS Code outline and breadcrumbs, nested as written, with their labels and ids. Select one to go to the line that defines it. Lines with mistakes are skipped, and the rest is still listed

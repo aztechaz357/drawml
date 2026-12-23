@@ -9,12 +9,24 @@ export interface Mention {
   start: number;
   /** 何番目のページか。id は、同じページの中だけで通じる。 */
   page: number;
+  /** 図形かグループを定義している行か。そうでなければ、矢印かグループの中での参照。 */
+  isDefinition: boolean;
 }
 
 export function mentions(text: string): Mention[] {
   return splitText(text).sections.flatMap(({ name, lines, start }, i) =>
     mentionsIn(lines, start, name === undefined ? 0 : i + 1),
   );
+}
+
+/** その位置（0 から）に id があれば、同じページで同じ id が書かれたところを、すべて返す。 */
+// @trace SPEC-VSC-015
+export function mentionsAt(text: string, line: number, column: number): Mention[] {
+  const all = mentions(text);
+  const here = all.find(
+    (m) => m.line === line && m.start <= column && column <= m.start + m.id.length,
+  );
+  return all.filter((m) => m.page === here?.page && m.id === here.id);
 }
 
 function mentionsIn(lines: string[], first: number, page: number): Mention[] {
@@ -25,12 +37,14 @@ function mentionsIn(lines: string[], first: number, page: number): Mention[] {
     const found = [GROUP, EDGE, NODE, REF].map((form) => form.exec(body)).find((m) => m !== null);
     if (!found) return [];
     // 矢印だけは id が 2 つ（1 番目と 3 番目）ある。行の全体が id なら、番号のない一致を使う
-    const parts = EDGE.test(body) && !GROUP.test(body) ? [1, 3] : [found.length > 1 ? 1 : 0];
+    const isEdge = EDGE.test(body) && !GROUP.test(body);
+    const parts = isEdge ? [1, 3] : [found.length > 1 ? 1 : 0];
     return parts.map((part) => ({
       id: found[part] as string,
       line,
       start: indent + (found.indices?.[part]?.[0] ?? 0),
       page,
+      isDefinition: !isEdge && found.length > 1,
     }));
   });
 }
