@@ -50,6 +50,12 @@ requirements:
       - id: SPEC-VSC-014
         text: "ページ・グループ・図形を、ラベルと id を付けて、入れ子でアウトラインに出す。選ぶと定義した行に移る。書き間違いがあっても、読めた部分は出す"
         text_en: "Show pages, groups and shapes nested in the outline, with labels and ids. Selecting one goes to the line that defines it. Even with mistakes in the text, show the parts that can be read"
+      - id: SPEC-VSC-017
+        text: "テキストで選んだ行の図形・グループ・矢印を、開いている Draw.io の画面で目立たせる。図の選択とファイルは変えず、入力中のカーソルも奪わない"
+        text_en: "Highlight the shapes, groups and arrows on the selected lines in an open Draw.io editor. Do not change the selection there or any file, and do not take the cursor away while typing"
+      - id: SPEC-VSC-018
+        text: "Draw.io の画面で選んだ図形・グループ・矢印の行を、テキストで目立たせる。画面の外なら、見えるところまで動かす。カーソルは動かさない"
+        text_en: "Highlight the lines of the shapes, groups and arrows selected in an open Draw.io editor. Scroll to them if they are out of view, without moving the cursor"
       - id: SPEC-VSC-009
         text: "@ を打つと、使える形とアイコンの名前を候補に出す"
         text_en: "Typing @ lists the shapes and icons that can be used"

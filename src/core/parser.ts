@@ -24,9 +24,23 @@ export interface ParseError {
   fix?: string;
 }
 
+/** 図形か矢印が書いてあるところ。行は 0 から。 */
+export interface Place {
+  line: number;
+  /** 要求とクラスなら、閉じる行。 */
+  lastLine: number;
+  /** 図形なら、その id。 */
+  id?: string;
+  /** 矢印なら、diagram.edges の何番目か。 */
+  edge?: number;
+  /** 定義か矢印の行か。そうでなければ、グループの中の id だけの行か、グループを閉じる行。 */
+  isDefinition: boolean;
+}
+
 export interface ParseResult {
   diagram: Diagram;
   errors: ParseError[];
+  places: Place[];
 }
 
 /** 行の形。どの部分が id・ラベルかを、桁（indices）でも取り出せる。 */
@@ -68,6 +82,7 @@ export function parse(text: string): ParseResult {
   const definedAt = new Map<string, number>();
   const edges: DiagramEdge[] = [];
   const errors: ParseError[] = [];
+  const places: Place[] = [];
   const open: Mention[] = [];
   /** 開いている、要求かクラス。 */
   let card:
@@ -88,6 +103,12 @@ export function parse(text: string): ParseResult {
     }
     definedAt.set(node.id, line);
     nodes.set(node.id, node);
+    places.push({ line: line - 1, lastLine: line - 1, id: node.id, isDefinition: true });
+  };
+  const closeCard = (node: DiagramNode, line: number) => {
+    const place = places.find((p) => p.id === node.id && p.isDefinition);
+    // 二重に定義した方なら、場所を持たない
+    if (place && nodes.get(node.id) === node) place.lastLine = line - 1;
   };
 
   text.split(/\r?\n/).forEach((raw, index) => {
@@ -106,6 +127,7 @@ export function parse(text: string): ParseResult {
     if (card) {
       if (body === '}') {
         const { node, id, text } = card;
+        closeCard(node, line);
         if (node.members) {
           card = undefined;
           return;
@@ -132,7 +154,9 @@ export function parse(text: string): ParseResult {
       return;
     }
     if (body === '}') {
-      if (!open.pop()) fail(line, indent, 1, t().unmatchedBrace);
+      const closed = open.pop();
+      if (!closed) fail(line, indent, 1, t().unmatchedBrace);
+      else places.push({ line: index, lastLine: index, id: closed.id, isDefinition: false });
       return;
     }
     const edge = EDGE.exec(body);
@@ -144,6 +168,7 @@ export function parse(text: string): ParseResult {
         fail(line, raw.lastIndexOf(edge[4]), edge[4].length, t().relationLabel);
         return;
       }
+      places.push({ line: index, lastLine: index, edge: edges.length, isDefinition: true });
       edges.push({ source, target, label: unescapeLabel(edge[4] ?? ''), arrow });
       return;
     }
@@ -201,6 +226,7 @@ export function parse(text: string): ParseResult {
         fail(line, indent, body.length, t().idOutsideGroup);
       } else {
         members.push({ id: body, line, start: indent, group: parent });
+        places.push({ line: index, lastLine: index, id: body, isDefinition: false });
       }
       return;
     }
@@ -233,7 +259,7 @@ export function parse(text: string): ParseResult {
   }
 
   errors.sort((a, b) => a.line - b.line || a.start - b.start);
-  return { diagram: { nodes: [...nodes.values()], edges }, errors };
+  return { diagram: { nodes: [...nodes.values()], edges }, errors, places };
 }
 
 /** inner が outer 自身か、その中にあるか。 */

@@ -45,6 +45,8 @@ Edit the diagram in Draw.io and save, and the changes go back into `foo.drawml`.
 
 Use "Open Diagram to the Side" at the top right to see both at once. Viewing diagrams inside VS Code requires [Draw.io Integration](https://marketplace.visualstudio.com/items?itemName=hediet.vscode-drawio).
 
+**See the selection on both sides**: with both open, the shapes and arrows on the line at the cursor get an orange outline in the diagram. Select something in the diagram, and its line is highlighted in the text, scrolling there if needed.
+
 **Start from an existing diagram**: right-click a `.drawio` file in the Explorer and choose "Create Text (.drawml) from Diagram".
 Unreadable ids such as `sXNEu…-1` are replaced with ids based on the labels. This also changes the `.drawio` file.
 
@@ -245,6 +247,7 @@ For details, see the [documentation site](https://aztechaz357.github.io/drawml/)
 - Text can set only 11 basic shapes, 3 shapes for SysML requirement diagrams, UML classes, and the AWS and Azure icons. See [Other shapes](#other-shapes-uml-electrical-and-more)
 - Arrows avoid other shapes only when you add or reconnect them in the text. Moving shapes later does not reroute them
 - Adding rows to a class makes it taller, but shapes below it do not move. If they overlap, move them in Draw.io
+- Linking the selection between the text and the diagram is meant for local use. It may not work over remote connections (SSH, WSL and so on) or when Draw.io Integration is set to use the online editor
 - Changing an id keeps the shape only if its label and group stay the same. If you change them together, save once in between
 
 ## Display language

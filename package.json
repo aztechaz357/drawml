@@ -2,7 +2,7 @@
   "name": "drawml",
   "displayName": "drawml",
   "description": "%description%",
-  "version": "0.19.0",
+  "version": "0.20.0",
   "preview": true,
   "publisher": "aztechaz357",
   "icon": "docs/images/icon.png",
@@ -53,6 +53,7 @@
     "yaml": "^2.9.1"
   },
   "activationEvents": [],
+  "isDrawioExtension": true,
   "contributes": {
     "languages": [
       {
