@@ -19,15 +19,15 @@ describe('ページのある図で、編集と保存を繰り返す', { timeout:
         pages.splice(rnd(pages.length + 1), 0, { name: `P${serial()}`, diagram });
       }
       if (pages.length > 1 && rnd(4) === 0) pages.splice(rnd(pages.length), 1);
+      if (rnd(3) === 0) pages.push(...pages.splice(0, rnd(pages.length)));
       const page = pages[rnd(pages.length)];
       if (page && rnd(4) === 0) page.name = `名前 ${serial()}`;
       return write(pages);
     };
-    const sorted = (text: string) =>
+    const ordered = (text: string) =>
       read(text)
         // 1 ページだけの図は、見出しなしで取り出す
-        .map((p, _, all) => JSON.stringify([all.length > 1 ? p.name : '', shape(p.diagram)]))
-        .sort();
+        .map((p, _, all) => JSON.stringify([all.length > 1 ? p.name : '', shape(p.diagram)]));
     for (let seed = 1; seed <= 30; seed++) {
       const rnd = random(seed);
       let count = 0;
@@ -42,7 +42,7 @@ describe('ページのある図で、編集と保存を繰り返す', { timeout:
         expect(checkBook(pulled.text), where).toEqual([]);
         const r = patchBook(pulled.xml, pulled.text, pulled.base);
         expect(r.warnings, where).toEqual([]);
-        expect(sorted(extractBook(r.xml).text), where).toEqual(sorted(pulled.text));
+        expect(ordered(extractBook(r.xml).text), where).toEqual(ordered(pulled.text));
         const again = pullBook(r.xml, pulled.text, pulled.text);
         expect(again.text, where).toBe(pulled.text);
         expect(patchBook(again.xml, again.text, again.base).xml, where).toBe(r.xml);

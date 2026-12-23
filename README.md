@@ -87,6 +87,7 @@ api -> cache
 
 - Ids are independent on each page, so the same id can be used on different pages. Arrows cannot cross pages
 - Add a heading to create a page, change it to rename the page, or remove it with its contents to delete the page. A page with shapes or lines not shown in the text is kept, and drawml tells you
+- Move a heading with its contents to reorder the pages in the diagram. Reordering them in the diagram reorders the text too. Comments directly above a heading, after a blank line, move with that page
 - Text without headings covers only the first page. To include the others, add `=== Name of the first page` at the top and save
 
 ### AWS and Azure icons
@@ -171,7 +172,6 @@ For details, see the [documentation site](https://aztechaz357.github.io/drawml/)
 
 - Text can set only 11 basic shapes, 3 shapes for SysML requirement diagrams, and the AWS and Azure icons. See [Other shapes](#other-shapes-uml-electrical-and-more)
 - Arrows avoid other shapes only when you add or reconnect them in the text. Moving shapes later does not reroute them
-- The order of pages is not synced between the text and the diagram
 - Changing an id keeps the shape only if its label and group stay the same. If you change them together, save once in between
 
 ## Display language

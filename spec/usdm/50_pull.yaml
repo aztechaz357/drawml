@@ -41,3 +41,6 @@ requirements:
       - id: SPEC-PUL-010
         text: "図でのページの追加・削除・名前の変更を、見出しに取り込む。両方で変えたページは消さずに知らせる"
         text_en: "Bring pages added, deleted or renamed in the diagram into the headings. Pages changed on both sides are kept, and the user is told"
+      - id: SPEC-PUL-011
+        text: "図でページを並べ替えると、見出しとそのコメントも同じ順にする。両方で違う順に並べ替えたらテキスト側を使い、知らせる"
+        text_en: "Reordering pages in the diagram reorders the headings along with their comments. If both sides were reordered differently, use the order in the text and tell the user"

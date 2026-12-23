@@ -82,6 +82,7 @@ Rules:
 | A SysML requirement becomes one node only when its parts match the palette. A broken form stays a group and is never rebuilt                                                                                     | So that parts added in the diagram are never hidden or deleted unnoticed                                                                          |
 | Relationships in requirement diagrams are normalized to forms such as `-satisfy->` by `canonical` before comparing. They are drawn with right angles that avoid shapes, not as the straight lines of the palette | So that older lines written with labels keep working, and lines do not cross shapes                                                               |
 | Pages are cut out as strings, processed one at a time and put back. Pages are matched by name, then by the number of shared ids                                                                                  | So that untouched pages do not change by a single character. The page ids in the diagram are unreadable, and people should not have to write them |
+| The order of pages is compared with the last synced text, and the side that changed wins. If both changed differently, the text wins                                                                             | So that the order never changes unless someone reordered the pages                                                                                |
 | Page headings are `=== Name`, not `page [Name]`                                                                                                                                                                  | `page [Name]` cannot be told apart from a node whose id is `page`                                                                                 |
 | When text is created, unreadable ids are also replaced in the `.drawio` file                                                                                                                                     | A separate mapping table would break when only one file is moved or copied                                                                        |
 | An id change is recognized when the label and group stay the same (`core/rename.ts`); if the numbers do not match, the nodes are treated as new                                                                  | Renames are not recorded anywhere, so only cases that are certain from the two versions of the text are accepted                                  |
@@ -90,7 +91,7 @@ Rules:
 
 ## 5. Current limitations
 
-- The order of pages is not synced between the text and the diagram. Text without headings covers only the first page
+- Text without headings covers only the first page
 - Formatting on part of a label (bold, color) is lost when that label changes in the text, and the user is told. Formatting of the whole label is kept
 - Only 11 basic shapes, 3 shapes for SysML requirement diagrams, and the AWS and Azure icons have a name in the text. Other shapes (UML, electrical) keep their style, but cannot be created from text
 - Arrowhead types (inheritance, composition) and terminals of a part are kept in the diagram but not shown in the text

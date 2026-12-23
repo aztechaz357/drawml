@@ -75,6 +75,8 @@ const en = {
     `Page "${name}" was removed from the text but changed in the diagram, so it was kept`,
   bothRenamed: (name: string) =>
     `The page was renamed in both the text and the diagram ("${name}"). The text was kept`,
+  bothReordered:
+    'The pages were reordered in both the text and the diagram. The order in the text was kept',
   pageHasMore: (name: string) =>
     `Page "${name}" was not deleted: it has items not shown in the text. Delete it in Draw.io`,
   cannotExpress: 'The changes in the diagram cannot be written as text, so they were not applied',
@@ -146,6 +148,7 @@ const ja: typeof en = {
   keptPage: (name) => `ページ「${name}」はテキストで消されていますが、図で変えているため残します`,
   bothRenamed: (name) =>
     `ページの名前を、テキストと図（「${name}」）の両方で変えています。テキスト側を残しました`,
+  bothReordered: 'ページを、テキストと図の両方で並べ替えています。テキスト側の順を残しました',
   pageHasMore: (name) =>
     `ページ「${name}」には、テキストに出ていないものがあるため、消しませんでした。Draw.io で消してください`,
   cannotExpress: '図の変更をテキストの書き方で表せないため、取り込みませんでした',

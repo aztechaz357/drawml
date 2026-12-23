@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.0 (2026-12-24)
+
+- The order of pages is now synced. Move a heading with its contents to reorder the pages in the diagram, or reorder them in Draw.io to reorder the text. Comments directly above a heading, after a blank line, move with that page. If both sides were reordered differently, the order in the text is used and drawml tells you
+
 ## 0.12.0 (2026-12-23)
 
 - Diagrams with several pages are supported. Each page starts with a heading such as `=== Overview`. Add, rename or remove a heading to do the same to the page. Pages you do not touch stay exactly as they are

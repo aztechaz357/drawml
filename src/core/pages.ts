@@ -72,6 +72,19 @@ class Book {
     return page;
   }
 
+  /** pages を、この順に並べる。ほかのページは、今の場所から動かさない。 */
+  // @trace SPEC-PAT-030
+  arrange(pages: Page[]): void {
+    const slots = this.pages.flatMap((p, i) => (pages.includes(p) ? [i] : []));
+    const gaps = this.pages.map((p) => p.gap);
+    slots.forEach((slot, i) => {
+      this.pages[slot] = pages[i] as Page;
+    });
+    this.pages.forEach((p, i) => {
+      p.gap = gaps[i] as string;
+    });
+  }
+
   remove(page: Page): void {
     this.pages.splice(this.pages.indexOf(page), 1);
   }
@@ -166,11 +179,18 @@ function matchPages(from: Entry[], to: Entry[]): Map<number, number> {
     restTo.flatMap((j) => {
       const shared = [...(idsFrom.get(i) ?? [])].filter((id) => idsTo.get(j)?.has(id)).length;
       const isSame = from[i]?.name.trim() === to[j]?.name.trim();
-      return isSame || shared > 0 ? [{ i, j, isSame, shared }] : [];
+      if (!isSame && shared === 0) return [];
+      const [a, b] = [from[i] as Entry, to[j] as Entry];
+      return [{ i, j, isSame, shared, isEqual: format(a.diagram) === format(b.diagram) }];
     }),
   );
   pairs.sort(
-    (a, b) => Number(b.isSame) - Number(a.isSame) || b.shared - a.shared || a.i - b.i || a.j - b.j,
+    (a, b) =>
+      Number(b.isSame) - Number(a.isSame) ||
+      Number(b.isEqual) - Number(a.isEqual) ||
+      b.shared - a.shared ||
+      a.i - b.i ||
+      a.j - b.j,
   );
   for (const { i, j } of pairs) {
     if (matched.has(i) || used.has(j)) continue;
@@ -178,6 +198,20 @@ function matchPages(from: Entry[], to: Entry[]): Map<number, number> {
     used.add(j);
   }
   return matched;
+}
+
+const isSorted = (list: number[]) => list.every((n, i) => i === 0 || (list[i - 1] as number) < n);
+
+/** 見出しのすぐ上のコメントを、前のページから切り離す。見出しと一緒に動かし、一緒に消すため。 */
+function takeLeads(sections: Section[]): Map<Section, string[]> {
+  const leads = new Map<Section, string[]>();
+  sections.slice(1).forEach((section, i) => {
+    const { lines } = sections[i] as Section;
+    const last = lines.findLastIndex((l) => !l.trim().startsWith('#'));
+    // 空行を挟まずに続いていれば、前のページのコメント
+    if (last >= 0 && lines[last]?.trim() === '') leads.set(section, lines.splice(last + 1));
+  });
+  return leads;
 }
 
 const isPaged = (sections: Section[]) => sections[0]?.name !== undefined;
@@ -246,6 +280,24 @@ export function pullBook(source: string, text: string, base?: string, isDraft = 
   const conflicts: string[] = [];
   const synced: string[] = [];
   const result = [...sections];
+  const leads = takeLeads(sections);
+
+  // @trace SPEC-PUL-011
+  // 図とテキストの両方にあるページを、図の順に並べたもの。o は前回の番号
+  const common = book.pages.flatMap((_, f) => {
+    const o = toOld.get(f);
+    const c = old ? oldToText.get(o ?? -1) : freshTexts[fresh.get(freshPages.indexOf(f)) ?? -1];
+    return c === undefined ? [] : [{ c, o: old ? (o as number) : c }];
+  });
+  const byText = [...common].sort((a, b) => a.c - b.c);
+  if (!isSorted(common.map((p) => p.o)) && !isSorted(common.map((p) => p.c))) {
+    if (isSorted(byText.map((p) => p.o))) {
+      byText.forEach(({ c }, i) => {
+        result[c] = sections[common[i]?.c as number] as Section;
+      });
+      for (const s of result.slice(0, -1)) if (s.lines.at(-1)?.trim() !== '') s.lines.push('');
+    } else conflicts.push(t().bothReordered);
+  }
   const remember = (name: string, body: string) => synced.push(`${headerOf(name)}\n${body}`);
   let previous: Section | undefined;
   const append = (page: Page) => {
@@ -308,7 +360,10 @@ export function pullBook(source: string, text: string, base?: string, isDraft = 
   });
 
   const eol = text.includes('\r\n') ? '\r\n' : '\n';
-  const lines = [...preamble, ...result.flatMap((s) => [s.header, ...s.lines])];
+  const lines = [
+    ...preamble,
+    ...result.flatMap((s) => [...(leads.get(s) ?? []), s.header, ...s.lines]),
+  ];
   return { text: lines.join(eol), xml: book.toString(), base: synced.join('\n'), conflicts };
 }
 
@@ -341,6 +396,7 @@ export function patchBook(source: string, text: string, base?: string): PatchRes
   const warnings: string[] = [];
   let changed = false;
   let previous: Page | undefined;
+  const written: Page[] = [];
   next.forEach((section, i) => {
     const { name } = section;
     const o = toOld.get(i);
@@ -350,6 +406,7 @@ export function patchBook(source: string, text: string, base?: string): PatchRes
       const made = patch('', section.diagram);
       const index = previous ? book.pages.indexOf(previous) + 1 : 0;
       previous = book.insert(index, name, made.xml || EMPTY);
+      written.push(previous);
       warnings.push(...made.warnings.map((m) => `${name}: ${m}`));
       changed = true;
       return;
@@ -367,7 +424,14 @@ export function patchBook(source: string, text: string, base?: string): PatchRes
       changed = true;
     }
     previous = page;
+    written.push(page);
   });
+
+  // base は図の順なので、base と順が違えば、人がテキストで並べ替えたところ
+  if (!isSorted(next.flatMap((_, i) => toOld.get(i) ?? []))) {
+    book.arrange(written);
+    changed = true;
+  }
 
   const kept = new Set(toOld.values());
   for (const [o, p] of oldToPage) {

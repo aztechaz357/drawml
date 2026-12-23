@@ -181,4 +181,70 @@ describe('複数ページ', () => {
     // 保存したときに、消したページを図から消す
     expect(sync(draft.xml, draft.text, draft.base).xml).not.toContain('Other');
   });
+
+  describe('並び順', () => {
+    const P = (n: string) => page(n, `id-${n}`, box('a', `In ${n}`));
+    const T = (n: string) => `=== ${n}\na [In ${n}]\n`;
+    const figureOf = (order: string) => book(...[...order].map(P));
+    const textOf = (order: string) => [...order].map(T).join('\n');
+
+    // @verifies SPEC-PAT-030 SPEC-PUL-011
+    it('UT-PAG-13 テキストでも図でも、並べ替えるともう一方も同じ順になり、中身は変わらない', () => {
+      for (const order of ['BAC', 'CAB', 'CBA', 'ACB']) {
+        const after = { text: textOf(order), xml: figureOf(order), warnings: [] };
+        expect(sync(figureOf('ABC'), textOf(order), textOf('ABC')), order).toEqual(after);
+        expect(sync(figureOf(order), textOf('ABC'), textOf('ABC')), order).toEqual(after);
+        // 両方で同じように並べ替えた
+        expect(sync(figureOf(order), textOf(order), textOf('ABC')), order).toEqual(after);
+      }
+    });
+
+    // @verifies SPEC-PUL-011
+    it('UT-PAG-14 両方で違う順に並べ替えたら、テキスト側を使って知らせる', () => {
+      const out = sync(figureOf('CAB'), textOf('BAC'), textOf('ABC'));
+      expect(out).toMatchObject({ text: textOf('BAC'), xml: figureOf('BAC') });
+      expect(out.warnings).toHaveLength(1);
+    });
+
+    // @verifies SPEC-PUL-011
+    it('UT-PAG-15 図で並べ替えても、コメントは同じページに付いたまま動く', () => {
+      const text = '# 全体のメモ\n\n=== A\n# A の中\na [In A]\n\n# B の説明\n=== B\na [In B]';
+      expect(sync(figureOf('BA'), text, text).text).toBe(
+        '# 全体のメモ\n\n# B の説明\n=== B\na [In B]\n\n=== A\n# A の中\na [In A]\n',
+      );
+    });
+
+    // @verifies SPEC-PAT-030 SPEC-PUL-011
+    it('UT-PAG-16 追加・削除・名前の変更と同時に並べ替えても、順がそろう', () => {
+      // テキストで B を先頭にし、C を消し、X を間に足す
+      const mine = sync(figureOf('ABC'), textOf('BXA'), textOf('ABC'));
+      expect(mine).toMatchObject({ text: textOf('BXA'), warnings: [] });
+      expect(extractBook(mine.xml).text).toBe(textOf('BXA'));
+      expect(mine.xml).toContain(P('A'));
+      const theirs = sync(figureOf('CXA'), textOf('ABC'), textOf('ABC'));
+      expect(theirs).toMatchObject({ text: textOf('CXA'), xml: figureOf('CXA'), warnings: [] });
+      const renamed = textOf('BA').replace('=== B', '=== 新');
+      const out = sync(figureOf('AB'), renamed, textOf('AB'));
+      expect(extractBook(out.xml).text).toBe(renamed);
+    });
+
+    // @verifies SPEC-PAT-030
+    it('UT-PAG-17 並べ替えていなければ順を変えず、テキストにないページは元の場所に残す', () => {
+      const edited = sync(figureOf('ABC'), textOf('ABC').replace('In B', 'Bee'), textOf('ABC'));
+      expect(edited.xml).toBe(figureOf('ABC').replace('In B', 'Bee'));
+      // 消せないページ（飾りがある）は、2 番目のまま
+      const deco = P('B').replace('</root>', `${box('deco', '')}</root>`);
+      const kept = sync(book(P('A'), deco, P('C')), textOf('CA'), textOf('ABC'));
+      expect(kept.xml).toBe(book(P('C'), deco, P('A')));
+      // 前回の内容が分からなければ、図の順に合わせる
+      expect(sync(figureOf('BA'), textOf('AB'))).toMatchObject({
+        text: textOf('BA'),
+        xml: figureOf('BA'),
+      });
+      // 同じ名前でも、中身で見分ける
+      const same = (order: string) => textOf(order).replace(/=== ./g, '=== P');
+      const twin = (order: string) => figureOf(order).replace(/name="."/g, 'name="P"');
+      expect(sync(twin('AB'), same('BA'), same('AB')).xml).toBe(twin('BA'));
+    });
+  });
 });

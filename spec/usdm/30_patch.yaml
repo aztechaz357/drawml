@@ -56,6 +56,9 @@ requirements:
       - id: SPEC-PAT-029
         text: "見出しを足すとページを作り、書き換えると名前を変え、中身ごと消すとページを消す。テキストに出ていない図形や線があるページは、消さずに知らせる"
         text_en: "Adding a heading creates a page, changing it renames the page, and removing it with its contents deletes the page. A page with shapes or lines not shown in the text is kept, and the user is told"
+      - id: SPEC-PAT-030
+        text: "テキストで見出しを中身ごと並べ替えると、図のページも同じ順にする。並べ替えていなければ順を変えない"
+        text_en: "Reordering headings with their contents in the text reorders the pages in the diagram. If nothing was reordered, keep the order"
       - id: SPEC-PAT-020
         text: 名前で指定した AWS と Azure のアイコンを、Draw.io のパレットから置いたときと同じ絵と大きさで作る
         text_en: "Create AWS and Azure icons given by name with the same image and size as when placed from the Draw.io palette"
