@@ -202,3 +202,8 @@ UT-PAG-11: Suggests and renames ids only within the same page
 UT-PAG-12: Unsaved text only takes in changes, without changing pages in the diagram
 AT-03: Pages keep the same structure when both sides change repeatedly, and syncing again changes nothing
 SIT-17: Every page is extracted, edited and renamed from text without touching the others
+UT-PAG-13: Reordering pages in the text or the diagram gives the other side the same order, without changing contents
+UT-PAG-14: If both sides were reordered differently, uses the order in the text and tells the user
+UT-PAG-15: Comments stay with their page when pages are reordered in the diagram
+UT-PAG-16: The order matches even when pages are added, deleted or renamed at the same time
+UT-PAG-17: Keeps the order if nothing was reordered, and leaves pages missing from the text where they are
