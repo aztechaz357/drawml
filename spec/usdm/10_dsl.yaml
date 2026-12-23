@@ -41,6 +41,9 @@ requirements:
       - id: SPEC-DSL-011
         text: "SysML の要求を「R1 [名前] @requirement { … }」で書く。中には「id: 値」と「text: 値」を 1 行ずつ書く。テストケースは @testCase、ブロックは @block と書く"
         text_en: 'Write a SysML requirement as "R1 [Name] @requirement { … }", with one "id: value" line and one "text: value" line inside. Write test cases as @testCase and blocks as @block'
+      - id: SPEC-DSL-012
+        text: "要求図の関係を「a -satisfy-> b」のように矢印の中に書く。satisfy・verify・deriveReqt・refine・trace・copy が使える。包含は「親 +-- 子」と書く。知らない種類には候補を示す"
+        text_en: "Write relationships in requirement diagrams inside the arrow, as in a -satisfy-> b. The kinds are satisfy, verify, deriveReqt, refine, trace and copy. Write containment as parent +-- child. Suggest a kind when an unknown one is written"
       - id: SPEC-DSL-009
         text: 形の名前を間違えたときは、近い名前を示す
         text_en: "When a shape name is wrong, suggest the closest one"

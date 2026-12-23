@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { DrawioFile } from '../../src/core/drawio';
 import { readDiagram } from '../../src/core/extract';
 import { format } from '../../src/core/formatter';
-import { ARROWS, canonical, type Diagram, type DiagramNode } from '../../src/core/model';
+import {
+  ARROWS,
+  canonical,
+  type Diagram,
+  type DiagramNode,
+  isRelation,
+} from '../../src/core/model';
 import { parse } from '../../src/core/parser';
 import { patch } from '../../src/core/patch';
 import { pull } from '../../src/core/pull';
@@ -60,7 +66,7 @@ function mutate(d: Diagram, rnd: (n: number) => number, serial: () => number): D
           edges.push({
             source: node.id,
             target: other.id,
-            label: rnd(2) ? `e${serial()}` : '',
+            label: rnd(2) && !isRelation(arrow) ? `e${serial()}` : '',
             arrow,
           });
         }
@@ -76,7 +82,8 @@ function mutate(d: Diagram, rnd: (n: number) => number, serial: () => number): D
         break;
       default: {
         const edge = pick(edges);
-        if (edge) edge.label = `e${serial()}`;
+        if (edge && isRelation(edge.arrow)) edge.arrow = rnd(2) ? '-verify->' : '-copy->';
+        else if (edge) edge.label = `e${serial()}`;
       }
     }
   }

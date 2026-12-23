@@ -1,6 +1,6 @@
 // AWS と Azure のアイコン。名前と、Draw.io のスタイルとの対応
 import { AWS, AZURE } from './icons.data.ts';
-import { type IconShape, SHAPES, type Shape } from './model.ts';
+import { type IconShape, RELATIONS, SHAPES, type Shape } from './model.ts';
 
 export interface Icon {
   name: IconShape;
@@ -145,6 +145,15 @@ export function closestShape(written: string): Shape | undefined {
     if (score < least) [best, least] = [shape, score];
   }
   return best;
+}
+
+/** 書き間違いに近い、関係の種類。 */
+// @trace SPEC-DSL-012
+export function closestRelation(written: string): string | undefined {
+  const key = loose(written);
+  const near = RELATIONS.map((kind) => ({ kind, score: distance(loose(kind), key, 4) }));
+  near.sort((a, b) => a.score - b.score);
+  return near.find(({ score }) => score < 4 && score < key.length / 2)?.kind;
 }
 
 /** 1 文字の追加・削除・置き換えで数えた違い。limit 以上なら数えきらずに limit を返す。 */

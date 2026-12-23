@@ -10,7 +10,9 @@ import {
   type Diagram,
   type DiagramEdge,
   type DiagramNode,
+  drawnLabel,
   flipArrow,
+  isRelation,
 } from './model';
 import { type Item, Outline } from './outline';
 import { parse } from './parser';
@@ -116,7 +118,7 @@ class Merger {
   }
 
   /** 今ある矢印の行を直す。ノードがそろってから行う変更は、後で呼ぶ関数にして返す。 */
-  // @trace SPEC-PUL-001 SPEC-PUL-005
+  // @trace SPEC-PUL-001 SPEC-PUL-005 SPEC-PUL-009
   private mergeEdges(): () => void {
     const lines = [...this.outline.edges];
     const toNow = matchEdges(this.old.edges, this.now.edges, true);
@@ -142,7 +144,18 @@ class Merger {
         }
         return;
       }
+      const isKind = [before, mine, after].some((e) => isRelation(e.arrow));
+      if (isKind && !sameMark(after, before) && !sameMark(mine, after)) {
+        // 関係の種類は矢印とラベルの両方で決まるので、まとめて書き換える
+        if (sameMark(mine, before)) {
+          later.push(() => {
+            this.setEdge(line, 'label', after.label, false);
+            this.setEdge(line, 'arrow', after.arrow, this.isFlipped[c] ?? false);
+          });
+        } else this.conflicts.push(t().bothChanged(name, 'arrow'));
+      }
       for (const part of ['source', 'arrow', 'target', 'label'] as const) {
+        if (isKind && (part === 'arrow' || part === 'label')) continue;
         if (after[part] === before[part] || mine[part] === after[part]) continue;
         if (mine[part] !== before[part]) {
           this.conflicts.push(t().bothChanged(name, part));
@@ -164,7 +177,9 @@ class Merger {
     const matched = new Set(toNow.values());
     this.now.edges.forEach((edge, n) => {
       if (matched.has(n)) return;
-      const same = mineOnly.findIndex((e) => samePair(e, edge) && e.label === edge.label);
+      const same = mineOnly.findIndex(
+        (e) => samePair(e, edge) && drawnLabel(e) === drawnLabel(edge),
+      );
       if (same >= 0) {
         mineOnly.splice(same, 1);
         return;
@@ -291,5 +306,5 @@ const sameContent = (a: DiagramNode, b: DiagramNode) =>
   a.requirement?.id === b.requirement?.id &&
   a.requirement?.text === b.requirement?.text;
 
-const sameEdge = (a: DiagramEdge, b: DiagramEdge) =>
-  samePair(a, b) && a.label === b.label && a.arrow === b.arrow;
+const sameMark = (a: DiagramEdge, b: DiagramEdge) => a.label === b.label && a.arrow === b.arrow;
+const sameEdge = (a: DiagramEdge, b: DiagramEdge) => samePair(a, b) && sameMark(a, b);

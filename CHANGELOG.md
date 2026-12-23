@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.0 (2026-12-23)
+
+- Relationships in SysML requirement diagrams can be written inside the arrow: `Motor -satisfy-> R1`. Also `verify`, `deriveReqt`, `refine`, `trace` and `copy`. Unknown kinds come with a suggestion
+- Containment can be written as `parent +-- child`
+- Text created from a diagram now uses these forms. Existing lines such as `Motor --> R1 : <<satisfy>>` keep working. Containment lines that were written as `<-` change to `+--` the next time the text is synced
+
 ## 0.10.0 (2026-12-23)
 
 - SysML requirements can be written as one item: `R1 [Speed] @requirement { … }` with an `id:` and a `text:` line. `@testCase` and `@block` are also available

@@ -19,9 +19,17 @@ export const SHAPES = [
 export type IconShape = `aws.${string}` | `azure.${string}`;
 export type Shape = (typeof SHAPES)[number] | IconShape;
 
-/** 矢印。ダッシュを 1 本足すと点線になる。-(o- は、要求（半円）と提供（丸）のインターフェースの接続。 */
+/** SysML の要求図の関係。図では、点線の矢印に <<satisfy>> などのラベルを付ける。 */
+// @trace SPEC-DSL-012
+export const RELATIONS = ['satisfy', 'verify', 'deriveReqt', 'refine', 'trace', 'copy'] as const;
+export type Relation = `-${(typeof RELATIONS)[number]}->`;
+const RELATION_ARROWS = RELATIONS.map((kind): Relation => `-${kind}->`);
+
+/** 矢印。+-- は包含で、+ の側が親。ダッシュを 1 本足すと点線になる。-(o- は、要求（半円）と提供（丸）のインターフェースの接続。 */
 // @trace SPEC-DSL-010
 export const ARROWS = [
+  ...RELATION_ARROWS,
+  '+--',
   '<-->',
   '<->',
   '-->',
@@ -35,7 +43,7 @@ export const ARROWS = [
 ] as const;
 export type Arrow = (typeof ARROWS)[number];
 /** 矢印に当てはまる、正規表現の一部。 */
-export const ARROW_PATTERN = ARROWS.map((a) => a.replace(/[()]/g, '\\$&')).join('|');
+export const ARROW_PATTERN = ARROWS.map((a) => a.replace(/[()+]/g, '\\$&')).join('|');
 
 export interface DiagramNode {
   id: string;
@@ -65,8 +73,19 @@ export function flipArrow(arrow: Arrow): Arrow {
   return flipped.join('') as Arrow;
 }
 
-/** 要求・提供の接続を、要求する側が先の書き方にそろえる。 */
+export const isRelation = (arrow: Arrow): arrow is Relation =>
+  RELATION_ARROWS.some((a) => a === arrow);
+
+/** 図に出るラベル。関係なら <<satisfy>> など。 */
+export const drawnLabel = ({ arrow, label }: DiagramEdge) =>
+  isRelation(arrow) ? `<<${arrow.slice(1, -2)}>>` : label;
+
+/** 要求・提供の接続を、要求する側が先の書き方にそろえる。関係をラベルで書いた線は、関係の矢印にそろえる。 */
 export function canonical(edge: DiagramEdge): DiagramEdge {
+  if (edge.arrow === '-->') {
+    const arrow = RELATION_ARROWS.find((a) => drawnLabel({ ...edge, arrow: a }) === edge.label);
+    return arrow ? { ...edge, arrow, label: '' } : edge;
+  }
   if (edge.arrow !== '-o)-') return edge;
   return { ...edge, source: edge.target, target: edge.source, arrow: '-(o-' };
 }

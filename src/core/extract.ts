@@ -2,7 +2,7 @@ import { type Cell, DrawioFile } from './drawio';
 import { format } from './formatter';
 import { findJoints, Joint, labelOf } from './joint';
 import { labelToText } from './label';
-import { type Diagram, type DiagramEdge, type DiagramNode, ID_PATTERN } from './model';
+import { canonical, type Diagram, type DiagramEdge, type DiagramNode, ID_PATTERN } from './model';
 import { arrowOf, hasFlag, shapeOf, styleValue } from './style';
 
 import { type Card, readCards } from './sysml';
@@ -34,7 +34,7 @@ export function extract(source: string): ExtractResult {
 }
 
 /** keep にある id は、ラベルも矢印もなくても残す。balls にある丸は、1 行にまとめず図形として読む。 */
-// @trace SPEC-EXT-003 SPEC-EXT-004 SPEC-EXT-010
+// @trace SPEC-EXT-003 SPEC-EXT-004 SPEC-EXT-010 SPEC-EXT-012
 export function readDiagram(
   file: DrawioFile,
   keep: Iterable<string> = [],
@@ -55,7 +55,12 @@ export function readDiagram(
   const edges = wires.map((w): DiagramEdge => {
     if (w instanceof Joint) return w.edge;
     const [source, target] = [w.ref('source') as string, w.ref('target') as string];
-    return { source, target, label: textOf(labelOf(file, w)), arrow: arrowOf(w.style) };
+    return canonical({
+      source,
+      target,
+      label: textOf(labelOf(file, w)),
+      arrow: arrowOf(w.style),
+    });
   });
 
   // ラベルがあるか、矢印がつながるものと、それらを入れているグループだけを残す

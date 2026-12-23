@@ -1,4 +1,4 @@
-import { closestShape, resolveShape } from './icons';
+import { closestRelation, closestShape, resolveShape } from './icons';
 import { t } from './messages';
 import {
   ARROW_PATTERN,
@@ -7,6 +7,8 @@ import {
   type DiagramEdge,
   type DiagramNode,
   ID_PATTERN,
+  isRelation,
+  RELATIONS,
 } from './model';
 
 /** 書き間違い。line は 1 から、start / end は 0 からの桁。 */
@@ -31,6 +33,10 @@ export const NODE = new RegExp(
 export const FIELD = /^(id|text)\s*:\s*(.*)$/d;
 export const EDGE = new RegExp(
   `^(${ID_PATTERN})\\s*(${ARROW_PATTERN})\\s*(${ID_PATTERN})\\s*(?::\\s*(.*))?$`,
+  'du',
+);
+const UNKNOWN_RELATION = new RegExp(
+  `^${ID_PATTERN}\\s+-([\\p{L}\\p{N}_]+)->\\s*${ID_PATTERN}`,
   'du',
 );
 export const REF = new RegExp(`^${ID_PATTERN}$`, 'du');
@@ -111,7 +117,19 @@ export function parse(text: string): ParseResult {
       const [, source, arrow, target] = edge as unknown as [string, string, Arrow, string];
       const targetStart = raw.indexOf(target, indent + source.length + arrow.length);
       edgeEnds.push({ id: source, line, start: indent }, { id: target, line, start: targetStart });
+      if (isRelation(arrow) && edge[4]) {
+        fail(line, raw.lastIndexOf(edge[4]), edge[4].length, t().relationLabel);
+        return;
+      }
       edges.push({ source, target, label: unescapeLabel(edge[4] ?? ''), arrow });
+      return;
+    }
+    const unknown = UNKNOWN_RELATION.exec(body);
+    if (unknown) {
+      const start = unknown.indices?.[1]?.[0] ?? 0;
+      const kind = unknown[1] as string;
+      const message = t().unknownRelation(kind, closestRelation(kind), RELATIONS.join(', '));
+      fail(line, indent + start - 1, kind.length + 3, message);
       return;
     }
     const node = NODE.exec(body);

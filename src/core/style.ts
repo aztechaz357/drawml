@@ -1,5 +1,5 @@
 import { iconName, iconOf } from './icons';
-import type { Arrow, IconShape, Shape, SysmlShape } from './model';
+import { type Arrow, type IconShape, isRelation, type Shape, type SysmlShape } from './model';
 
 /** Draw.io のスタイル文字列（`ellipse;html=1;`）。値のない項目は undefined を持つ。 */
 type Style = Map<string, string | undefined>;
@@ -125,19 +125,39 @@ export function withStyles(style: string, values: Record<string, string>): strin
   return write(map);
 }
 
+/** 包含の、親の側に付く ⊕。 */
+const CONTAINMENT = 'sysMLPackCont';
+
+/** 線に描く矢印。関係なら点線の矢印で、種類はラベルが表す。 */
+export const lineOf = (arrow: Arrow): Arrow => (isRelation(arrow) ? '-->' : arrow);
+
 export function arrowOf(style: string): Arrow {
   const map = read(style);
   const start = (map.get('startArrow') ?? 'none') !== 'none';
   const end = (map.get('endArrow') ?? 'classic') !== 'none';
   const dashed = map.get('dashed') === '1';
+  if (map.get('startArrow') === CONTAINMENT && !end && !dashed) return '+--';
   const line = dashed ? '--' : '-';
   if (!start && !end) return dashed ? '---' : '--';
   return `${start ? '<' : ''}${line}${end ? '>' : ''}` as Arrow;
 }
 
-// @trace SPEC-PAT-004
-export function withArrow(style: string, arrow: Arrow): string {
+// @trace SPEC-PAT-004 SPEC-PAT-027
+export function withArrow(style: string, written: Arrow): string {
+  const arrow = lineOf(written);
   const map = read(style);
+  if (arrow === '+--') {
+    for (const key of ['dashed', 'startFill', 'endFill', 'endSize']) map.delete(key);
+    map.set('startArrow', CONTAINMENT).set('startSize', '12').set('endArrow', 'none');
+    return write(map);
+  }
+  if (map.get('startArrow') === CONTAINMENT) {
+    map.delete('startArrow');
+    map.delete('startSize');
+  }
+  if (isRelation(written) && ['none', 'classic'].includes(map.get('endArrow') ?? 'classic')) {
+    map.set('endArrow', 'open').set('endSize', '12');
+  }
   const set = (key: string, on: boolean, fallback: string | undefined) => {
     if (!on) map.set(key, 'none');
     else if ((map.get(key) ?? fallback ?? 'none') === 'none') map.set(key, 'classic');

@@ -93,9 +93,16 @@ R1 [Hold speed] @requirement {
 T1    [Speed Test] @testCase
 Motor [Motor]      @block
 
-Motor --> R1 : <<satisfy>>
-T1    --> R1 : <<verify>>
+Motor -satisfy-> R1
+T1    -verify->  R1
 ```
+
+| Relationship | How to write it                                                             |
+| ------------ | --------------------------------------------------------------------------- |
+| With a kind  | `a -satisfy-> b`. Also `verify`, `deriveReqt`, `refine`, `trace` and `copy` |
+| Containment  | `parent +-- child` (the circled plus is on the parent side)                 |
+
+A relationship with a kind cannot have a label. `a --> b : <<satisfy>>`, written as a label, is treated as the same relationship.
 
 Requirements and test cases placed from the SysML palette of Draw.io are read in this form too. If parts were added or removed in the diagram, the shape appears as a group that lists its parts.
 
@@ -110,7 +117,7 @@ You cannot create those shapes from text yet. Draw them in Draw.io, then edit th
 | System structure, flowchart, DFD  | Works well      |                                                                                                         |
 | AWS, Azure                        | Works well      | Frames such as VPC are kept, but groups added in text are plain frames                                  |
 | State machine, component, package | Works well      | Start and end points appear as nodes with an empty label                                                |
-| SysML requirements                | Works well      | Write relationships as dashed arrows with labels such as `<<satisfy>>`                                  |
+| SysML requirements                | Works well      | See [how to write them](#sysml-requirement-diagrams). Callout notes appear as ordinary shapes           |
 | Circuit                           | Partly          | Connections are shown, but not which terminal of a part a wire is attached to                           |
 | Class                             | Partly          | Attributes added in text appear as boxes, not rows. Inheritance is shown as a plain `->`                |
 | ER (tables)                       | Partly          | Names can be edited, but the text is long because every row is a group. Cardinality is not shown        |

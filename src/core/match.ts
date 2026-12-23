@@ -1,8 +1,9 @@
-import { type DiagramEdge, isJoint } from './model';
+import { type DiagramEdge, drawnLabel, isJoint } from './model';
 
 export const samePair = (a: DiagramEdge, b: DiagramEdge) =>
   a.source === b.source && a.target === b.target;
 
+const sameLabel = (a: DiagramEdge, b: DiagramEdge) => drawnLabel(a) === drawnLabel(b);
 const isSameKind = (a: DiagramEdge, b: DiagramEdge) => isJoint(a) === isJoint(b);
 /** 要求と提供が入れ替わっただけの接続か。 */
 const isSwapped = (a: DiagramEdge, b: DiagramEdge) =>
@@ -11,7 +12,7 @@ const isSwapped = (a: DiagramEdge, b: DiagramEdge) =>
 /**
  * 矢印どうしを対応づける（from の番号 → to の番号）。
  * 両端が同じものを、ラベルと矢印が近い順に選ぶ。retarget なら、最後に片方の端だけが違うものも選ぶ。
- * 要求・提供の接続は、canonical で向きをそろえてから渡す。
+ * canonical で書き方をそろえてから渡す。
  */
 export function matchEdges(
   from: DiagramEdge[],
@@ -21,20 +22,18 @@ export function matchEdges(
   const matched = new Map<number, number>();
   const used = new Set<number>();
   const rules: ((a: DiagramEdge, b: DiagramEdge) => boolean)[] = [
-    (a, b) => samePair(a, b) && a.label === b.label && a.arrow === b.arrow,
-    (a, b) => samePair(a, b) && a.label === b.label && isSameKind(a, b),
+    (a, b) => samePair(a, b) && sameLabel(a, b) && a.arrow === b.arrow,
+    (a, b) => samePair(a, b) && sameLabel(a, b) && isSameKind(a, b),
     (a, b) => samePair(a, b) && isSameKind(a, b),
-    (a, b) => isSwapped(a, b) && a.label === b.label,
+    (a, b) => isSwapped(a, b) && sameLabel(a, b),
     isSwapped,
-    (a, b) => samePair(a, b) && a.label === b.label,
+    (a, b) => samePair(a, b) && sameLabel(a, b),
     samePair,
   ];
   if (retarget) {
     rules.push(
       (a, b) =>
-        (a.source === b.source || a.target === b.target) &&
-        a.label === b.label &&
-        a.arrow === b.arrow,
+        (a.source === b.source || a.target === b.target) && sameLabel(a, b) && a.arrow === b.arrow,
     );
   }
   for (const [i, j] of swappedInPlace(from, to)) {
