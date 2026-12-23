@@ -41,6 +41,9 @@ requirements:
       - id: SPEC-VSC-013
         text: "id の候補と名前の変更は、カーソルのあるページの中だけを対象にする"
         text_en: "Id suggestions and Rename Symbol work only within the page at the cursor"
+      - id: SPEC-VSC-014
+        text: "ページ・グループ・図形を、ラベルと id を付けて、入れ子でアウトラインに出す。選ぶと定義した行に移る。書き間違いがあっても、読めた部分は出す"
+        text_en: "Show pages, groups and shapes nested in the outline, with labels and ids. Selecting one goes to the line that defines it. Even with mistakes in the text, show the parts that can be read"
       - id: SPEC-VSC-009
         text: "@ を打つと、使える形とアイコンの名前を候補に出す"
         text_en: "Typing @ lists the shapes and icons that can be used"

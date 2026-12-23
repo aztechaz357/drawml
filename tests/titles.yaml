@@ -207,3 +207,7 @@ UT-PAG-14: If both sides were reordered differently, uses the order in the text 
 UT-PAG-15: Comments stay with their page when pages are reordered in the diagram
 UT-PAG-16: The order matches even when pages are added, deleted or renamed at the same time
 UT-PAG-17: Keeps the order if nothing was reordered, and leaves pages missing from the text where they are
+UT-SYM-01: Lists pages, groups and shapes nested as written, with labels and ids
+UT-SYM-02: Selecting an item goes to the id on the line that defines it, and its range runs to where it closes
+UT-SYM-03: Lists the parts that can be read even when there are mistakes
+SIT-18: Pages, groups and shapes appear in the VS Code outline

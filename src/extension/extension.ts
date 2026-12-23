@@ -6,6 +6,7 @@ import { t, useLanguage } from '../core/messages';
 import { ID_PATTERN, SHAPES } from '../core/model';
 import { checkBook, extractBook, patchBook, pullBook } from '../core/pages';
 import { type Mention, mentions } from '../core/rename';
+import { type SymbolItem, symbols } from '../core/symbols';
 
 const LANGUAGE = 'drawml';
 const DIAGRAM = /\.(drawio|dio)$/i;
@@ -51,6 +52,9 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.languages.registerRenameProvider(LANGUAGE, {
       prepareRename: (doc, position) => rangeOf(mentionAt(doc, position)),
       provideRenameEdits: renameId,
+    }),
+    vscode.languages.registerDocumentSymbolProvider(LANGUAGE, {
+      provideDocumentSymbols: (doc) => symbols(doc.getText()).map((s) => symbolOf(doc, s)),
     }),
     vscode.commands.registerCommand('drawml.extract', (uri?: vscode.Uri) =>
       report(() => sync.extract(uri ?? activeUri())),
@@ -140,6 +144,26 @@ function renameId(
   const edit = new vscode.WorkspaceEdit();
   for (const m of all) if (m.id === id) edit.replace(doc.uri, rangeOf(m), name);
   return edit;
+}
+
+const SYMBOL_KINDS = {
+  page: vscode.SymbolKind.File,
+  group: vscode.SymbolKind.Module,
+  node: vscode.SymbolKind.Variable,
+};
+
+// @trace SPEC-VSC-014
+function symbolOf(doc: vscode.TextDocument, item: SymbolItem): vscode.DocumentSymbol {
+  const { kind, name, id, line, start, end, lastLine, children } = item;
+  const symbol = new vscode.DocumentSymbol(
+    name,
+    id === undefined || id === name ? '' : id,
+    SYMBOL_KINDS[kind],
+    new vscode.Range(line, 0, lastLine, doc.lineAt(lastLine).text.length),
+    new vscode.Range(line, start, line, end),
+  );
+  symbol.children = children.map((c) => symbolOf(doc, c));
+  return symbol;
 }
 
 // @trace SPEC-VSC-003
