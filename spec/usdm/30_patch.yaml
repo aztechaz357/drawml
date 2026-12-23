@@ -56,6 +56,9 @@ requirements:
       - id: SPEC-PAT-032
         text: "クラスを、Draw.io のパレットから置いたときと同じ部品で作る。行を足す・消す・並べ替える・書き換えると、図の行も同じになる。残る行の見た目とクラスの位置は変えず、行を上から詰めて枠の高さを合わせる"
         text_en: "Create classes from the same parts as the Draw.io palette. Adding, deleting, reordering or editing lines does the same to the rows in the diagram. Remaining rows keep their style and the class keeps its position. Rows are stacked without gaps and the height of the frame follows"
+      - id: SPEC-PAT-033
+        text: "多重度のある線は、端の形を Draw.io のパレットと同じにして作る。書き換えると、端の形と点線だけを変える"
+        text_en: "Draw lines with multiplicities using the same ends as the Draw.io palette. Editing them changes only the ends and dashes"
       - id: SPEC-PAT-028
         text: "テキストで変えていないページは、図のファイルの中で 1 文字も変えない"
         text_en: "Do not change a single character of pages in the diagram file that were not changed in the text"

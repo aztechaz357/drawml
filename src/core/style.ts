@@ -2,6 +2,9 @@ import { iconName, iconOf } from './icons';
 import {
   type Arrow,
   type CardShape,
+  type Count,
+  type ErArrow,
+  erOf,
   type IconShape,
   isRelation,
   type Shape,
@@ -201,9 +204,44 @@ function withUml(style: string, arrow: UmlArrow): string {
   return write(map);
 }
 
+/** 多重度を表す端の形。大きさは Draw.io のパレットと同じく、指定しない。 */
+const ER_HEADS: Record<Count | '', string> = {
+  '': 'none',
+  '1': 'ERone',
+  '1..1': 'ERmandOne',
+  '0..1': 'ERzeroToOne',
+  '*': 'ERmany',
+  '0..*': 'ERzeroToMany',
+  '1..*': 'ERoneToMany',
+};
+const COUNT_OF = new Map(
+  Object.entries(ER_HEADS).map(([count, head]) => [head, count as Count | '']),
+);
+
+/** 両端が、多重度か何もなしの線なら、その矢印。 */
+// @trace SPEC-EXT-015
+function erArrowOf(style: string): ErArrow | undefined {
+  const [start, end] = [COUNT_OF.get(headOf(style, 'start')), COUNT_OF.get(headOf(style, 'end'))];
+  if (start === undefined || end === undefined || !(start || end)) return undefined;
+  return `${start}${styleValue(style, 'dashed') === '1' ? '---' : '--'}${end}`;
+}
+
+// @trace SPEC-PAT-033
+function withEr(style: string, arrow: ErArrow): string {
+  const { start, line, end } = erOf(arrow) as NonNullable<ReturnType<typeof erOf>>;
+  const map = read(erArrowOf(style) ? style : withoutHeads(style));
+  map.set('startArrow', ER_HEADS[start]).set('endArrow', ER_HEADS[end]);
+  if (line === '---') map.set('dashed', '1');
+  else map.delete('dashed');
+  return write(map);
+}
+
+/** 両端の形が、UML の関係や多重度を表すか。 */
+const hasMeaning = (style: string) => Boolean(umlArrowOf(style) ?? erArrowOf(style));
+
 export function arrowOf(style: string): Arrow {
-  const uml = umlArrowOf(style);
-  if (uml) return uml;
+  const known = umlArrowOf(style) ?? erArrowOf(style);
+  if (known) return known;
   const map = read(style);
   const start = (map.get('startArrow') ?? 'none') !== 'none';
   const end = (map.get('endArrow') ?? 'classic') !== 'none';
@@ -217,9 +255,10 @@ export function arrowOf(style: string): Arrow {
 // @trace SPEC-PAT-004 SPEC-PAT-027
 export function withArrow(style: string, written: Arrow): string {
   if (umlOf(written)) return withUml(style, written as UmlArrow);
-  const changed = withPlainArrow(umlArrowOf(style) ? withoutHeads(style) : style, written);
-  // 残した片側の形が、UML の関係に見えてしまうとき
-  return umlArrowOf(changed) ? withPlainArrow(withoutHeads(style), written) : changed;
+  if (erOf(written)) return withEr(style, written as ErArrow);
+  const changed = withPlainArrow(hasMeaning(style) ? withoutHeads(style) : style, written);
+  // 残した片側の形が、UML の関係や多重度に見えてしまうとき
+  return hasMeaning(changed) ? withPlainArrow(withoutHeads(style), written) : changed;
 }
 
 function withPlainArrow(style: string, written: Arrow): string {

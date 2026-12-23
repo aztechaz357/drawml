@@ -50,6 +50,9 @@ requirements:
       - id: SPEC-DSL-015
         text: "UML のクラスを「Dog [Dog] @class { … }」で書く。中には属性と操作を 1 行ずつ、区切り線を -- と書く。中の行は # で始まってもコメントにせず、id や矢印とも読まない。行がなければ { } を省ける"
         text_en: "Write a UML class as Dog [Dog] @class { … }, with one attribute or operation per line and -- for a dividing line. Lines inside are never read as comments, even if they start with #, nor as ids or arrows. The braces can be left out when there are no lines"
+      - id: SPEC-DSL-016
+        text: "ER 図の多重度を「顧客 1--0..* 注文」のように線の両端に書く。書けるのは 1・1..1・0..1・*・0..*・1..* で、片方だけでもよく、点線は 1---0..* と書く。書き間違いには、近い書き方を示す"
+        text_en: "Write ER multiplicities at the ends of a line, as in Customer 1--0..* Order. Each end can be 1, 1..1, 0..1, *, 0..* or 1..*, or be left out. A dashed line is written 1---0..*. When one is wrong, suggest the closest form"
       - id: SPEC-DSL-013
         text: "ページを「=== 名前」の見出しで分ける。id はページごとに独立する。見出しのないテキストは、最初のページだけを表す"
         text_en: "Separate pages with headings written as === Name. Ids are independent on each page. Text without headings stands for the first page only"

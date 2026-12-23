@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.19.0 (2026-12-24)
+
+- ER multiplicities can be written at the ends of a line: `Customer 1--0..* Order`. Each end can be `1`, `1..1`, `0..1`, `*`, `0..*` or `1..*`. When a line uses another notation, such as `1--n` or `||--o{`, a quick fix changes it to this form
+- Lines with these ends in the diagram now appear this way in the text. **Existing text that shows them as `->` or similar is updated the next time you save.** The lines in the diagram do not change
+- Fixed: an arrow written without spaces, such as `a->b`, blocked changes from the diagram when it had to become a UML relationship. Spaces are now added
+
 ## 0.18.0 (2026-12-24)
 
 - UML classes can be written as one block: `Dog [Dog] @class { … }`, with one attribute or operation per line and `--` for a dividing line. Adding, deleting or reordering lines does the same to the rows in the diagram, and the class stays where it is

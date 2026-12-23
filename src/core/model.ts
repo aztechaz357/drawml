@@ -37,10 +37,23 @@ export type UmlKind = (typeof UML)[number];
 export type UmlArrow = `-${UmlKind}->` | `<-${UmlKind}-`;
 const UML_ARROWS = UML.flatMap((kind): UmlArrow[] => [`-${kind}->`, `<-${kind}-`]);
 
+/** ER 図の多重度。線の端に書く（顧客 1--0..* 注文）。長いものから試せるように並べる。 */
+// @trace SPEC-DSL-016
+export const COUNTS = ['0..*', '0..1', '1..*', '1..1', '1', '*'] as const;
+export type Count = (typeof COUNTS)[number];
+export type ErArrow = `${Count | ''}${'--' | '---'}${Count | ''}`;
+export const ER_ARROWS = (['', ...COUNTS] as const).flatMap((start) =>
+  (['--', '---'] as const).flatMap((line) =>
+    (['', ...COUNTS] as const)
+      .filter((end) => start || end)
+      .map((end): ErArrow => `${start}${line}${end}`),
+  ),
+);
+
 /** 矢印の中に書ける、関係の種類。 */
 export const KINDS = [...RELATIONS, ...UML] as const;
 
-/** 矢印。+-- は包含で、+ の側が親。ダッシュを 1 本足すと点線になる。-(o- は、要求（半円）と提供（丸）のインターフェースの接続。 */
+/** 多重度のない矢印。+-- は包含で、+ の側が親。ダッシュを 1 本足すと点線になる。-(o- は、要求（半円）と提供（丸）のインターフェースの接続。 */
 // @trace SPEC-DSL-010
 export const ARROWS = [
   ...RELATION_ARROWS,
@@ -57,13 +70,21 @@ export const ARROWS = [
   '-(o-',
   '-o)-',
 ] as const;
-export type Arrow = (typeof ARROWS)[number];
+export type Arrow = (typeof ARROWS)[number] | ErArrow;
+const COUNT_PATTERN = COUNTS.map((c) => c.replace(/[.*]/g, '\\$&')).join('|');
+/** 「a --1」は 1 という id への矢印なので、多重度の外側には空白が要る。 */
+const ER_PATTERN = [
+  `(?<=\\s)(?:${COUNT_PATTERN})-{2,3}(?:(?:${COUNT_PATTERN})(?=\\s))?`,
+  `-{2,3}(?:${COUNT_PATTERN})(?=\\s)`,
+];
 /** 矢印に当てはまる、正規表現の一部。 */
-export const ARROW_PATTERN = ARROWS.map((a) => {
+export const ARROW_PATTERN = ARROWS.map((a): string => {
   // 「a <-inherit-b」は、inherit-b という id への矢印
   const rest = umlOf(a)?.isReversed ? '(?=\\s)' : '';
   return a.replace(/[()+]/g, '\\$&') + rest;
-}).join('|');
+})
+  .concat(ER_PATTERN)
+  .join('|');
 
 export interface DiagramNode {
   id: string;
@@ -92,6 +113,8 @@ export const isJoint = ({ arrow }: { arrow: Arrow }) => arrow === '-(o-' || arro
 export function flipArrow(arrow: Arrow): Arrow {
   const uml = umlOf(arrow);
   if (uml) return uml.isReversed ? `-${uml.kind}->` : `<-${uml.kind}-`;
+  const er = erOf(arrow);
+  if (er) return `${er.end}${er.line}${er.start}`;
   const mirror: Record<string, string> = { '<': '>', '>': '<', '(': ')', ')': '(' };
   const flipped = [...arrow].reverse().map((c) => mirror[c] ?? c);
   return flipped.join('') as Arrow;
@@ -101,6 +124,15 @@ export function flipArrow(arrow: Arrow): Arrow {
 export function umlOf(arrow: Arrow): { kind: UmlKind; isReversed: boolean } | undefined {
   const kind = UML.find((k) => arrow === `-${k}->` || arrow === `<-${k}-`);
   return kind && { kind, isReversed: arrow.startsWith('<') };
+}
+
+/** 多重度の付いた矢印なら、両端の多重度と線。付いていない端は空文字。 */
+export function erOf(
+  arrow: Arrow,
+): { start: Count | ''; line: '--' | '---'; end: Count | '' } | undefined {
+  const [, start, line, end] = /^([^-<+]*)(--|---)([^->]*)$/.exec(arrow) ?? [];
+  if (!start && !end) return undefined;
+  return { start: start as Count | '', line: line as '--' | '---', end: end as Count | '' };
 }
 
 export const isRelation = (arrow: Arrow): arrow is Relation =>

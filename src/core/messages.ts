@@ -38,6 +38,8 @@ const en = {
     `Unknown shape "@${shape}"${close ? `. Did you mean @${close}?` : ''}`,
   unknownRelation: (kind: string, close: string | undefined, all: string) =>
     `Unknown relationship "-${kind}->". ${close ? `Did you mean -${close}->?` : `Use one of: ${all}`}`,
+  unknownCount: (written: string, close: string | undefined, all: string) =>
+    `Cannot read the multiplicity in "${written}". ${close ? `Did you mean ${close}?` : `Write one of these at each end: ${all}`}`,
   changeTo: (fix: string) => `Change to ${fix}`,
   relationLabel: 'A relationship such as -satisfy-> cannot have a label',
   outsidePage: 'Write this under a page heading (=== Name)',
@@ -122,6 +124,8 @@ const ja: typeof en = {
     `「@${shape}」という形はありません${close ? `。@${close} のことですか？` : ''}`,
   unknownRelation: (kind, close, all) =>
     `「-${kind}->」という関係はありません。${close ? `「-${close}->」のことですか？` : `使える種類: ${all}`}`,
+  unknownCount: (written, close, all) =>
+    `「${written}」の多重度を読み取れません。${close ? `「${close}」のことですか？` : `端に書けるもの: ${all}`}`,
   changeTo: (fix) => `${fix} に直す`,
   relationLabel: '「-satisfy->」などの関係には、ラベルを付けられません',
   outsidePage: 'ページの見出し（=== 名前）の下に書いてください',

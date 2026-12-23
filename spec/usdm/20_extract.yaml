@@ -50,6 +50,9 @@ requirements:
       - id: SPEC-EXT-014
         text: "UML のパレットから置いたクラスを、行ごと 1 つのノードとして読む。行でないものが混ざる、行に線がつながっているなど形が崩れていれば、グループとして読む"
         text_en: "Read a class placed from the UML palette as one node together with its rows. If its form is broken, such as other shapes among the rows or a line attached to a row, read it as a group"
+      - id: SPEC-EXT-015
+        text: "ER 図の線の両端の形を、多重度として読む。多重度でない矢じりと組になっていれば、ふつうの矢印として読む"
+        text_en: "Read the ends of ER lines as multiplicities. If one end is another kind of arrowhead, read the line as an ordinary arrow"
       - id: SPEC-EXT-009
         text: 図にある AWS と Azure のアイコンを、その名前で読む
         text_en: "Read AWS and Azure icons in a diagram by name"

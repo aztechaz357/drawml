@@ -1,4 +1,13 @@
-import { ARROWS, canonical, type Diagram, type DiagramNode, isRelation } from '../src/core/model';
+import {
+  ARROWS,
+  type Arrow,
+  canonical,
+  type Diagram,
+  type DiagramNode,
+  ER_ARROWS,
+  erOf,
+  isRelation,
+} from '../src/core/model';
 
 /** 種を決めた乱数（mulberry32）。失敗を同じ形で再現できる。 */
 export function random(seed: number): (n: number) => number {
@@ -57,7 +66,7 @@ export function mutate(d: Diagram, rnd: (n: number) => number, serial: () => num
         break;
       case 4: {
         const other = pick(nodes);
-        const arrow = ARROWS[rnd(ARROWS.length)] ?? '->';
+        const arrow = pick<Arrow>(rnd(4) ? [...ARROWS] : ER_ARROWS) ?? '->';
         if (node && other && node !== other) {
           edges.push({
             source: node.id,
@@ -79,6 +88,7 @@ export function mutate(d: Diagram, rnd: (n: number) => number, serial: () => num
       default: {
         const edge = pick(edges);
         if (edge && isRelation(edge.arrow)) edge.arrow = rnd(2) ? '-verify->' : '-copy->';
+        else if (edge && erOf(edge.arrow) && rnd(2)) edge.arrow = pick(ER_ARROWS) ?? '->';
         else if (edge) edge.label = `e${serial()}`;
       }
     }

@@ -44,6 +44,9 @@ requirements:
       - id: SPEC-PUL-013
         text: "図でのクラスの行の変更を、変わった行だけに取り込む。テキストと図で別の行を変えていれば両方を残し、同じところを変えていればテキスト側を使い、知らせる"
         text_en: "Bring changes to the rows of a class into only the lines that changed. If the text and the diagram changed different lines, keep both. If they changed the same place, use the text and tell the user"
+      - id: SPEC-PUL-014
+        text: "図の線の端が多重度なら、その書き方で矢印に書く。-> などと書いた前からの行も、図の線を変えずに書き換える。詰めて書いた矢印には、読み取れるように空白を足す"
+        text_en: "Write multiplicities at the ends of a line into the arrow. Older lines written with -> and the like are rewritten too, without changing the line in the diagram. Add spaces around an arrow written without them, so that it can still be read"
       - id: SPEC-PUL-010
         text: "図でのページの追加・削除・名前の変更を、見出しに取り込む。両方で変えたページは消さずに知らせる"
         text_en: "Bring pages added, deleted or renamed in the diagram into the headings. Pages changed on both sides are kept, and the user is told"
