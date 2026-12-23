@@ -52,6 +52,8 @@ Unreadable ids such as `sXNEu…-1` are replaced with ids based on the labels. T
 
 **Rename an id**: put the cursor on it and press F2. Every arrow and group that uses it changes too, and the shape keeps its position and look when you save.
 
+**Find your way around**: pages, groups and shapes appear nested in the Outline view of the Explorer and in the breadcrumbs. Select one to go to the line that defines it. In the editor, press Ctrl+Shift+O (Cmd+Shift+O on Mac) to filter them by name.
+
 ## Syntax
 
 | Element     | How to write it                                                                                                              |

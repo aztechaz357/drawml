@@ -36,6 +36,7 @@ flowchart TD
 | `core/pages.ts`                   | Cuts the diagram into pages, runs extract, patch and pull on one page at a time, and puts the result back |
 | `core/rename.ts`                  | Finds ids in text, and pairs up nodes whose id changed                                                    |
 | `core/complete.ts`                | Finds where an id is being written, and the ids to suggest                                                |
+| `core/symbols.ts`                 | Lists pages, groups and shapes, nested as written                                                         |
 | `core/messages.ts`                | On-screen messages in English and Japanese. The extension picks the language at startup                   |
 
 ## 3. Applying changes (three-way comparison)

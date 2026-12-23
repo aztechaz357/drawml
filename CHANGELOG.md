@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.0 (2026-12-24)
+
+- Pages, groups and shapes now appear in the VS Code outline and breadcrumbs, nested as written, with their labels and ids. Select one to go to the line that defines it. Lines with mistakes are skipped, and the rest is still listed
+
 ## 0.13.0 (2026-12-24)
 
 - The order of pages is now synced. Move a heading with its contents to reorder the pages in the diagram, or reorder them in Draw.io to reorder the text. Comments directly above a heading, after a blank line, move with that page. If both sides were reordered differently, the order in the text is used and drawml tells you

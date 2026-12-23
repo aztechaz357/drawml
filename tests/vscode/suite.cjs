@@ -199,6 +199,27 @@ const tests = {
     assert.equal(edit.entries()[0][1].length, 1);
   },
 
+  // @verifies SPEC-VSC-014
+  async 'SIT-18 ページ・グループ・図形が、VS Code のアウトラインに出る'() {
+    const text = '=== First\ngroup g [Cloud] {\n  a [Alpha]\n}\n??\n=== Second\nb [Bee]\n';
+    writeFileSync(path('outline.drawml'), text);
+    const doc = await open('outline.drawml');
+    const command = 'vscode.executeDocumentSymbolProvider';
+    let symbols;
+    await until(async () => {
+      symbols = await vscode.commands.executeCommand(command, doc.uri);
+      return symbols?.length > 0;
+    }, 'アウトラインの用意');
+    const show = (list) => list.map((s) => [s.name, s.detail, show(s.children)]);
+    assert.deepEqual(show(symbols), [
+      ['First', '', [['Cloud', 'g', [['Alpha', 'a', []]]]]],
+      ['Second', '', [['Bee', 'b', []]]],
+    ]);
+    const alpha = symbols[0].children[0].children[0];
+    assert.equal(doc.getText(alpha.selectionRange), 'a');
+    assert.equal(alpha.selectionRange.start.line, 2);
+  },
+
   // @verifies SPEC-VSC-005
   async 'SIT-06 図を保存すると、コメントを残したまま .drawml に入る'() {
     const doc = await open('web-service.drawml');
