@@ -1,9 +1,10 @@
-import { closestRelation, closestShape, resolveShape } from './icons';
+import { closestCount, closestRelation, closestShape, resolveShape } from './icons';
 import { tidy } from './label';
 import { t } from './messages';
 import {
   ARROW_PATTERN,
   type Arrow,
+  COUNTS,
   DIVIDER,
   type Diagram,
   type DiagramEdge,
@@ -37,6 +38,12 @@ export const NODE = new RegExp(
 export const FIELD = /^(id|text)\s*:\s*(.*)$/d;
 export const EDGE = new RegExp(
   `^(${ID_PATTERN})\\s*(${ARROW_PATTERN})\\s*(${ID_PATTERN})\\s*(?::\\s*(.*))?$`,
+  'du',
+);
+/** 多重度を書こうとしたらしい行。 */
+const NEAR_COUNT = '[\\d.*nmNM|{}o]*';
+const UNKNOWN_COUNT = new RegExp(
+  `^${ID_PATTERN}\\s+((${NEAR_COUNT})\\s*(-{1,3})\\s*(${NEAR_COUNT}))\\s+${ID_PATTERN}\\s*(?::.*)?$`,
   'du',
 );
 const UNKNOWN_RELATION = new RegExp(
@@ -131,7 +138,7 @@ export function parse(text: string): ParseResult {
     const edge = EDGE.exec(body);
     if (edge) {
       const [, source, arrow, target] = edge as unknown as [string, string, Arrow, string];
-      const targetStart = raw.indexOf(target, indent + source.length + arrow.length);
+      const targetStart = indent + (edge.indices?.[3]?.[0] ?? 0);
       edgeEnds.push({ id: source, line, start: indent }, { id: target, line, start: targetStart });
       if (isRelation(arrow) && edge[4]) {
         fail(line, raw.lastIndexOf(edge[4]), edge[4].length, t().relationLabel);
@@ -147,6 +154,23 @@ export function parse(text: string): ParseResult {
       const close = closestRelation(kind);
       const message = t().unknownRelation(kind, close, KINDS.join(', '));
       fail(line, indent + start - 1, kind.length + 3, message, close && `-${close}->`);
+      return;
+    }
+    const count = UNKNOWN_COUNT.exec(body);
+    if (count && (count[2] || count[4])) {
+      const [, written, start, dashes, end] = count as unknown as [
+        string,
+        string,
+        string,
+        string,
+        string,
+      ];
+      const near = [closestCount(start), closestCount(end)];
+      const fix = near.includes(undefined)
+        ? undefined
+        : `${near[0]}${dashes === '---' ? '---' : '--'}${near[1]}`;
+      const at = indent + (count.indices?.[1]?.[0] ?? 0);
+      fail(line, at, written.length, t().unknownCount(written, fix, COUNTS.join(', ')), fix);
       return;
     }
     const node = NODE.exec(body);

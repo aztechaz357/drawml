@@ -1,6 +1,6 @@
 // AWS と Azure のアイコン。名前と、Draw.io のスタイルとの対応
 import { AWS, AZURE } from './icons.data.ts';
-import { type IconShape, KINDS, SHAPES, type Shape } from './model.ts';
+import { COUNTS, type Count, type IconShape, KINDS, SHAPES, type Shape } from './model.ts';
 
 export interface Icon {
   name: IconShape;
@@ -163,6 +163,30 @@ export function closestRelation(written: string): string | undefined {
   const near = KINDS.map((kind) => ({ kind, score: distance(loose(kind), key, 4) }));
   near.sort((a, b) => a.score - b.score);
   return near.find(({ score }) => score < 4 && score < key.length / 2)?.kind;
+}
+
+/** 多重度の、よくある別の書き方。crow's foot の記号は Mermaid や PlantUML で使う。 */
+const COUNT_NAMES: Record<string, Count> = {
+  n: '*',
+  m: '*',
+  '0..n': '0..*',
+  '0..m': '0..*',
+  '1..n': '1..*',
+  '1..m': '1..*',
+  '||': '1..1',
+  '|o': '0..1',
+  'o|': '0..1',
+  '}o': '0..*',
+  'o{': '0..*',
+  '}|': '1..*',
+  '|{': '1..*',
+};
+
+/** 書き間違いに近い多重度。何も書いていなければ空文字、分からなければ undefined。 */
+// @trace SPEC-DSL-016
+export function closestCount(written: string): Count | '' | undefined {
+  const key = written.toLowerCase();
+  return key === '' ? '' : (COUNTS.find((c) => c === key) ?? COUNT_NAMES[key]);
 }
 
 /** 1 文字の追加・削除・置き換えで数えた違い。limit 以上なら数えきらずに limit を返す。 */

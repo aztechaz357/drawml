@@ -60,17 +60,18 @@ Unreadable ids such as `sXNEu…-1` are replaced with ids based on the labels. T
 
 ## Syntax
 
-| Element     | How to write it                                                                                                              |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Node        | `id [Label]`, or `id [Label] @cylinder` to set a shape                                                                       |
-| Group       | `group id [Label] { … }` (groups can be nested)                                                                              |
-| Arrow       | `a -> b : Label`. Also `<-`, `<->` and `--` (no arrowhead). Add one more dash for a dashed line: `-->`, `<--`, `<-->`, `---` |
-| Interface   | `a -(o- b : Label`: `a` requires (half circle) and `b` provides (circle). The reverse is `a -o)- b`                          |
-| Requirement | `id [Name] @requirement { … }`. See [SysML requirement diagrams](#sysml-requirement-diagrams)                                |
-| Class       | `id [Name] @class { … }`. See [UML classes](#uml-classes)                                                                    |
-| Page        | A heading: `=== Name`. See [Pages](#pages)                                                                                   |
-| Line break  | `\n`                                                                                                                         |
-| Comment     | `#` at the start of a line                                                                                                   |
+| Element           | How to write it                                                                                                              |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Node              | `id [Label]`, or `id [Label] @cylinder` to set a shape                                                                       |
+| Group             | `group id [Label] { … }` (groups can be nested)                                                                              |
+| Arrow             | `a -> b : Label`. Also `<-`, `<->` and `--` (no arrowhead). Add one more dash for a dashed line: `-->`, `<--`, `<-->`, `---` |
+| Interface         | `a -(o- b : Label`: `a` requires (half circle) and `b` provides (circle). The reverse is `a -o)- b`                          |
+| Multiplicity (ER) | `a 1--0..* b`. See [ER diagrams](#er-diagrams-multiplicity)                                                                  |
+| Requirement       | `id [Name] @requirement { … }`. See [SysML requirement diagrams](#sysml-requirement-diagrams)                                |
+| Class             | `id [Name] @class { … }`. See [UML classes](#uml-classes)                                                                    |
+| Page              | A heading: `=== Name`. See [Pages](#pages)                                                                                   |
+| Line break        | `\n`                                                                                                                         |
+| Comment           | `#` at the start of a line                                                                                                   |
 
 Shapes: `rect` `rounded` `ellipse` `diamond` `hexagon` `cylinder` `cloud` `actor` `document` `note` `text`
 
@@ -177,6 +178,30 @@ Dog -compose-> Tail   : 1
 
 They can also be written the other way round, as in `part <-compose- whole`. Lines placed from the Draw.io palette are read in this form, in the direction they were drawn.
 
+### ER diagrams: multiplicity
+
+Write how many of each side there are at the two ends of the line. `Customer 1--0..* Order` means that one customer has any number of orders.
+
+```text
+Customer [Customer]
+Order    [Order]
+Item     [Order item]
+
+Customer 1--0..*    Order : places
+Order    1..1--1..* Item
+```
+
+| At the end | Meaning      | In the diagram         |
+| ---------- | ------------ | ---------------------- |
+| `1`        | One          | One bar                |
+| `1..1`     | Exactly one  | Two bars               |
+| `0..1`     | Zero or one  | Circle and bar         |
+| `*`        | Many         | Crow's foot            |
+| `0..*`     | Zero or more | Circle and crow's foot |
+| `1..*`     | One or more  | Bar and crow's foot    |
+
+You can write only one end, as in `a --0..* b`, and one more dash makes the line dashed, as in `a 1---0..* b`. Put spaces on both sides: `a --1` is an arrow to the id `1`. Lines placed from the ER palette of Draw.io are read in this form too.
+
 ### Other shapes: UML, electrical and more
 
 Draw.io has many more shapes, and **drawml keeps the ones it does not know as they are**: shape, colors and size do not change, and you can still edit the label and arrows in the text. Such a node simply has no `@shape`.
@@ -191,7 +216,7 @@ You cannot create those shapes from text yet. Draw them in Draw.io, then edit th
 | SysML requirements                | Works well      | See [how to write them](#sysml-requirement-diagrams). Callout notes appear as ordinary shapes                                                         |
 | Circuit                           | Partly          | Connections are shown, but not which terminal of a part a wire is attached to                                                                         |
 | Class                             | Works well      | See [classes](#uml-classes) and [relationships](#uml-class-relationships). Classes drawn as a single shape with lines inside are sections (see below) |
-| ER (tables)                       | Partly          | Names can be edited, but the text is long because every row is a group. Cardinality is not shown                                                      |
+| ER (tables)                       | Partly          | Names can be edited, but the text is long because every row is a group. See [multiplicity](#er-diagrams-multiplicity)                                 |
 | Blocks with sections (SysML, UML) | Partly          | If a shape is divided by lines inside its label, editing that label removes the lines. drawml warns you                                               |
 | Sequence                          | Not suited      | Only lifelines appear. Messages not attached to a shape stay in the diagram but are not shown                                                         |
 

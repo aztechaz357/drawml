@@ -160,11 +160,18 @@ export class Outline {
     return NODE.exec(item.text.trim())?.[3] as Shape | undefined;
   }
 
+  // @trace SPEC-PUL-014
   setEdge(item: Item, name: 'source' | 'target' | 'arrow' | 'label', value: string): void {
     const part = { source: 1, arrow: 2, target: 3, label: 4 }[name];
     const range = this.range(item, EDGE, part);
     if (name !== 'label') {
-      if (range) this.splice(item, range, value);
+      if (!range) return;
+      const [before, after] = [item.text.slice(0, range[0]), item.text.slice(range[1])];
+      // 「a->b」を「a-inherit->b」にすると、id の一部と紛れる
+      const isSpaced = name === 'arrow' && /[\w*]/.test(value);
+      const left = isSpaced && /\S$/.test(before) ? ' ' : '';
+      const right = isSpaced && /^\S/.test(after) ? ' ' : '';
+      this.splice(item, range, `${left}${value}${right}`);
     } else if (value === '') {
       const end = this.range(item, EDGE, 3)?.[1] ?? item.text.length;
       item.text = item.text.slice(0, end);
