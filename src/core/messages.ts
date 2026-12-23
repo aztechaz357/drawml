@@ -35,6 +35,7 @@ const en = {
   unknownRelation: (kind: string, close: string | undefined, all: string) =>
     `Unknown relationship "-${kind}->". ${close ? `Did you mean -${close}->?` : `Use one of: ${all}`}`,
   relationLabel: 'A relationship such as -satisfy-> cannot have a label',
+  outsidePage: 'Write this under a page heading (=== Name)',
   idOutsideGroup: 'A line with only an id must be inside a group',
   unreadableLine: 'Cannot understand this line',
   unclosedGroup: (id: string) => `Group "${id}" is not closed (missing })`,
@@ -70,6 +71,12 @@ const en = {
     `The diagram has ${count(n, 'item')} not in the text. Kept, because the previous text is unknown`,
 
   // 図 → テキスト
+  keptPage: (name: string) =>
+    `Page "${name}" was removed from the text but changed in the diagram, so it was kept`,
+  bothRenamed: (name: string) =>
+    `The page was renamed in both the text and the diagram ("${name}"). The text was kept`,
+  pageHasMore: (name: string) =>
+    `Page "${name}" was not deleted: it has items not shown in the text. Delete it in Draw.io`,
   cannotExpress: 'The changes in the diagram cannot be written as text, so they were not applied',
   keptChanged: (name: string) =>
     `"${name}" was deleted in the diagram but changed in the text, so it was kept`,
@@ -95,7 +102,6 @@ const en = {
   recreate: 'Recreate',
   hiddenShapes: (n: number) =>
     `${count(n, 'shape')} without labels or arrows ${n === 1 ? 'is' : 'are'} not shown in the text`,
-  firstPageOnly: (n: number) => `Only the first of ${count(n, 'page')} is used`,
 };
 
 const ja: typeof en = {
@@ -108,6 +114,7 @@ const ja: typeof en = {
   unknownRelation: (kind, close, all) =>
     `「-${kind}->」という関係はありません。${close ? `「-${close}->」のことですか？` : `使える種類: ${all}`}`,
   relationLabel: '「-satisfy->」などの関係には、ラベルを付けられません',
+  outsidePage: 'ページの見出し（=== 名前）の下に書いてください',
   idOutsideGroup: 'id だけの行は、グループの中で使います',
   unreadableLine: '読み取れない行です',
   unclosedGroup: (id) => `グループ「${id}」が閉じられていません（} がありません）`,
@@ -136,6 +143,11 @@ const ja: typeof en = {
   keptUnknown: (n) =>
     `テキストにないものが図に ${n} 個あります。前回の内容が分からないため、消さずに残しました`,
 
+  keptPage: (name) => `ページ「${name}」はテキストで消されていますが、図で変えているため残します`,
+  bothRenamed: (name) =>
+    `ページの名前を、テキストと図（「${name}」）の両方で変えています。テキスト側を残しました`,
+  pageHasMore: (name) =>
+    `ページ「${name}」には、テキストに出ていないものがあるため、消しませんでした。Draw.io で消してください`,
   cannotExpress: '図の変更をテキストの書き方で表せないため、取り込みませんでした',
   keptChanged: (name) => `「${name}」は図で消されていますが、テキスト側で変えているため残します`,
   keptUsed: (name) => `「${name}」は図で消されていますが、テキスト側で使っているため残します`,
@@ -156,7 +168,6 @@ const ja: typeof en = {
   confirmRecreate: (file) => `${file} を図の内容で作り直しますか？ 書いたコメントは消えます。`,
   recreate: '作り直す',
   hiddenShapes: (n) => `ラベルのない図形など ${n} 個は、テキストに出していません`,
-  firstPageOnly: (n) => `${n} ページのうち、最初のページだけを扱います`,
 };
 
 export const messages = { en, ja };

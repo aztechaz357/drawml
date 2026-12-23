@@ -13,7 +13,6 @@ export interface ExtractResult {
   xml: string;
   /** テキストに出さなかった図形と線の数。 */
   hidden: number;
-  pages: number;
 }
 
 /** 図から読んだ構造と、矢印ごとの元の線か接続（edges と同じ順）。 */
@@ -30,7 +29,7 @@ export function extract(source: string): ExtractResult {
   if (renamed.size > 0) file.rename(renamed);
   const { diagram, hidden } = readDiagram(file);
   const xml = renamed.size > 0 ? file.serialize() : source;
-  return { text: format(diagram), xml, hidden, pages: file.pages };
+  return { text: format(diagram), xml, hidden };
 }
 
 /** keep にある id は、ラベルも矢印もなくても残す。balls にある丸は、1 行にまとめず図形として読む。 */

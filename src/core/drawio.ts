@@ -4,7 +4,8 @@ import { t } from './messages';
 
 export class DrawioError extends Error {}
 
-const EMPTY = `<mxfile host="drawml">
+/** 何も描いていない図。 */
+export const EMPTY = `<mxfile host="drawml">
   <diagram name="Page-1" id="page-1">
     <mxGraphModel grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
       <root>
@@ -149,6 +150,8 @@ export class DrawioFile {
     private readonly doc: Document,
     private readonly root: Element,
     readonly pages: number,
+    /** mxfile がなく、図の中身だけのファイルか。 */
+    readonly isBare = false,
   ) {
     for (const outer of childElements(root)) {
       const inner =
@@ -166,7 +169,7 @@ export class DrawioFile {
     const text = source.trim() === '' ? EMPTY : source;
     const doc = parseXml(text);
     const top = doc.documentElement as Element;
-    if (top.tagName === 'mxGraphModel') return new DrawioFile(text, doc, rootOf(top), 1);
+    if (top.tagName === 'mxGraphModel') return new DrawioFile(text, doc, rootOf(top), 1, true);
     if (top.tagName !== 'mxfile') {
       throw new DrawioError(t().notDrawio);
     }

@@ -169,6 +169,36 @@ const tests = {
     await until(() => !figure.isDirty, '図の保存');
   },
 
+  // @verifies SPEC-EXT-008 SPEC-PAT-028 SPEC-PAT-029 SPEC-VSC-013
+  async 'SIT-17 複数ページの図を取り出し、1 ページだけを変えても、ほかのページは変わらない'() {
+    writeFileSync(path('pages.drawml'), '=== First\na [Alpha]\n\n=== Second\na [Beta]\nb [Bee]\n');
+    const made = await open('pages.drawml');
+    await replace(made, '[Bee]', '[Bravo]');
+    await made.save();
+    await until(
+      () => existsSync(path('pages.drawio')) && read('pages.drawio').includes('</mxfile>'),
+      '2 ページの図ができる',
+    );
+    writeFileSync(path('book.drawio'), read('pages.drawio'));
+    await vscode.commands.executeCommand('drawml.extract', vscode.Uri.file(path('book.drawio')));
+    const doc = await open('book.drawml');
+    assert.equal(doc.getText(), '=== First\na [Alpha]\n\n=== Second\na [Beta]\nb [Bravo]\n');
+
+    const pageOf = (n) => read('book.drawio').match(/<diagram[\s\S]*?<\/diagram>/g)[n];
+    const first = pageOf(0);
+    await replace(doc, '=== Second\na [Beta]', '=== Renamed\na [Gamma]');
+    await doc.save();
+    await until(() => read('book.drawio').includes('Gamma'), '2 ページ目への反映');
+    assert.match(pageOf(1), /name="Renamed"/);
+    assert.equal(pageOf(0), first);
+
+    // F2 は、同じページの id だけを変える
+    const command = 'vscode.executeDocumentRenameProvider';
+    const at = new vscode.Position(4, 0);
+    const edit = await vscode.commands.executeCommand(command, doc.uri, at, 'z');
+    assert.equal(edit.entries()[0][1].length, 1);
+  },
+
   // @verifies SPEC-VSC-005
   async 'SIT-06 図を保存すると、コメントを残したまま .drawml に入る'() {
     const doc = await open('web-service.drawml');

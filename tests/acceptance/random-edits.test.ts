@@ -2,103 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { DrawioFile } from '../../src/core/drawio';
 import { readDiagram } from '../../src/core/extract';
 import { format } from '../../src/core/formatter';
-import {
-  ARROWS,
-  canonical,
-  type Diagram,
-  type DiagramNode,
-  isRelation,
-} from '../../src/core/model';
+import type { Diagram } from '../../src/core/model';
 import { parse } from '../../src/core/parser';
 import { patch } from '../../src/core/patch';
 import { pull } from '../../src/core/pull';
-
-/** 種を決めた乱数（mulberry32）。失敗を同じ形で再現できる。 */
-function random(seed: number): (n: number) => number {
-  let a = seed;
-  return (n) => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) % n;
-  };
-}
-
-function mutate(d: Diagram, rnd: (n: number) => number, serial: () => number): Diagram {
-  const nodes = d.nodes.map((n) => ({ ...n }));
-  let edges = d.edges.map((e) => ({ ...e }));
-  const pick = <T>(list: T[]): T | undefined => list[rnd(list.length || 1)];
-  const inside = (id: string, outer: string): boolean => {
-    for (let at: string | null = id; at; at = nodes.find((n) => n.id === at)?.parent ?? null) {
-      if (at === outer) return true;
-    }
-    return false;
-  };
-  for (let i = 0; i < 3; i++) {
-    const node = pick(nodes);
-    const group = pick(nodes.filter((n) => n.group));
-    const parent = rnd(2) && group ? group.id : null;
-    switch (rnd(7)) {
-      case 0:
-      case 1: {
-        const id = `n${serial()}`;
-        const made: DiagramNode = { id, label: `ラベル ${id}`, parent, group: rnd(3) === 0 };
-        if (!made.group) {
-          const shape = ([undefined, 'cylinder', 'requirement', 'block'] as const)[rnd(4)];
-          if (shape) made.shape = shape;
-          if (shape === 'requirement') made.requirement = { id, text: `本文 ${id}` };
-        }
-        nodes.push(made);
-        break;
-      }
-      case 2:
-        if (node?.requirement && rnd(2)) {
-          node.requirement = { ...node.requirement, text: `変更 "<${serial()}>"\n2 行目` };
-        } else if (node) node.label = `変更 <${serial()}>\n2 行目`;
-        break;
-      case 3:
-        if (node && !(parent && inside(parent, node.id))) node.parent = parent;
-        break;
-      case 4: {
-        const other = pick(nodes);
-        const arrow = ARROWS[rnd(ARROWS.length)] ?? '->';
-        if (node && other && node !== other) {
-          edges.push({
-            source: node.id,
-            target: other.id,
-            label: rnd(2) && !isRelation(arrow) ? `e${serial()}` : '',
-            arrow,
-          });
-        }
-        break;
-      }
-      case 5:
-        if (node) {
-          const gone = new Set([node.id]);
-          for (const n of nodes) if (n.parent === node.id) n.parent = node.parent;
-          nodes.splice(nodes.indexOf(node), 1);
-          edges = edges.filter((e) => !gone.has(e.source) && !gone.has(e.target));
-        }
-        break;
-      default: {
-        const edge = pick(edges);
-        if (edge && isRelation(edge.arrow)) edge.arrow = rnd(2) ? '-verify->' : '-copy->';
-        else if (edge) edge.label = `e${serial()}`;
-      }
-    }
-  }
-  return { nodes, edges };
-}
-
-const shape = (d: Diagram) => ({
-  nodes: d.nodes
-    .map((n) => JSON.stringify([n.id, n.label, n.parent, n.group, n.shape, n.requirement]))
-    .sort(),
-  edges: d.edges
-    .map(canonical)
-    .map((e) => [e.source, e.arrow, e.target, e.label].join('|'))
-    .sort(),
-});
+import { mutate, random, shape } from '../random';
 
 // 多くの組み合わせを試すので、遅い CI でも時間切れにしない
 describe('編集と保存を繰り返す', { timeout: 30_000 }, () => {

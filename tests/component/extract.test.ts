@@ -130,10 +130,4 @@ describe('図からテキストを作る', () => {
     expect(() => extract('こんにちは')).toThrow(DrawioError);
     expect(() => extract('<mxfile><diagram>%%%</diagram></mxfile>')).toThrow(DrawioError);
   });
-
-  // @verifies SPEC-EXT-008
-  it('UT-EXT-11 2 ページ以上あることを知らせる', () => {
-    const two = SAMPLE.replace('</mxfile>', '<diagram name="P2" id="p2"></diagram></mxfile>');
-    expect(extract(two).pages).toBe(2);
-  });
 });

@@ -47,7 +47,7 @@ interface Mention {
   start: number;
 }
 
-function unescapeLabel(label: string): string {
+export function unescapeLabel(label: string): string {
   return label.replace(/\\([n\\])/g, (_, c: string) => (c === 'n' ? '\n' : '\\'));
 }
 

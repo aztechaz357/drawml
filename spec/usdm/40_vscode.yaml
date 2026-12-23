@@ -38,6 +38,9 @@ requirements:
       - id: SPEC-VSC-012
         text: 矢印の端とグループの中で、定義済みの id をラベル付きで候補に出す。id でもラベルでも探せる
         text_en: "List the defined ids with their labels at both ends of an arrow and inside groups. They can be searched by id or label"
+      - id: SPEC-VSC-013
+        text: "id の候補と名前の変更は、カーソルのあるページの中だけを対象にする"
+        text_en: "Id suggestions and Rename Symbol work only within the page at the cursor"
       - id: SPEC-VSC-009
         text: "@ を打つと、使える形とアイコンの名前を候補に出す"
         text_en: "Typing @ lists the shapes and icons that can be used"

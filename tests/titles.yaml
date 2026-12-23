@@ -26,7 +26,6 @@ UT-EXT-07: { en: Shapes wrapped in UserObject or object, ja: UserObject・object
 UT-EXT-08: Label placed separately on a line
 UT-EXT-09: Shapes on other layers are read as outside any group
 UT-EXT-10: An empty file is an empty diagram, and content that is not Draw.io is an error
-UT-EXT-11: Reports that there are two or more pages
 UT-LBL-01: { en: Converts HTML labels to plain text, ja: HTML のラベルを文字だけにする }
 UT-LBL-02: Reads non-HTML labels as they are
 UT-LBL-03: Escapes new labels correctly as HTML
@@ -189,3 +188,17 @@ UT-REL-06: Switches between relationships, containment and plain arrows from eit
 UT-REL-07: Keeps older relationships written as labels, and uses the new form when the kind changes in the diagram
 UT-REL-08: Keeps the text and tells the user when the kind changed on both sides, without creating mistakes
 UT-REL-09: Does not mix up different relationships between the same two shapes
+UT-PAG-01: Extracts every page under a heading, and changes no character if nothing changed
+UT-PAG-02: Editing one page changes no character of the others, including compressed ones
+UT-PAG-03: Ids are independent on each page, and mistakes are reported on their original line
+UT-PAG-04: Adding a heading creates a page after the page above it
+UT-PAG-05: Removing a heading and its contents deletes the page, unless it has items not in the text
+UT-PAG-06: Renames pages from the text and from the diagram
+UT-PAG-07: Brings in pages added or deleted in the diagram, keeping comments
+UT-PAG-08: Keeps a page removed from the text if it also changed in the diagram, and tells the user
+UT-PAG-09: Older text without headings covers only the first page, and adding a heading covers every page
+UT-PAG-10: Does not mix up pages with the same name
+UT-PAG-11: Suggests and renames ids only within the same page
+UT-PAG-12: Unsaved text only takes in changes, without changing pages in the diagram
+AT-03: Pages keep the same structure when both sides change repeatedly, and syncing again changes nothing
+SIT-17: Every page is extracted, edited and renamed from text without touching the others
