@@ -1,8 +1,9 @@
-import { escapeLabel } from './formatter';
+import { escapeLabel, requirementLines } from './formatter';
 import type { DiagramEdge, DiagramNode, Shape } from './model';
-import { EDGE, GROUP, NODE, REF } from './parser';
+import { EDGE, FIELD, GROUP, NODE, REF } from './parser';
+import { isSysml } from './sysml';
 
-/** テキストの 1 行。グループなら、中の行と閉じる行も持つ。 */
+/** テキストの 1 行。グループと要求なら、中の行と閉じる行も持つ。 */
 export interface Item {
   kind: 'node' | 'group' | 'ref' | 'edge' | 'other';
   text: string;
@@ -30,14 +31,18 @@ export class Outline {
       const body = line.trim();
       const here = open.at(-1)?.children ?? this.root;
       const isCode = !body.startsWith('#');
+      if (open.at(-1)?.kind === 'node' && body !== '}') {
+        here.push({ kind: 'other', text: line });
+        continue;
+      }
       const id = isCode ? (GROUP.exec(body) ?? NODE.exec(body))?.[1] : undefined;
       if (isCode && body === '}') {
         const group = open.pop();
         if (group) group.close = line;
       } else if (id !== undefined) {
-        const item: Item = { kind: 'node', text: line, id };
-        if (GROUP.test(body)) {
-          item.kind = 'group';
+        const isGroup = GROUP.test(body);
+        const item: Item = { kind: isGroup ? 'group' : 'node', text: line, id };
+        if (isGroup || NODE.exec(body)?.[4]) {
           item.children = [];
           open.push(item);
         }
@@ -86,13 +91,38 @@ export class Outline {
     }
   }
 
-  setShape(id: string, shape: Shape | undefined): void {
+  setShape({ id, shape, requirement }: DiagramNode): void {
     const item = this.definitions.get(id) as Item;
     if (item.kind === 'group') return;
+    if (item.children) {
+      item.text = item.text.trimEnd().slice(0, -1).trimEnd();
+      delete item.children;
+      delete item.close;
+    }
     const range = this.range(item, NODE, 3);
     if (range && shape) this.splice(item, range, shape);
     else if (range) item.text = item.text.slice(0, range[0] - 1).trimEnd();
     else if (shape) item.text = `${item.text.trimEnd()}  @${shape}`;
+    if (requirement) addBody(item, requirement);
+  }
+
+  /** 要求の中の欄を書き換える。 */
+  // @trace SPEC-PUL-008
+  setField(id: string, key: 'id' | 'text', value: string): void {
+    const fields = this.definitions.get(id)?.children ?? [];
+    const item = fields.find((f) => FIELD.exec(f.text.trim())?.[1] === key);
+    const range = item && this.range(item, FIELD, 2);
+    if (range) this.splice(item, range, escapeLabel(value));
+  }
+
+  /** 1 つにまとめて書いた SysML の図形か。中にノードを入れられない。 */
+  isCard(id: string): boolean {
+    const item = this.definitions.get(id);
+    return item?.kind === 'node' && isSysml(this.shapeOf(item));
+  }
+
+  private shapeOf(item: Item): Shape | undefined {
+    return NODE.exec(item.text.trim())?.[3] as Shape | undefined;
   }
 
   setEdge(item: Item, name: 'source' | 'target' | 'arrow' | 'label', value: string): void {
@@ -117,6 +147,7 @@ export class Outline {
     const item: Item = node.group
       ? { kind: 'group', id: node.id, text: `group ${body} {`, children: [], close: '}' }
       : { kind: 'node', id: node.id, text: `${body}${shape}` };
+    if (node.requirement) addBody(item, node.requirement);
     this.definitions.set(node.id, item);
     this.insert(item, parent);
   }
@@ -151,8 +182,9 @@ export class Outline {
     const siblings = this.siblings(item);
     const depth = indentOf(item.text);
     // id だけの行は、グループの外には書けない
-    const freed = (item.children ?? []).filter((c) => siblings !== this.root || c.kind !== 'ref');
-    for (const c of item.children ?? []) {
+    const inside = item.kind === 'group' ? (item.children ?? []) : [];
+    const freed = inside.filter((c) => siblings !== this.root || c.kind !== 'ref');
+    for (const c of inside) {
       if (c.kind === 'ref' && !freed.includes(c)) this.refs.delete(c.id as string);
     }
     for (const c of freed) reindent(c, depth);
@@ -164,6 +196,7 @@ export class Outline {
     const definition = this.definitions.get(id) as Item;
     const ref = this.refs.get(id);
     if (this.parentOf(id) === parent) return true;
+    if (parent !== null && this.isCard(parent)) return false;
     for (let up = parent; up !== null; up = this.parentOf(up)) if (up === id) return false;
 
     const isOutside = this.siblings(definition) === this.root;
@@ -251,6 +284,13 @@ export class Outline {
   private splice(item: Item, [start, end]: [number, number], value: string): void {
     item.text = item.text.slice(0, start) + value + item.text.slice(end);
   }
+}
+
+function addBody(item: Item, fields: NonNullable<DiagramNode['requirement']>): void {
+  const indent = indentOf(item.text);
+  item.text = `${item.text} {`;
+  item.children = requirementLines(fields, indent).map((text) => ({ kind: 'other', text }));
+  item.close = `${indent}}`;
 }
 
 const blank = (): Item => ({ kind: 'other', text: '' });

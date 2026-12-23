@@ -44,6 +44,9 @@ requirements:
       - id: SPEC-PAT-025
         text: 丸を図形として書いた前からのテキストは、その書き方のまま読み書きする。-(o- に書き直しても、図は変わらない
         text_en: "Text that writes the circle as a shape keeps working as it is. Rewriting it as -(o- does not change the diagram"
+      - id: SPEC-PAT-026
+        text: 要求・テストケース・ブロックを、Draw.io のパレットから置いたときと同じ部品で作る。名前・id・本文を書き換えると、その部品だけを変え、収まらないときだけ広げる。図で形が崩れていれば、変えずに知らせる
+        text_en: "Create requirements, test cases and blocks from the same parts as the Draw.io palette. Editing the name, id or text changes only that part, and enlarges it only when the text no longer fits. If the form is broken in the diagram, leave it unchanged and tell the user"
       - id: SPEC-PAT-020
         text: 名前で指定した AWS と Azure のアイコンを、Draw.io のパレットから置いたときと同じ絵と大きさで作る
         text_en: "Create AWS and Azure icons given by name with the same image and size as when placed from the Draw.io palette"

@@ -27,10 +27,23 @@ function formatLevel(nodes: DiagramNode[], parent: string | null, indent: string
     } else {
       const pad = ' '.repeat(idWidth - textWidth(node.id));
       const shape = node.shape ? `  @${node.shape}` : '';
-      lines.push(`${indent}${node.id}${pad} [${escapeLabel(node.label)}]${shape}`);
+      const head = `${indent}${node.id}${pad} [${escapeLabel(node.label)}]${shape}`;
+      if (node.requirement) {
+        lines.push(`${head} {`, ...requirementLines(node.requirement, indent), `${indent}}`);
+      } else lines.push(head);
     }
   });
   return lines;
+}
+
+export function requirementLines(
+  fields: NonNullable<DiagramNode['requirement']>,
+  indent: string,
+): string[] {
+  return [
+    `${indent}  id: ${escapeLabel(fields.id)}`,
+    `${indent}  text: ${escapeLabel(fields.text)}`,
+  ];
 }
 
 // @trace SPEC-DSL-007

@@ -2,6 +2,13 @@
   "scopeName": "source.drawml",
   "patterns": [
     {
+      "match": "^\\s*(id|text)\\s*:\\s*(.*)$",
+      "captures": {
+        "1": { "name": "variable.other.drawml" },
+        "2": { "name": "string.unquoted.drawml" }
+      }
+    },
+    {
       "match": "^\\s*#.*$",
       "name": "comment.line.number-sign.drawml"
     },
@@ -20,7 +27,7 @@
       }
     },
     {
-      "match": "^\\s*([\\p{L}\\p{N}_]+(?:-[\\p{L}\\p{N}_]+)*)\\s*(\\[.*\\])\\s*(@\\S+)?\\s*$",
+      "match": "^\\s*([\\p{L}\\p{N}_]+(?:-[\\p{L}\\p{N}_]+)*)\\s*(\\[.*\\])\\s*(@[^\\s{]+)?\\s*\\{?\\s*$",
       "captures": {
         "1": {
           "name": "variable.other.drawml"

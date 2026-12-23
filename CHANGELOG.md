@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.0 (2026-12-23)
+
+- SysML requirements can be written as one item: `R1 [Speed] @requirement { … }` with an `id:` and a `text:` line. `@testCase` and `@block` are also available
+- Requirements and test cases placed from the Draw.io palette are read in this form. Existing text that writes them as groups keeps working
+
 ## 0.9.0 (2026-12-21)
 
 - Connections between required and provided interfaces can be written on one line: `a -(o- b`. Writing `-o)-` swaps the sides

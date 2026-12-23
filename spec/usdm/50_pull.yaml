@@ -32,3 +32,6 @@ requirements:
       - id: SPEC-PUL-007
         text: 取り込んだ後に反映すると、図とテキストの構造が同じになる
         text_en: "After pulling changes and applying the text, the diagram and the text have the same structure"
+      - id: SPEC-PUL-008
+        text: 図で変えた要求の名前・id・本文を、テキストの該当する欄だけに書く。図で形が崩れたときは、グループの書き方に変える
+        text_en: "Write a requirement name, id or text changed in the diagram only to the matching field in the text. If its form was broken in the diagram, rewrite it as a group"

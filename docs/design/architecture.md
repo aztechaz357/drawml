@@ -31,6 +31,7 @@ flowchart TD
 | `core/outline.ts` / `lines.ts`    | Edits the text line by line without disturbing how it is written                        |
 | `core/match.ts`                   | Pairs up arrows between two versions                                                    |
 | `core/joint.ts`                   | Treats a circle and its two lines as one interface connection (`-(o-`)                  |
+| `core/sysml.ts`                   | Converts SysML requirements, test cases and blocks between stacked parts and one node   |
 | `core/rename.ts`                  | Finds ids in text, and pairs up nodes whose id changed                                  |
 | `core/complete.ts`                | Finds where an id is being written, and the ids to suggest                              |
 | `core/messages.ts`                | On-screen messages in English and Japanese. The extension picks the language at startup |
@@ -76,6 +77,7 @@ Rules:
 | An undefined id is an error (Mermaid creates the node automatically)                                                                            | Ids are the key to the diagram, so a typo must not become an extra shape                                         |
 | Arrows have no id and are matched by their two ends, then by label, then by order                                                               | So that people do not have to write arrow ids                                                                    |
 | An interface connection is one line of text but three cells in the diagram. Text that writes the circle as a shape is kept as it is             | So that `.drawml` files made before 0.9 keep working, and the form Draw.io itself creates is used                |
+| A SysML requirement becomes one node only when its parts match the palette. A broken form stays a group and is never rebuilt                    | So that parts added in the diagram are never hidden or deleted unnoticed                                         |
 | When text is created, unreadable ids are also replaced in the `.drawio` file                                                                    | A separate mapping table would break when only one file is moved or copied                                       |
 | An id change is recognized when the label and group stay the same (`core/rename.ts`); if the numbers do not match, the nodes are treated as new | Renames are not recorded anywhere, so only cases that are certain from the two versions of the text are accepted |
 | Coordinates are recalculated when a shape changes groups                                                                                        | Child coordinates are relative to the parent, so changing only the parent would make the shape jump              |
@@ -85,7 +87,7 @@ Rules:
 
 - Only the first page of a multi-page diagram is used. Other pages are not changed
 - Formatting on part of a label (bold, color) is lost when that label changes in the text, and the user is told. Formatting of the whole label is kept
-- Only 11 basic shapes and the AWS and Azure icons have a name in the text. Other shapes (UML, electrical) keep their style, but cannot be created from text
+- Only 11 basic shapes, 3 shapes for SysML requirement diagrams, and the AWS and Azure icons have a name in the text. Other shapes (UML, electrical) keep their style, but cannot be created from text
 - Arrowhead types (inheritance, composition) and terminals of a part are kept in the diagram but not shown in the text
 - Arrows avoid shapes only when they are added or reconnected. Moving shapes later does not reroute them
 - Arrows enclosed on all sides, and arrows whose path cannot be set with waypoints such as curves, are left to Draw.io's automatic routing

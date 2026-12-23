@@ -24,7 +24,11 @@ export interface ParseResult {
 
 /** 行の形。どの部分が id・ラベルかを、桁（indices）でも取り出せる。 */
 export const GROUP = new RegExp(`^group\\s+(${ID_PATTERN})\\s*(?:\\[(.*)\\])?\\s*\\{$`, 'du');
-export const NODE = new RegExp(`^(${ID_PATTERN})\\s*\\[(.*)\\]\\s*(?:@(\\S+))?$`, 'du');
+export const NODE = new RegExp(
+  `^(${ID_PATTERN})\\s*\\[(.*)\\]\\s*(?:@([^\\s{]+))?\\s*(\\{)?$`,
+  'du',
+);
+export const FIELD = /^(id|text)\s*:\s*(.*)$/d;
 export const EDGE = new RegExp(
   `^(${ID_PATTERN})\\s*(${ARROW_PATTERN})\\s*(${ID_PATTERN})\\s*(?::\\s*(.*))?$`,
   'du',
@@ -48,6 +52,9 @@ export function parse(text: string): ParseResult {
   const edges: DiagramEdge[] = [];
   const errors: ParseError[] = [];
   const open: Mention[] = [];
+  let requirement:
+    | { node: DiagramNode; line: number; start: number; id?: string; text?: string }
+    | undefined;
   const edgeEnds: Mention[] = [];
   const members: (Mention & { group: string })[] = [];
 
@@ -69,6 +76,22 @@ export function parse(text: string): ParseResult {
     const body = raw.trim();
     const indent = raw.length - raw.trimStart().length;
     if (body === '' || body.startsWith('#')) return;
+    // @trace SPEC-DSL-011
+    if (requirement) {
+      if (body === '}') {
+        const { node, id, text } = requirement;
+        if (id === undefined || text === undefined) fail(line, indent, 1, t().requirementBody);
+        else node.requirement = { id, text };
+        requirement = undefined;
+      } else {
+        const field = FIELD.exec(body);
+        const key = field?.[1] as 'id' | 'text' | undefined;
+        if (!key || requirement[key] !== undefined)
+          fail(line, indent, body.length, t().requirementField);
+        else requirement[key] = unescapeLabel(field?.[2] ?? '');
+      }
+      return;
+    }
     const parent = open.at(-1)?.id ?? null;
 
     const group = GROUP.exec(body);
@@ -103,6 +126,11 @@ export function parse(text: string): ParseResult {
       }
       const found: DiagramNode = { id, label: unescapeLabel(node[2] ?? ''), parent, group: false };
       if (shape !== undefined) found.shape = shape;
+      if ((shape === 'requirement') !== Boolean(node[4])) {
+        fail(line, indent, body.length, t().requirementBody);
+        return;
+      }
+      if (shape === 'requirement') requirement = { node: found, line, start: indent };
       define(found, line, indent);
       return;
     }
@@ -117,6 +145,8 @@ export function parse(text: string): ParseResult {
     fail(line, indent, body.length, t().unreadableLine);
   });
 
+  if (requirement)
+    fail(requirement.line, requirement.start, requirement.node.id.length, t().requirementBody);
   for (const g of open) {
     fail(g.line, g.start, g.id.length, t().unclosedGroup(g.id));
   }
@@ -148,4 +178,15 @@ function contains(nodes: Map<string, DiagramNode>, outer: string, inner: string)
     if (id === outer) return true;
   }
   return false;
+}
+
+/** その行（0 から）が、要求の { と } の間か。 */
+export function isInRequirement(text: string, line: number): boolean {
+  let isInside = false;
+  for (const raw of text.split(/\r?\n/).slice(0, line)) {
+    const body = raw.trim();
+    if (body.startsWith('#')) continue;
+    isInside = isInside ? body !== '}' : NODE.exec(body)?.[4] !== undefined;
+  }
+  return isInside;
 }

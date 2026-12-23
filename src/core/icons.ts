@@ -114,7 +114,7 @@ const byLoose = new Map<string, Shape>();
 const remember = (name: string, shape: Shape) => {
   if (!byLoose.has(loose(name))) byLoose.set(loose(name), shape);
 };
-for (const shape of SHAPES) byLoose.set(shape, shape);
+for (const shape of SHAPES) remember(shape, shape);
 for (const { name } of ICONS) remember(name, name);
 for (const [alias, name] of Object.entries(ALIASES)) remember(alias, name);
 AWS.forEach(([icon], i) => {

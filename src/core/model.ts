@@ -1,5 +1,8 @@
 /** 人が選べる形。Draw.io のスタイルとの対応は style.ts にある。 */
+export const SYSML = ['requirement', 'testCase', 'block'] as const;
+export type SysmlShape = (typeof SYSML)[number];
 export const SHAPES = [
+  ...SYSML,
   'rect',
   'rounded',
   'ellipse',
@@ -42,6 +45,8 @@ export interface DiagramNode {
   group: boolean;
   /** 書いていないときは undefined（図の形を変えない）。 */
   shape?: Shape;
+  /** 要求の id は、矢印で使うノードの id とは別。 */
+  requirement?: { id: string; text: string };
 }
 
 export interface DiagramEdge {

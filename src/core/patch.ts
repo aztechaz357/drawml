@@ -17,7 +17,17 @@ import {
   styleValue,
   withArrow,
   withShape,
+  withStyles,
 } from './style';
+import {
+  buildCard,
+  type Card,
+  colorsOf,
+  fieldLabel,
+  growPart,
+  isSysml,
+  writtenGroups,
+} from './sysml';
 import { drawnLines, wire } from './wiring';
 
 export interface PatchResult {
@@ -69,7 +79,7 @@ class Patcher {
     const oriented = (d: Diagram) => ({ ...d, edges: d.edges.map(canonical) });
     this.next = oriented(next);
     this.base = base && oriented(alignJoints(this.file, base, balls));
-    this.now = readDiagram(this.file, [], balls);
+    this.now = readDiagram(this.file, [], balls, writtenGroups(next));
     const joints = findJoints(this.file).filter((j) => !balls.has(j.id));
     this.joints = new Map(joints.map((j) => [j.id, j]));
     const index = (d: Diagram) => new Map(d.nodes.map((n) => [n.id, n]));
@@ -128,7 +138,11 @@ class Patcher {
       return;
     }
     const existing = this.file.cells.get(node.id);
-    if (existing?.isVertex) return;
+    if (existing?.isVertex) {
+      if (this.now.cards.has(existing.ref('parent') ?? ''))
+        this.skip(node.id, t().cardConflict(node.id));
+      return;
+    }
     if (existing) {
       this.skip(node.id, existing.isEdge ? t().idOfEdge(node.id) : t().idOfLayer(node.id));
       return;
@@ -137,10 +151,19 @@ class Patcher {
       this.skip(node.id, t().deletedInDiagram(node.id));
       return;
     }
-    const style = node.group ? DEFAULT_GROUP_STYLE : newNodeStyle(node.shape);
+    const style = node.group
+      ? DEFAULT_GROUP_STYLE
+      : isSysml(node.shape)
+        ? ''
+        : newNodeStyle(node.shape);
     const size = node.group ? { width: 200, height: 120 } : defaultSize(node);
     const { value } = replaceLabel('', node.label, true);
-    this.file.addVertex(node.id, value, style, this.parentId(node), { x: 0, y: 0, ...size });
+    const cell = this.file.addVertex(node.id, value, style, this.parentId(node), {
+      x: 0,
+      y: 0,
+      ...size,
+    });
+    if (isSysml(node.shape)) buildCard(this.file, cell, node, this.nextNodes);
     this.pending.add(node.id);
     if (node.group) this.freshGroups.add(node.id);
     this.changed = true;
@@ -165,6 +188,12 @@ class Patcher {
     const cell = this.file.cells.get(node.id) as Cell;
     const before = this.baseNodes.get(node.id) ?? this.nowNodes.get(node.id);
 
+    const card = this.now.cards.get(node.id);
+    if (card || isSysml(node.shape)) {
+      this.updateCard(cell, card, node, before);
+      if (node.parent !== (before?.parent ?? null)) this.move(cell, this.parentId(node));
+      return;
+    }
     if (node.label !== before?.label) this.setLabel(cell, node.label, `${node.id}`);
     if (
       node.shape &&
@@ -185,6 +214,40 @@ class Patcher {
     if (node.parent !== (before?.parent ?? null)) this.move(cell, this.parentId(node));
   }
 
+  /** SysML の図形を反映する。種類が変わらなければ、変えた欄だけを書き換える。 */
+  // @trace SPEC-PAT-026
+  private updateCard(
+    cell: Cell,
+    card: Card | undefined,
+    node: DiagramNode,
+    before: DiagramNode | undefined,
+  ): void {
+    if (card && card.shape === node.shape) {
+      const set = (part: Cell, text: string) => {
+        if (this.setLabel(part, text, node.id)) growPart(this.file, card, part);
+      };
+      if (node.label !== before?.label) set(card.name, node.label);
+      for (const key of ['id', 'text'] as const) {
+        const value = node.requirement?.[key];
+        if (!card.fields || value === undefined || value === before?.requirement?.[key]) continue;
+        set(card.fields[key], fieldLabel(key, value));
+      }
+      return;
+    }
+    if (!card && (this.file.children(cell.id).length > 0 || isSysml(before?.shape))) {
+      // 図で形が崩れている。作り直すと、図で足したものを消してしまう
+      this.warnings.push(t().cardConflict(node.id));
+      return;
+    }
+    for (const part of card?.parts ?? []) this.file.remove(part);
+    if (isSysml(node.shape)) buildCard(this.file, cell, node, this.nextNodes);
+    else {
+      cell.style = withStyles(newNodeStyle(node.shape), colorsOf(cell.style));
+      this.setLabel(cell, node.label, node.id);
+    }
+    this.changed = true;
+  }
+
   /** アイコンは縦横の比が決まっているので、中心を保って大きさを合わせる。 */
   private resize(cell: Cell, { width, height }: { width: number; height: number }): void {
     const r = cell.rect;
@@ -198,14 +261,16 @@ class Patcher {
     this.setLabel(cell, label, name);
   }
 
-  private setLabel(cell: Cell, text: string, name: string): void {
-    if (labelToText(cell.label, cell.isHtml) === text) return;
+  /** 変えたかどうかを返す。 */
+  private setLabel(cell: Cell, text: string, name: string): boolean {
+    if (labelToText(cell.label, cell.isHtml) === text) return false;
     const { value, lostFormat } = replaceLabel(cell.label, text, cell.isHtml);
     cell.label = value;
     this.changed = true;
     if (lostFormat) {
       this.warnings.push(t().lostFormat(name));
     }
+    return true;
   }
 
   // @trace SPEC-PAT-003
@@ -348,7 +413,7 @@ class Patcher {
   private removeStale(wires: (Cell | Joint)[]): void {
     const edges = wires.flatMap((w) => (w instanceof Joint ? w.cells : w));
     const nodes = [...this.baseNodes.keys()].filter(
-      (id) => !this.nextNodes.has(id) && this.file.cells.get(id)?.isVertex,
+      (id) => !this.nextNodes.has(id) && this.file.cells.get(id)?.isVertex && !this.isPart(id),
     );
     if (!this.base) {
       const count = nodes.length + wires.length;
@@ -377,6 +442,12 @@ class Patcher {
         this.file.remove(c);
       }
     }
+  }
+
+  /** テキストで 1 つにまとめて書いている SysML の図形の部品か。 */
+  private isPart(id: string): boolean {
+    const parent = this.file.cells.get(id)?.ref('parent') ?? '';
+    return this.now.cards.has(parent) || isSysml(this.nextNodes.get(parent)?.shape);
   }
 
   /** 消すグループの中から、テキストが知らない図形と線を外に出す。 */
