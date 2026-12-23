@@ -489,7 +489,35 @@ const tests = {
   },
 };
 
-// 画面の代わりに、渡されたプログラムのアドレスへ直接つなぐ
+async function pluginsOf(uri) {
+  const { drawioExtensionV1 } = await vscode.extensions
+    .getExtension('aztechaz357.drawml')
+    .activate();
+  return drawioExtensionV1.getDrawioPlugins({ uri });
+}
+
+/** 画面の代わりに、渡されたプログラムのアドレスへ直接つなぐ。 */
+async function connectAsScreen(uri) {
+  const [{ jsCode }] = await pluginsOf(uri);
+  const { marks, picked } = JSON.parse(/\((\{"marks".*\})\);$/.exec(jsCode)[1]);
+  const abort = new AbortController();
+  const stream = await fetch(marks, { signal: abort.signal });
+  let last;
+  (async () => {
+    for await (const chunk of stream.body.pipeThrough(new TextDecoderStream())) {
+      for (const [, data] of chunk.matchAll(/^data: (.*)$/gm)) last = data;
+    }
+  })().catch(() => {});
+  const isShown = (ids) => last === JSON.stringify(ids.length > 0 ? [{ page: 0, ids }] : []);
+  return {
+    marks,
+    isShown,
+    shows: (ids) => until(() => isShown(ids), `印: ${ids}`),
+    pick: (body) => fetch(picked, { method: 'POST', body: JSON.stringify(body) }),
+    close: () => abort.abort(),
+  };
+}
+
 // @verifies SPEC-VSC-017 SPEC-VSC-018
 tests['SIT-21 テキストの選択が図の画面に届き、画面での選択でテキストの行まで動く'] = async () => {
   await vscode.commands.executeCommand('workbench.action.closeAllEditors');
@@ -503,26 +531,11 @@ tests['SIT-21 テキストの選択が図の画面に届き、画面での選択
   const figure = await vscode.workspace.openTextDocument(path('link.drawio'));
   const saved = read('link.drawio');
 
-  const { drawioExtensionV1 } = await vscode.extensions
-    .getExtension('aztechaz357.drawml')
-    .activate();
-  const pluginsOf = (uri) => drawioExtensionV1.getDrawioPlugins({ uri });
   assert.deepEqual(await pluginsOf(vscode.Uri.file(path('x.drawio.svg'))), []);
-  const [{ jsCode }] = await pluginsOf(figure.uri);
-  const { marks, picked } = JSON.parse(/\((\{"marks".*\})\);$/.exec(jsCode)[1]);
+  const { marks, shows, pick, close } = await connectAsScreen(figure.uri);
   // 合言葉がなければ断る
   assert.equal((await fetch(marks.replace(/token=[^&]*/, 'token=x'))).status, 403);
 
-  const abort = new AbortController();
-  const stream = await fetch(marks, { signal: abort.signal });
-  let last;
-  (async () => {
-    for await (const chunk of stream.body.pipeThrough(new TextDecoderStream())) {
-      for (const [, data] of chunk.matchAll(/^data: (.*)$/gm)) last = data;
-    }
-  })().catch(() => {});
-  const shows = (ids) =>
-    until(() => last === JSON.stringify(ids.length > 0 ? [{ page: 0, ids }] : []), `印: ${ids}`);
   const editor = vscode.window.activeTextEditor;
   const select = (...range) => {
     editor.selection = new vscode.Selection(...range);
@@ -536,7 +549,6 @@ tests['SIT-21 テキストの選択が図の画面に届き、画面での選択
   select(0, 0, 0, 0);
   await shows(['a']);
 
-  const pick = (body) => fetch(picked, { method: 'POST', body: JSON.stringify(body) });
   const line = doc.getText().split('\n').indexOf('far [Far]');
   const isInView = (n) => editor.visibleRanges.some((r) => r.start.line <= n && n <= r.end.line);
   assert.ok(!isInView(line));
@@ -550,7 +562,50 @@ tests['SIT-21 テキストの選択が図の画面に届き、画面での選択
   await shows(['b']);
   assert.ok(!doc.isDirty && !figure.isDirty);
   assert.equal(read('link.drawio'), saved);
-  abort.abort();
+  close();
+};
+
+// @verifies SPEC-VSC-019
+tests['SIT-23 設定で選択の連動を切ると止まり、入れるとまた動く'] = async () => {
+  await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+  const filler = Array.from({ length: 200 }, (_, i) => `# ${i}`).join('\n');
+  writeFileSync(path('switch.drawml'), `a [A]\nb [B]\n${filler}\nfar [Far]`);
+  const doc = await open('switch.drawml');
+  await replace(doc, 'far [Far]', 'far [Far]\n');
+  await doc.save();
+  await until(() => existsSync(path('switch.drawio')), '図ができる');
+  const { uri } = await vscode.workspace.openTextDocument(path('switch.drawio'));
+  const { isShown, shows, pick, close } = await connectAsScreen(uri);
+  const editor = vscode.window.activeTextEditor;
+  const select = (line) => {
+    editor.selection = new vscode.Selection(line, 0, line, 0);
+  };
+  const turn = (value) =>
+    vscode.workspace
+      .getConfiguration()
+      .update('drawml.linkSelection', value, vscode.ConfigurationTarget.Global);
+  const pause = () => new Promise((r) => setTimeout(r, 300));
+  const line = doc.getText().split('\n').indexOf('far [Far]');
+  const isInView = () =>
+    editor.visibleRanges.some((r) => r.start.line <= line && line <= r.end.line);
+  select(0);
+  await shows(['a']);
+  try {
+    await turn(false);
+    await shows([]);
+    select(1);
+    assert.equal((await pick({ page: 0, ids: ['far'] })).status, 200);
+    await pause();
+    assert.ok(isShown([]) && !isInView());
+    assert.deepEqual(await pluginsOf(uri), []);
+    await turn(true);
+    await shows(['b']);
+    await pick({ page: 0, ids: ['far'] });
+    await until(isInView, '選んだ図形の行まで動く');
+  } finally {
+    await turn(undefined);
+    close();
+  }
 };
 
 if (process.env.DRAWIO_EXTENSION) {

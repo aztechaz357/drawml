@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.21.0 (2026-12-24)
+
+- Linking the selection between the text and the diagram can be turned off with the `drawml.linkSelection` setting. It is on by default. After turning it back on, reopen any diagram that was opened while it was off
+
 ## 0.20.0 (2026-12-24)
 
 - The selection is linked between the text and an open Draw.io editor. Shapes and arrows on the selected lines get an orange outline in the diagram, and selecting something in the diagram highlights its line in the text. This needs Draw.io Integration
