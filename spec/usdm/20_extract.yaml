@@ -44,6 +44,9 @@ requirements:
       - id: SPEC-EXT-012
         text: "<<satisfy>> などのラベルが付いた点線の矢印を関係として、親の側に ⊕ が付いた線を包含として読む"
         text_en: "Read dashed arrows with labels such as <<satisfy>> as relationships, and lines with a circled plus at the parent as containment"
+      - id: SPEC-EXT-013
+        text: "白い三角の線を継承（点線なら実現）、白いひし形の線を集約、黒いひし形の線をコンポジションとして、線の向きのまま読む"
+        text_en: "Read lines with a hollow triangle as inheritance (or realization if dashed), a hollow diamond as aggregation and a filled diamond as composition, keeping the direction of the line"
       - id: SPEC-EXT-009
         text: 図にある AWS と Azure のアイコンを、その名前で読む
         text_en: "Read AWS and Azure icons in a diagram by name"

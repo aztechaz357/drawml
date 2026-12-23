@@ -1,5 +1,14 @@
 import { iconName, iconOf } from './icons';
-import { type Arrow, type IconShape, isRelation, type Shape, type SysmlShape } from './model';
+import {
+  type Arrow,
+  type IconShape,
+  isRelation,
+  type Shape,
+  type SysmlShape,
+  type UmlArrow,
+  type UmlKind,
+  umlOf,
+} from './model';
 
 /** Draw.io のスタイル文字列（`ellipse;html=1;`）。値のない項目は undefined を持つ。 */
 type Style = Map<string, string | undefined>;
@@ -131,7 +140,70 @@ const CONTAINMENT = 'sysMLPackCont';
 /** 線に描く矢印。関係なら点線の矢印で、種類はラベルが表す。 */
 export const lineOf = (arrow: Arrow): Arrow => (isRelation(arrow) ? '-->' : arrow);
 
+/** UML の関係の矢じり。side は、左から右へ書いたときに付く側。大きさは Draw.io のパレットと同じ。 */
+const UML_HEADS: Record<UmlKind, { side: Side; head: string; fill: string; size: string }> = {
+  inherit: { side: 'end', head: 'block', fill: '0', size: '16' },
+  realize: { side: 'end', head: 'block', fill: '0', size: '12' },
+  aggregate: { side: 'start', head: 'diamondThin', fill: '0', size: '24' },
+  compose: { side: 'start', head: 'diamondThin', fill: '1', size: '24' },
+};
+const opposite = (side: Side): Side => (side === 'end' ? 'start' : 'end');
+/** ひし形の反対側にあってもよい、ふつうの矢じり。 */
+const PLAIN_HEADS = ['none', 'open', 'openThin', 'classic', 'classicThin'];
+
+// @trace SPEC-EXT-013
+function umlArrowOf(style: string): UmlArrow | undefined {
+  const map = read(style);
+  const isDashed = map.get('dashed') === '1';
+  for (const side of ['start', 'end'] as const) {
+    const [head, other] = [headOf(style, side), headOf(style, opposite(side))];
+    const isFilled = map.get(`${side}Fill`) !== '0';
+    let kind: UmlKind | undefined;
+    if (/^block(Thin)?$/.test(head) && !isFilled && other === 'none') {
+      kind = isDashed ? 'realize' : 'inherit';
+    } else if (/^diamond(Thin)?$/.test(head) && !isDashed && PLAIN_HEADS.includes(other)) {
+      kind = isFilled ? 'compose' : 'aggregate';
+    }
+    if (kind) return UML_HEADS[kind].side === side ? `-${kind}->` : `<-${kind}-`;
+  }
+  return undefined;
+}
+
+/** 両端の形をなくしたスタイル。 */
+function withoutHeads(style: string): string {
+  const map = read(style);
+  for (const side of ['start', 'end']) {
+    for (const part of ['Arrow', 'Fill', 'Size']) map.delete(side + part);
+  }
+  return write(map);
+}
+
+// @trace SPEC-PAT-031
+function withUml(style: string, arrow: UmlArrow): string {
+  const { kind, isReversed } = umlOf(arrow) as { kind: UmlKind; isReversed: boolean };
+  const { side: usual, head, fill, size } = UML_HEADS[kind];
+  const side = isReversed ? opposite(usual) : usual;
+  const change = (from: string) => {
+    const map = read(from);
+    map.set(`${side}Fill`, fill);
+    if (kind === 'realize') map.set('dashed', '1');
+    else map.delete('dashed');
+    return map;
+  };
+  // 三角どうし、ひし形どうしなら、大きさと反対側の形も残す
+  const near = write(change(style));
+  if (umlArrowOf(near) === arrow) return near;
+  const map = change(withoutHeads(style));
+  map
+    .set(`${side}Arrow`, head)
+    .set(`${side}Size`, size)
+    .set(`${opposite(side)}Arrow`, 'none');
+  return write(map);
+}
+
 export function arrowOf(style: string): Arrow {
+  const uml = umlArrowOf(style);
+  if (uml) return uml;
   const map = read(style);
   const start = (map.get('startArrow') ?? 'none') !== 'none';
   const end = (map.get('endArrow') ?? 'classic') !== 'none';
@@ -144,6 +216,13 @@ export function arrowOf(style: string): Arrow {
 
 // @trace SPEC-PAT-004 SPEC-PAT-027
 export function withArrow(style: string, written: Arrow): string {
+  if (umlOf(written)) return withUml(style, written as UmlArrow);
+  const changed = withPlainArrow(umlArrowOf(style) ? withoutHeads(style) : style, written);
+  // 残した片側の形が、UML の関係に見えてしまうとき
+  return umlArrowOf(changed) ? withPlainArrow(withoutHeads(style), written) : changed;
+}
+
+function withPlainArrow(style: string, written: Arrow): string {
   const arrow = lineOf(written);
   const map = read(style);
   if (arrow === '+--') {

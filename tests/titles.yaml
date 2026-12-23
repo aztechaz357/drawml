@@ -216,3 +216,10 @@ SIT-19: An id leads to its definition and its uses on the same page
 UT-FIX-01: A misspelled shape or relationship with a close match can be fixed by changing only that part
 UT-FIX-02: Offers no fix without a close match, or for other mistakes
 SIT-20: A quick fix corrects a misspelled shape or relationship
+UT-UML-01: The four relationships can be written in either direction, with or without a label
+UT-UML-02: Suggests the closest kind for common synonyms and misspellings
+UT-UML-03: Reads palette lines as relationships, and changes no character if nothing changed
+UT-UML-04: Reads arrowheads that only look similar as ordinary arrows
+UT-UML-05: New relationships get the same arrowheads as the palette
+UT-UML-06: Any arrow can be changed to any other from the text or the diagram, keeping the color
+UT-UML-07: Older text written with -> changes to the relationship form without changing the arrowhead

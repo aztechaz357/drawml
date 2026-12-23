@@ -118,7 +118,7 @@ class Merger {
   }
 
   /** 今ある矢印の行を直す。ノードがそろってから行う変更は、後で呼ぶ関数にして返す。 */
-  // @trace SPEC-PUL-001 SPEC-PUL-005 SPEC-PUL-009
+  // @trace SPEC-PUL-001 SPEC-PUL-005 SPEC-PUL-009 SPEC-PUL-012
   private mergeEdges(): () => void {
     const lines = [...this.outline.edges];
     const toNow = matchEdges(this.old.edges, this.now.edges, true);

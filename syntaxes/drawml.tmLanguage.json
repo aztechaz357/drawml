@@ -48,7 +48,7 @@
       }
     },
     {
-      "match": "^\\s*([\\p{L}\\p{N}_]+(?:-[\\p{L}\\p{N}_]+)*)\\s*(-(?:satisfy|verify|deriveReqt|refine|trace|copy)->|\\+--|<-->|<->|-->|<--|---|->|<-|--|-\\(o-|-o\\)-)\\s*([\\p{L}\\p{N}_]+(?:-[\\p{L}\\p{N}_]+)*)\\s*(?::\\s*(.*))?$",
+      "match": "^\\s*([\\p{L}\\p{N}_]+(?:-[\\p{L}\\p{N}_]+)*)\\s*(-(?:satisfy|verify|deriveReqt|refine|trace|copy|inherit|realize|aggregate|compose)->|<-(?:inherit|realize|aggregate|compose)-(?=\\s)|\\+--|<-->|<->|-->|<--|---|->|<-|--|-\\(o-|-o\\)-)\\s*([\\p{L}\\p{N}_]+(?:-[\\p{L}\\p{N}_]+)*)\\s*(?::\\s*(.*))?$",
       "captures": {
         "1": {
           "name": "variable.other.drawml"

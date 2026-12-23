@@ -1,6 +1,6 @@
 // AWS と Azure のアイコン。名前と、Draw.io のスタイルとの対応
 import { AWS, AZURE } from './icons.data.ts';
-import { type IconShape, RELATIONS, SHAPES, type Shape } from './model.ts';
+import { type IconShape, KINDS, SHAPES, type Shape } from './model.ts';
 
 export interface Icon {
   name: IconShape;
@@ -147,11 +147,20 @@ export function closestShape(written: string): Shape | undefined {
   return best;
 }
 
+/** UML の関係の、よくある別の言い方。loose でそろえた形で引く。 */
+const SYNONYMS = new Map([
+  ['extend', 'inherit'],
+  ['generalize', 'inherit'],
+  ['implement', 'realize'],
+]);
+
 /** 書き間違いに近い、関係の種類。 */
-// @trace SPEC-DSL-012
+// @trace SPEC-DSL-012 SPEC-DSL-014
 export function closestRelation(written: string): string | undefined {
   const key = loose(written);
-  const near = RELATIONS.map((kind) => ({ kind, score: distance(loose(kind), key, 4) }));
+  const same = SYNONYMS.get(key);
+  if (same) return same;
+  const near = KINDS.map((kind) => ({ kind, score: distance(loose(kind), key, 4) }));
   near.sort((a, b) => a.score - b.score);
   return near.find(({ score }) => score < 4 && score < key.length / 2)?.kind;
 }

@@ -136,6 +136,28 @@ A relationship with a kind cannot have a label. `a --> b : <<satisfy>>`, written
 
 Requirements and test cases placed from the SysML palette of Draw.io are read in this form too. If parts were added or removed in the diagram, the shape appears as a group that lists its parts.
 
+### UML class relationships
+
+Read them from left to right: `Dog -inherit-> Animal` means that Dog inherits from Animal.
+
+```text
+Animal [Animal]
+Dog    [Dog]
+Tail   [Tail]
+
+Dog -inherit-> Animal
+Dog -compose-> Tail   : 1
+```
+
+| Relationship | How to write it              | In the diagram                    |
+| ------------ | ---------------------------- | --------------------------------- |
+| Inheritance  | `child -inherit-> parent`    | Hollow triangle at the parent     |
+| Realization  | `class -realize-> interface` | Dashed line and a hollow triangle |
+| Aggregation  | `whole -aggregate-> part`    | Hollow diamond at the whole       |
+| Composition  | `whole -compose-> part`      | Filled diamond at the whole       |
+
+They can also be written the other way round, as in `part <-compose- whole`. Lines placed from the Draw.io palette are read in this form, in the direction they were drawn.
+
 ### Other shapes: UML, electrical and more
 
 Draw.io has many more shapes, and **drawml keeps the ones it does not know as they are**: shape, colors and size do not change, and you can still edit the label and arrows in the text. Such a node simply has no `@shape`.
@@ -149,7 +171,7 @@ You cannot create those shapes from text yet. Draw them in Draw.io, then edit th
 | State machine, component, package | Works well      | Start and end points appear as nodes with an empty label                                                |
 | SysML requirements                | Works well      | See [how to write them](#sysml-requirement-diagrams). Callout notes appear as ordinary shapes           |
 | Circuit                           | Partly          | Connections are shown, but not which terminal of a part a wire is attached to                           |
-| Class                             | Partly          | Attributes added in text appear as boxes, not rows. Inheritance is shown as a plain `->`                |
+| Class                             | Partly          | See [relationships](#uml-class-relationships). Attributes added in text appear as boxes, not rows       |
 | ER (tables)                       | Partly          | Names can be edited, but the text is long because every row is a group. Cardinality is not shown        |
 | Blocks with sections (SysML, UML) | Partly          | If a shape is divided by lines inside its label, editing that label removes the lines. drawml warns you |
 | Sequence                          | Not suited      | Only lifelines appear. Messages not attached to a shape stay in the diagram but are not shown           |
