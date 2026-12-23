@@ -15,26 +15,28 @@ flowchart TD
 `core` only takes strings and returns strings. It does not touch `vscode` or files.
 `tests/static/layers.test.ts` enforces this direction.
 
-| File                              | Role                                                                                    |
-| --------------------------------- | --------------------------------------------------------------------------------------- |
-| `core/model.ts`                   | Types for the diagram structure (nodes and arrows)                                      |
-| `core/parser.ts` / `formatter.ts` | Text ⇔ structure                                                                        |
-| `core/icons.ts` / `icons.data.ts` | Names of AWS and Azure icons. `scripts/icons.ts` generates the data                     |
-| `core/style.ts` / `label.ts`      | Converts Draw.io styles and HTML labels                                                 |
-| `core/drawio.ts`                  | Reads and writes `.drawio` XML, including decompression                                 |
-| `core/extract.ts`                 | Diagram → structure, and replacing ids                                                  |
-| `core/patch.ts`                   | Applies structure changes to the diagram                                                |
-| `core/layout.ts`                  | Decides where new shapes go                                                             |
-| `core/router.ts`                  | Finds paths for lines around shapes (coordinates only)                                  |
-| `core/wiring.ts`                  | Gives paths to lines in the diagram. Decides which lines to route and what to avoid     |
-| `core/pull.ts`                    | Brings diagram changes back into the text                                               |
-| `core/outline.ts` / `lines.ts`    | Edits the text line by line without disturbing how it is written                        |
-| `core/match.ts`                   | Pairs up arrows between two versions                                                    |
-| `core/joint.ts`                   | Treats a circle and its two lines as one interface connection (`-(o-`)                  |
-| `core/sysml.ts`                   | Converts SysML requirements, test cases and blocks between stacked parts and one node   |
-| `core/rename.ts`                  | Finds ids in text, and pairs up nodes whose id changed                                  |
-| `core/complete.ts`                | Finds where an id is being written, and the ids to suggest                              |
-| `core/messages.ts`                | On-screen messages in English and Japanese. The extension picks the language at startup |
+| File                              | Role                                                                                                      |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `core/model.ts`                   | Types for the diagram structure (nodes and arrows)                                                        |
+| `core/parser.ts` / `formatter.ts` | Text ⇔ structure                                                                                          |
+| `core/icons.ts` / `icons.data.ts` | Names of AWS and Azure icons. `scripts/icons.ts` generates the data                                       |
+| `core/style.ts` / `label.ts`      | Converts Draw.io styles and HTML labels                                                                   |
+| `core/drawio.ts`                  | Reads and writes `.drawio` XML, including decompression                                                   |
+| `core/extract.ts`                 | Diagram → structure, and replacing ids                                                                    |
+| `core/patch.ts`                   | Applies structure changes to the diagram                                                                  |
+| `core/layout.ts`                  | Decides where new shapes go                                                                               |
+| `core/router.ts`                  | Finds paths for lines around shapes (coordinates only)                                                    |
+| `core/wiring.ts`                  | Gives paths to lines in the diagram. Decides which lines to route and what to avoid                       |
+| `core/pull.ts`                    | Brings diagram changes back into the text                                                                 |
+| `core/outline.ts` / `lines.ts`    | Edits the text line by line without disturbing how it is written                                          |
+| `core/match.ts`                   | Pairs up arrows between two versions                                                                      |
+| `core/joint.ts`                   | Treats a circle and its two lines as one interface connection (`-(o-`)                                    |
+| `core/sysml.ts`                   | Converts SysML requirements, test cases and blocks between stacked parts and one node                     |
+| `core/sections.ts`                | Splits the text into pages at `===` headings                                                              |
+| `core/pages.ts`                   | Cuts the diagram into pages, runs extract, patch and pull on one page at a time, and puts the result back |
+| `core/rename.ts`                  | Finds ids in text, and pairs up nodes whose id changed                                                    |
+| `core/complete.ts`                | Finds where an id is being written, and the ids to suggest                                                |
+| `core/messages.ts`                | On-screen messages in English and Japanese. The extension picks the language at startup                   |
 
 ## 3. Applying changes (three-way comparison)
 
@@ -71,22 +73,24 @@ Rules:
 
 ## 4. Design decisions
 
-| Decision                                                                                                                                                                                                         | Reason                                                                                                           |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| The file extension is `.drawml`                                                                                                                                                                                  | `.dml` is used for SQL (Data Manipulation Language)                                                              |
-| An undefined id is an error (Mermaid creates the node automatically)                                                                                                                                             | Ids are the key to the diagram, so a typo must not become an extra shape                                         |
-| Arrows have no id and are matched by their two ends, then by label, then by order                                                                                                                                | So that people do not have to write arrow ids                                                                    |
-| An interface connection is one line of text but three cells in the diagram. Text that writes the circle as a shape is kept as it is                                                                              | So that `.drawml` files made before 0.9 keep working, and the form Draw.io itself creates is used                |
-| A SysML requirement becomes one node only when its parts match the palette. A broken form stays a group and is never rebuilt                                                                                     | So that parts added in the diagram are never hidden or deleted unnoticed                                         |
-| Relationships in requirement diagrams are normalized to forms such as `-satisfy->` by `canonical` before comparing. They are drawn with right angles that avoid shapes, not as the straight lines of the palette | So that older lines written with labels keep working, and lines do not cross shapes                              |
-| When text is created, unreadable ids are also replaced in the `.drawio` file                                                                                                                                     | A separate mapping table would break when only one file is moved or copied                                       |
-| An id change is recognized when the label and group stay the same (`core/rename.ts`); if the numbers do not match, the nodes are treated as new                                                                  | Renames are not recorded anywhere, so only cases that are certain from the two versions of the text are accepted |
-| Coordinates are recalculated when a shape changes groups                                                                                                                                                         | Child coordinates are relative to the parent, so changing only the parent would make the shape jump              |
-| A compressed diagram is written back uncompressed                                                                                                                                                                | Draw.io opens it as is, and Git diffs become readable                                                            |
+| Decision                                                                                                                                                                                                         | Reason                                                                                                                                            |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The file extension is `.drawml`                                                                                                                                                                                  | `.dml` is used for SQL (Data Manipulation Language)                                                                                               |
+| An undefined id is an error (Mermaid creates the node automatically)                                                                                                                                             | Ids are the key to the diagram, so a typo must not become an extra shape                                                                          |
+| Arrows have no id and are matched by their two ends, then by label, then by order                                                                                                                                | So that people do not have to write arrow ids                                                                                                     |
+| An interface connection is one line of text but three cells in the diagram. Text that writes the circle as a shape is kept as it is                                                                              | So that `.drawml` files made before 0.9 keep working, and the form Draw.io itself creates is used                                                 |
+| A SysML requirement becomes one node only when its parts match the palette. A broken form stays a group and is never rebuilt                                                                                     | So that parts added in the diagram are never hidden or deleted unnoticed                                                                          |
+| Relationships in requirement diagrams are normalized to forms such as `-satisfy->` by `canonical` before comparing. They are drawn with right angles that avoid shapes, not as the straight lines of the palette | So that older lines written with labels keep working, and lines do not cross shapes                                                               |
+| Pages are cut out as strings, processed one at a time and put back. Pages are matched by name, then by the number of shared ids                                                                                  | So that untouched pages do not change by a single character. The page ids in the diagram are unreadable, and people should not have to write them |
+| Page headings are `=== Name`, not `page [Name]`                                                                                                                                                                  | `page [Name]` cannot be told apart from a node whose id is `page`                                                                                 |
+| When text is created, unreadable ids are also replaced in the `.drawio` file                                                                                                                                     | A separate mapping table would break when only one file is moved or copied                                                                        |
+| An id change is recognized when the label and group stay the same (`core/rename.ts`); if the numbers do not match, the nodes are treated as new                                                                  | Renames are not recorded anywhere, so only cases that are certain from the two versions of the text are accepted                                  |
+| Coordinates are recalculated when a shape changes groups                                                                                                                                                         | Child coordinates are relative to the parent, so changing only the parent would make the shape jump                                               |
+| A compressed diagram is written back uncompressed                                                                                                                                                                | Draw.io opens it as is, and Git diffs become readable                                                                                             |
 
 ## 5. Current limitations
 
-- Only the first page of a multi-page diagram is used. Other pages are not changed
+- The order of pages is not synced between the text and the diagram. Text without headings covers only the first page
 - Formatting on part of a label (bold, color) is lost when that label changes in the text, and the user is told. Formatting of the whole label is kept
 - Only 11 basic shapes, 3 shapes for SysML requirement diagrams, and the AWS and Azure icons have a name in the text. Other shapes (UML, electrical) keep their style, but cannot be created from text
 - Arrowhead types (inheritance, composition) and terminals of a part are kept in the diagram but not shown in the text

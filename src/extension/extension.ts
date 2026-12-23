@@ -1,13 +1,10 @@
 import * as vscode from 'vscode';
 import { completeId } from '../core/complete';
-import { extract } from '../core/extract';
 import { ICONS } from '../core/icons';
 import { type LineEdit, lineEdits } from '../core/lines';
 import { t, useLanguage } from '../core/messages';
 import { ID_PATTERN, SHAPES } from '../core/model';
-import { parse } from '../core/parser';
-import { patch } from '../core/patch';
-import { pull } from '../core/pull';
+import { checkBook, extractBook, patchBook, pullBook } from '../core/pages';
 import { type Mention, mentions } from '../core/rename';
 
 const LANGUAGE = 'drawml';
@@ -136,8 +133,8 @@ function renameId(
   position: vscode.Position,
   name: string,
 ): vscode.WorkspaceEdit {
-  const { id } = mentionAt(doc, position);
-  const all = mentions(doc.getText());
+  const { id, page } = mentionAt(doc, position);
+  const all = mentions(doc.getText()).filter((m) => m.page === page);
   if (!new RegExp(`^${ID_PATTERN}$`, 'u').test(name)) throw new Error(t().badId(name));
   if (name !== id && all.some((m) => m.id === name)) throw new Error(t().idInUse(name));
   const edit = new vscode.WorkspaceEdit();
@@ -147,7 +144,7 @@ function renameId(
 
 // @trace SPEC-VSC-003
 function diagnose(doc: vscode.TextDocument): vscode.Diagnostic[] {
-  return parse(doc.getText()).errors.map((e) => {
+  return checkBook(doc.getText()).map((e) => {
     const range = new vscode.Range(e.line - 1, e.start, e.line - 1, e.end);
     const found = new vscode.Diagnostic(range, e.message, vscode.DiagnosticSeverity.Error);
     found.source = LANGUAGE;
@@ -318,7 +315,7 @@ class Sync {
 
   /** 前回反映したテキストの記憶がなければ、開いたときの内容を使う。 */
   remember(doc: vscode.TextDocument): void {
-    if (doc.isDirty || this.base(doc.uri) !== undefined || parse(doc.getText()).errors.length > 0) {
+    if (doc.isDirty || this.base(doc.uri) !== undefined || checkBook(doc.getText()).length > 0) {
       return;
     }
     void this.setBase(doc.uri, doc.getText());
@@ -369,7 +366,7 @@ class Sync {
     // 保存が終わる瞬間に編集が入ると、isDirty が false のままになることがある。
     // ディスクと違えば書きかけとして扱い、勝手に保存しない
     const isDraft = doc.isDirty || !isLatest;
-    if (parse(text).errors.length > 0) {
+    if (checkBook(text).length > 0) {
       const what = isSavedByUser ? t().errorsNotApplied : t().errorsNotPulled;
       status(`$(error) drawml: ${what}`);
       return true;
@@ -380,11 +377,10 @@ class Sync {
     const pulled =
       source.trim() === ''
         ? { text, xml: source, base: undefined, conflicts: [] }
-        : pull(source, text, this.base(uri), isDraft);
-    const base = pulled.base === undefined ? undefined : parse(pulled.base).diagram;
+        : pullBook(source, text, this.base(uri), isDraft);
     const patched = isDraft
       ? { xml: pulled.xml, changed: false, warnings: [] }
-      : patch(pulled.xml, parse(pulled.text).diagram, base);
+      : patchBook(pulled.xml, pulled.text, pulled.base);
 
     this.isWriting = true;
     try {
@@ -422,7 +418,7 @@ class Sync {
       throw new Error(t().openDiagramFirst);
     }
     const source = (await vscode.workspace.openTextDocument(uri)).getText();
-    const result = extract(source);
+    const result = extractBook(source);
     const target = sibling(uri, '.drawml');
     if (await exists(target)) {
       const name = vscode.workspace.asRelativePath(target);
@@ -443,11 +439,9 @@ class Sync {
     }
     const doc = await vscode.workspace.openTextDocument(target);
     await vscode.window.showTextDocument(doc, { viewColumn: vscode.ViewColumn.Beside });
-    const notes = [
-      result.hidden > 0 ? t().hiddenShapes(result.hidden) : '',
-      result.pages > 1 ? t().firstPageOnly(result.pages) : '',
-    ].filter((n) => n !== '');
-    if (notes.length > 0) vscode.window.showInformationMessage(`drawml: ${notes.join(' / ')}`);
+    if (result.hidden > 0) {
+      vscode.window.showInformationMessage(`drawml: ${t().hiddenShapes(result.hidden)}`);
+    }
   }
 
   private base(uri: vscode.Uri): string | undefined {

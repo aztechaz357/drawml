@@ -1,5 +1,6 @@
 import { ARROW_PATTERN, type DiagramNode, ID_PATTERN } from './model';
 import { isInRequirement, parse } from './parser';
+import { bodyOf, sectionAt } from './sections';
 
 /** id を書くところ。start から end（0 からの桁）を、nodes のどれかの id に置き換える。 */
 export interface IdSlot {
@@ -16,15 +17,18 @@ const ARROW_TARGET = new RegExp(`^\\s*${ID_PATTERN}\\s*(?:${ARROW_PATTERN})\\s*$
  * カーソルの位置に id を書くなら、候補を返す。line と column は 0 から。
  * isSpaceTyped は空白を打った直後。字下げのたびに一覧が開かないよう、行頭では出さない。
  */
-// @trace SPEC-VSC-012
+// @trace SPEC-VSC-012 SPEC-VSC-013
 export function completeId(
   text: string,
   line: number,
   column: number,
   isSpaceTyped = false,
 ): IdSlot | undefined {
-  if (isInRequirement(text, line)) return undefined;
-  const raw = text.split(/\r?\n/)[line] ?? '';
+  const section = sectionAt(text, line);
+  if (!section) return undefined;
+  const page = bodyOf(section);
+  if (isInRequirement(page, line - section.start)) return undefined;
+  const raw = section.lines[line - section.start] ?? '';
   const [before, after] = [raw.slice(0, column), raw.slice(column)];
   const target = ARROW_TARGET.exec(before);
   const written = (target ?? LINE_START.exec(before))?.[1];
@@ -36,6 +40,6 @@ export function completeId(
   return {
     start: column - written.length,
     end: column + rest.length,
-    nodes: parse(text).diagram.nodes,
+    nodes: parse(page).diagram.nodes,
   };
 }

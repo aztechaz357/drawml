@@ -2,6 +2,13 @@
   "scopeName": "source.drawml",
   "patterns": [
     {
+      "match": "^\\s*(===)\\s*(.*)$",
+      "captures": {
+        "1": { "name": "keyword.control.drawml" },
+        "2": { "name": "entity.name.section.drawml" }
+      }
+    },
+    {
       "match": "^\\s*(id|text)\\s*:\\s*(.*)$",
       "captures": {
         "1": { "name": "variable.other.drawml" },

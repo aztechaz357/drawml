@@ -1,15 +1,25 @@
 import type { Diagram, DiagramNode } from './model';
 import { EDGE, GROUP, NODE, REF } from './parser';
+import { splitText } from './sections';
 
 /** テキストの中で id が書かれているところ。line と start は 0 から。 */
 export interface Mention {
   id: string;
   line: number;
   start: number;
+  /** 何番目のページか。id は、同じページの中だけで通じる。 */
+  page: number;
 }
 
 export function mentions(text: string): Mention[] {
-  return text.split(/\r?\n/).flatMap((raw, line) => {
+  return splitText(text).sections.flatMap(({ name, lines, start }, i) =>
+    mentionsIn(lines, start, name === undefined ? 0 : i + 1),
+  );
+}
+
+function mentionsIn(lines: string[], first: number, page: number): Mention[] {
+  return lines.flatMap((raw, i) => {
+    const line = first + i;
     const body = raw.trim();
     const indent = raw.length - raw.trimStart().length;
     const found = [GROUP, EDGE, NODE, REF].map((form) => form.exec(body)).find((m) => m !== null);
@@ -20,6 +30,7 @@ export function mentions(text: string): Mention[] {
       id: found[part] as string,
       line,
       start: indent + (found.indices?.[part]?.[0] ?? 0),
+      page,
     }));
   });
 }

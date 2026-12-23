@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.0 (2026-12-23)
+
+- Diagrams with several pages are supported. Each page starts with a heading such as `=== Overview`. Add, rename or remove a heading to do the same to the page. Pages you do not touch stay exactly as they are
+- Text created from a diagram with several pages now includes every page. Existing text without headings still covers only the first page. To include the others, add a heading with the name of the first page at the top and save
+
 ## 0.11.0 (2026-12-23)
 
 - Relationships in SysML requirement diagrams can be written inside the arrow: `Motor -satisfy-> R1`. Also `verify`, `deriveReqt`, `refine`, `trace` and `copy`. Unknown kinds come with a suggestion

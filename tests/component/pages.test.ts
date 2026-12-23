@@ -1,0 +1,184 @@
+import { describe, expect, it } from 'vitest';
+import { completeId } from '../../src/core/complete';
+import { checkBook, extractBook, patchBook, pullBook } from '../../src/core/pages';
+import { mentions } from '../../src/core/rename';
+import { box, compress, line, wrap } from '../fixtures';
+
+const pageOf = (file: string) => /<diagram[\s\S]*<\/diagram>/.exec(file)?.[0] as string;
+const page = (name: string, id: string, ...cells: string[]) =>
+  pageOf(wrap(cells.join('\n')))
+    .replace('name="Page-1"', `name="${name}"`)
+    .replace('id="p1"', `id="${id}"`);
+const book = (...pages: string[]) =>
+  `<mxfile host="app.diagrams.net">\n  ${pages.join('\n  ')}\n</mxfile>\n`;
+
+const ONE = page(
+  '全体',
+  'p1',
+  box('a', 'A', [40, 40]),
+  box('b', 'B', [300, 40]),
+  line('e', 'a', 'b'),
+);
+const TWO = page('A &amp; &quot;B&quot; > C', 'p2', box('a', 'Other', [40, 40]));
+const SOURCE = book(ONE, TWO);
+const TEXT = '=== 全体\na [A]\nb [B]\n\na -> b\n\n=== A & "B" > C\na [Other]\n';
+/** 取り込んでから反映する。拡張機能が保存のたびに行うのと同じ。 */
+const sync = (source: string, text: string, base?: string) => {
+  const pulled = pullBook(source, text, base);
+  expect(checkBook(pulled.text)).toEqual([]);
+  const patched = patchBook(pulled.xml, pulled.text, pulled.base);
+  return {
+    text: pulled.text,
+    xml: patched.xml,
+    warnings: [...pulled.conflicts, ...patched.warnings],
+  };
+};
+
+describe('複数ページ', () => {
+  // @verifies SPEC-EXT-008 SPEC-PAT-001
+  it('UT-PAG-01 すべてのページを名前の見出しで分けて取り出し、変えなければ全ての文字を保つ', () => {
+    const out = extractBook(SOURCE);
+    expect(out).toMatchObject({ text: TEXT, xml: SOURCE, hidden: 0 });
+    expect(sync(SOURCE, TEXT, TEXT)).toEqual({ text: TEXT, xml: SOURCE, warnings: [] });
+    // 1 ページだけなら、見出しを付けない
+    expect(extractBook(book(ONE)).text).toBe('a [A]\nb [B]\n\na -> b\n');
+  });
+
+  // @verifies SPEC-PAT-028
+  it('UT-PAG-02 1 つのページを変えても、圧縮されたページを含めて、ほかのページは 1 文字も変わらない', () => {
+    const packed = pageOf(compress(wrap(box('z', 'Zip')))).replace('"Page-1"', '"圧縮"');
+    const source = book(ONE, TWO, packed);
+    const text = `${TEXT}\n=== 圧縮\nz [Zip]\n`;
+    const edited = sync(source, text.replace('[Other]', '[Changed]'), text);
+    expect(edited.xml).toBe(source.replace('Other', 'Changed'));
+    const zip = sync(source, text.replace('[Zip]', '[Zap]'), text);
+    expect(zip.xml.startsWith(source.slice(0, source.indexOf(packed)))).toBe(true);
+    expect(extractBook(zip.xml).text).toBe(text.replace('[Zip]', '[Zap]'));
+  });
+
+  // @verifies SPEC-DSL-013
+  it('UT-PAG-03 id はページごとに独立し、書き間違いは元の行で知らせる', () => {
+    expect(checkBook('# メモ\n\n=== P\na [A]\n=== P\na [A]\n')).toEqual([]);
+    expect(checkBook('=== P\na [A]\n=== Q\nb [B]\na -> b\n')).toMatchObject([
+      { line: 5, start: 0, end: 1 },
+    ]);
+    expect(checkBook('x [X]\n=== P\na [A]\n')).toMatchObject([{ line: 1, start: 0, end: 5 }]);
+    expect(checkBook('=== P\ngroup g {\n=== Q\n')).toMatchObject([{ line: 2 }]);
+    expect(checkBook('page [Page]\n')).toEqual([]);
+  });
+
+  // @verifies SPEC-PAT-029
+  it('UT-PAG-04 見出しを足すとページを作り、前の見出しのページの後に入れる', () => {
+    const text = TEXT.replace('=== A &', '=== 新しい\nn [New]\n\n=== A &');
+    const { xml, warnings } = sync(SOURCE, text, TEXT);
+    expect(warnings).toEqual([]);
+    expect(xml).toContain(ONE);
+    expect(xml).toContain(TWO);
+    expect(extractBook(xml).text).toBe(text);
+    const ids = [...xml.matchAll(/ id="(p\d|page-\d+)"/g)].map((m) => m[1]);
+    expect(new Set(ids).size).toBe(3);
+    // 図がまだないとき
+    const made = patchBook('', text);
+    expect(extractBook(made.xml).text).toBe(text);
+  });
+
+  // @verifies SPEC-PAT-029
+  it('UT-PAG-05 見出しごと消すとページを消し、テキストに出ていないものがあるページは残して知らせる', () => {
+    const only = TEXT.slice(0, TEXT.indexOf('\n=== A &'));
+    expect(sync(SOURCE, only, TEXT)).toMatchObject({ text: only, warnings: [] });
+    expect(sync(SOURCE, only, TEXT).xml).toBe(book(ONE));
+
+    const decorated = book(ONE, TWO.replace('</root>', `${box('deco', '')}</root>`));
+    const kept = sync(decorated, only, TEXT);
+    expect(kept.xml).toBe(decorated);
+    expect(kept.warnings).toHaveLength(1);
+    // 前回の内容が分からなければ消さない
+    expect(sync(SOURCE, only)).toMatchObject({ text: TEXT, xml: SOURCE });
+  });
+
+  // @verifies SPEC-PAT-029 SPEC-PUL-010
+  it('UT-PAG-06 ページの名前を、テキストからも図からも変えられる', () => {
+    const renamed = TEXT.replace('=== 全体', '=== 概要 <1>');
+    const xml = SOURCE.replace('name="全体"', 'name="概要 &lt;1&gt;"');
+    expect(sync(SOURCE, renamed, TEXT)).toEqual({ text: renamed, xml, warnings: [] });
+    expect(sync(xml, TEXT, TEXT)).toEqual({ text: renamed, xml, warnings: [] });
+    const mine = TEXT.replace('=== 全体', '=== 別名');
+    const both = sync(xml, mine, TEXT);
+    expect(both.text).toBe(mine);
+    expect(both.warnings).toHaveLength(1);
+  });
+
+  // @verifies SPEC-PUL-010
+  it('UT-PAG-07 図で足したページと消したページを、コメントを残して取り込む', () => {
+    const text = `# 先頭のメモ\r\n${TEXT.replace('a [A]', '# メモ\na [A]').replaceAll('\n', '\r\n')}`;
+    const third = page('追加', 'p3', box('sXNEuabcdefghijklmno-1', 'New Box'));
+    const added = sync(book(ONE, third, TWO), text, text);
+    expect(added.text).toBe(
+      text.replace('=== A &', '=== 追加\r\nnew_box [New Box]\r\n\r\n=== A &'),
+    );
+    expect(added.warnings).toEqual([]);
+
+    const removed = sync(book(TWO), text, text);
+    expect(removed.text).toBe('# 先頭のメモ\r\n=== A & "B" > C\r\na [Other]\r\n');
+    const mine = text.replace('b [B]', 'b [Mine]');
+    const kept = sync(book(TWO), mine, text);
+    expect(kept.text).toBe(mine);
+    expect(kept.warnings).toHaveLength(1);
+    expect(extractBook(kept.xml).text).toContain('b [Mine]');
+  });
+
+  // @verifies SPEC-PUL-010
+  it('UT-PAG-08 テキストで消したページを図でも変えていたら、消さずに戻して知らせる', () => {
+    const only = TEXT.slice(0, TEXT.indexOf('\n=== A &'));
+    const out = sync(SOURCE.replace('Other', 'Edited'), only, TEXT);
+    expect(out.text).toBe(TEXT.replace('Other', 'Edited'));
+    expect(out.xml).toContain('Edited');
+    expect(out.warnings).toHaveLength(1);
+  });
+
+  // @verifies SPEC-DSL-013 SPEC-PUL-010
+  it('UT-PAG-09 見出しのない前からのテキストは最初のページだけを扱い、見出しを足すと全ページになる', () => {
+    const old = 'a [A]\nb [B]\n\na -> b\n';
+    expect(sync(SOURCE, old, old)).toEqual({ text: old, xml: SOURCE, warnings: [] });
+    const edited = sync(SOURCE, old.replace('[B]', '[Bee]'), old);
+    expect(edited.xml).toBe(SOURCE.replace('value="B"', 'value="Bee"'));
+    expect(sync(SOURCE, `=== 全体\n${old}`, old)).toEqual({
+      text: TEXT,
+      xml: SOURCE,
+      warnings: [],
+    });
+    // 見出しを消しても、ほかのページは消さない
+    expect(sync(SOURCE, old, TEXT)).toEqual({ text: old, xml: SOURCE, warnings: [] });
+  });
+
+  // @verifies SPEC-PUL-010
+  it('UT-PAG-10 同じ名前のページを取り違えない', () => {
+    const text = '=== P\na [A]\n\n=== P\nz [Z]\n';
+    const [first, second] = [page('P', 'p1', box('a', 'A')), page('P', 'p2', box('z', 'Z'))];
+    expect(sync(book(first, second), text.slice(text.lastIndexOf('===')), text).xml).toBe(
+      book(second),
+    );
+    expect(sync(book(second), text, text).text).toBe('=== P\nz [Z]\n');
+  });
+
+  // @verifies SPEC-VSC-013
+  it('UT-PAG-11 id の候補と名前の変更は、同じページの中だけを対象にする', () => {
+    const text = '=== P\na [A]\n=== Q\nb [B]\na [A]\n\n';
+    expect(completeId(text, 5, 0)?.nodes.map((n) => n.id)).toEqual(['b', 'a']);
+    expect(completeId(text, 2, 5)).toBeUndefined();
+    expect(mentions(text).map((m) => [m.id, m.line, m.page])).toEqual([
+      ['a', 1, 1],
+      ['b', 3, 2],
+      ['a', 4, 2],
+    ]);
+  });
+
+  // @verifies SPEC-PUL-010
+  it('UT-PAG-12 書きかけのテキストには取り込むだけで、図のページを変えない', () => {
+    const only = TEXT.slice(0, TEXT.indexOf('\n=== A &'));
+    const draft = pullBook(SOURCE.replace('value="A"', 'value="Ay"'), only, TEXT, true);
+    expect(draft.text).toBe(only.replace('[A]', '[Ay]'));
+    // 保存したときに、消したページを図から消す
+    expect(sync(draft.xml, draft.text, draft.base).xml).not.toContain('Other');
+  });
+});
