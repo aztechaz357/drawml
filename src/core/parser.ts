@@ -17,6 +17,8 @@ export interface ParseError {
   start: number;
   end: number;
   message: string;
+  /** start から end までをこれに置き換えると直る。近い候補があるときだけ。 */
+  fix?: string;
 }
 
 export interface ParseResult {
@@ -64,8 +66,9 @@ export function parse(text: string): ParseResult {
   const edgeEnds: Mention[] = [];
   const members: (Mention & { group: string })[] = [];
 
-  const fail = (line: number, start: number, length: number, message: string) =>
-    errors.push({ line, start, end: start + length, message });
+  // @trace SPEC-VSC-016
+  const fail = (line: number, start: number, length: number, message: string, fix?: string) =>
+    errors.push({ line, start, end: start + length, message, ...(fix && { fix }) });
 
   const define = (node: DiagramNode, line: number, start: number) => {
     const first = definedAt.get(node.id);
@@ -128,8 +131,9 @@ export function parse(text: string): ParseResult {
     if (unknown) {
       const start = unknown.indices?.[1]?.[0] ?? 0;
       const kind = unknown[1] as string;
-      const message = t().unknownRelation(kind, closestRelation(kind), RELATIONS.join(', '));
-      fail(line, indent + start - 1, kind.length + 3, message);
+      const close = closestRelation(kind);
+      const message = t().unknownRelation(kind, close, RELATIONS.join(', '));
+      fail(line, indent + start - 1, kind.length + 3, message, close && `-${close}->`);
       return;
     }
     const node = NODE.exec(body);
@@ -138,8 +142,10 @@ export function parse(text: string): ParseResult {
       const written = node[3];
       const shape = written === undefined ? undefined : resolveShape(written);
       if (written !== undefined && !shape) {
-        const start = raw.lastIndexOf('@');
-        fail(line, start, written.length + 1, t().unknownShape(written, closestShape(written)));
+        const start = indent + (node.indices?.[3]?.[0] ?? 0) - 1;
+        const close = closestShape(written);
+        const message = t().unknownShape(written, close);
+        fail(line, start, written.length + 1, message, close && `@${close}`);
         return;
       }
       const found: DiagramNode = { id, label: unescapeLabel(node[2] ?? ''), parent, group: false };

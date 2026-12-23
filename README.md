@@ -56,6 +56,8 @@ Unreadable ids such as `sXNEu…-1` are replaced with ids based on the labels. T
 
 **See what an id is**: press F12 on an id in an arrow or a group to go to the line that defines it. Hold Ctrl (Cmd on Mac) and hover over the id to peek at it without moving. Press Shift+F12 to list everywhere the id is used.
 
+**Fix a misspelling**: if a shape or relationship name has a close match, press Ctrl+. (Cmd+. on Mac) on the underline to change it to that name.
+
 ## Syntax
 
 | Element     | How to write it                                                                                                              |

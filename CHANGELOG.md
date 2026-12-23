@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.0 (2026-12-24)
+
+- When a misspelled shape or relationship has a close match, a quick fix (Ctrl+.) corrects it. For example, `@cylindr` becomes `@cylinder`, and `-satisfi->` becomes `-satisfy->`
+
 ## 0.15.0 (2026-12-24)
 
 - Go to Definition (F12) on an id in an arrow or a group jumps to the line that defines it, and Find All References (Shift+F12) lists every line that uses it. Both look only within the same page
