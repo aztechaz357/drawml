@@ -180,3 +180,12 @@ UT-SYS-10: Rewrites a broken form as a group, or keeps its parts and tells the u
 UT-SYS-11: Wraps long requirements, and moves the parts below when an edited text grows
 UT-SYS-12: Leaves no extra fields or parts behind when the kind changes on either side
 UT-SYS-13: Does not list ids inside a requirement, and lists them again after it is closed
+UT-REL-01: Reads and writes relationship kinds and containment
+UT-REL-02: Suggests a kind for unknown ones, and refuses labels on relationships
+UT-REL-03: Reads palette lines as relationships and containment, and changes no character if nothing changed
+UT-REL-04: Changes only the label when the kind changes
+UT-REL-05: Creates the same arrowhead, dashes and label as the palette
+UT-REL-06: Switches between relationships, containment and plain arrows from either side
+UT-REL-07: Keeps older relationships written as labels, and uses the new form when the kind changes in the diagram
+UT-REL-08: Keeps the text and tells the user when the kind changed on both sides, without creating mistakes
+UT-REL-09: Does not mix up different relationships between the same two shapes

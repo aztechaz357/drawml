@@ -6,11 +6,19 @@ import { labelToText, replaceLabel } from './label';
 import { defaultSize, header, place } from './layout';
 import { matchEdges, samePair } from './match';
 import { t } from './messages';
-import { canonical, type Diagram, type DiagramEdge, type DiagramNode, isJoint } from './model';
+import {
+  canonical,
+  type Diagram,
+  type DiagramEdge,
+  type DiagramNode,
+  drawnLabel,
+  isJoint,
+} from './model';
 import {
   arrowOf,
   DEFAULT_GROUP_STYLE,
   hasFlag,
+  lineOf,
   newEdgeStyle,
   newNodeStyle,
   shapeOf,
@@ -348,7 +356,8 @@ class Patcher {
       }
       // 同じ線が Draw.io 側でも足されていれば、二重に作らない
       const same = restNow.findIndex(
-        ({ e }) => samePair(e, edge) && e.label === edge.label && isJoint(e) === isJoint(edge),
+        ({ e }) =>
+          samePair(e, edge) && drawnLabel(e) === drawnLabel(edge) && isJoint(e) === isJoint(edge),
       );
       if (same >= 0) {
         restNow.splice(same, 1);
@@ -369,7 +378,7 @@ class Patcher {
       this.newJoints.push(edge);
       return;
     }
-    const { value } = replaceLabel('', edge.label, true);
+    const { value } = replaceLabel('', drawnLabel(edge), true);
     const style = newEdgeStyle(edge.arrow);
     this.looseEdges.add(this.file.addEdge(value, style, edge.source, edge.target));
   }
@@ -393,10 +402,10 @@ class Patcher {
 
   // @trace SPEC-PAT-005
   private updateEdge(cell: Cell, edge: DiagramEdge, before: DiagramEdge, name: string): void {
-    if (edge.label !== before.label) {
-      this.setLabel(labelOf(this.file, cell), edge.label, name);
+    if (drawnLabel(edge) !== drawnLabel(before)) {
+      this.setLabel(labelOf(this.file, cell), drawnLabel(edge), name);
     }
-    if (edge.arrow !== before.arrow && arrowOf(cell.style) !== edge.arrow) {
+    if (edge.arrow !== before.arrow && arrowOf(cell.style) !== lineOf(edge.arrow)) {
       cell.style = withArrow(cell.style, edge.arrow);
       this.changed = true;
     }

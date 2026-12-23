@@ -35,3 +35,6 @@ requirements:
       - id: SPEC-PUL-008
         text: 図で変えた要求の名前・id・本文を、テキストの該当する欄だけに書く。図で形が崩れたときは、グループの書き方に変える
         text_en: "Write a requirement name, id or text changed in the diagram only to the matching field in the text. If its form was broken in the diagram, rewrite it as a group"
+      - id: SPEC-PUL-009
+        text: "図で変えた関係の種類を、矢印に書く。関係をラベルで書いた前からの行は、図で種類が変わるまでそのまま残す"
+        text_en: "Write a relationship kind changed in the diagram into the arrow. Older lines that write the relationship as a label stay as they are until the kind changes in the diagram"

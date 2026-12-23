@@ -32,6 +32,9 @@ const en = {
   unmatchedBrace: 'No matching {',
   unknownShape: (shape: string, close: string | undefined) =>
     `Unknown shape "@${shape}"${close ? `. Did you mean @${close}?` : ''}`,
+  unknownRelation: (kind: string, close: string | undefined, all: string) =>
+    `Unknown relationship "-${kind}->". ${close ? `Did you mean -${close}->?` : `Use one of: ${all}`}`,
+  relationLabel: 'A relationship such as -satisfy-> cannot have a label',
   idOutsideGroup: 'A line with only an id must be inside a group',
   unreadableLine: 'Cannot understand this line',
   unclosedGroup: (id: string) => `Group "${id}" is not closed (missing })`,
@@ -102,6 +105,9 @@ const ja: typeof en = {
   unmatchedBrace: '対応する { がありません',
   unknownShape: (shape, close) =>
     `「@${shape}」という形はありません${close ? `。@${close} のことですか？` : ''}`,
+  unknownRelation: (kind, close, all) =>
+    `「-${kind}->」という関係はありません。${close ? `「-${close}->」のことですか？` : `使える種類: ${all}`}`,
+  relationLabel: '「-satisfy->」などの関係には、ラベルを付けられません',
   idOutsideGroup: 'id だけの行は、グループの中で使います',
   unreadableLine: '読み取れない行です',
   unclosedGroup: (id) => `グループ「${id}」が閉じられていません（} がありません）`,
