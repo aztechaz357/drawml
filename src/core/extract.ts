@@ -94,6 +94,7 @@ export function readDiagram(
           parent: parent && isVertex.has(parent) ? parent : null,
         };
         if (card.requirement) node.requirement = card.requirement;
+        if (card.members) node.members = card.members;
         return node;
       }
       const group =

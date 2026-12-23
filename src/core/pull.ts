@@ -1,3 +1,4 @@
+import { mergeMembers } from './classes';
 import { DrawioFile } from './drawio';
 import { friendlyIds, readDiagram } from './extract';
 import { format } from './formatter';
@@ -17,7 +18,7 @@ import {
 import { type Item, Outline } from './outline';
 import { parse } from './parser';
 import { findRenames, renameDiagram } from './rename';
-import { isSysml, writtenGroups } from './sysml';
+import { isCard, writtenGroups } from './sysml';
 
 export interface PullResult {
   text: string;
@@ -229,7 +230,7 @@ class Merger {
       const before = this.oldNodes.get(after.id);
       const mine = this.currentNodes.get(after.id);
       if (!before || !mine) continue;
-      if (after.group && !before.group && isSysml(mine.shape) && !sameContent(mine, before)) {
+      if (after.group && !before.group && isCard(mine.shape) && !sameContent(mine, before)) {
         // 図で形が崩れた。グループに書き直すと、テキストで変えた欄が消えてしまう
         this.conflicts.push(t().keptChanged(after.id));
         continue;
@@ -250,8 +251,18 @@ class Merger {
         if (written === was) this.outline.setField(after.id, key, is);
         else this.conflicts.push(t().bothChanged(after.id, key));
       }
+      this.mergeMembers(before, mine, after);
       if (after.group && !before.group) this.outline.makeGroup(after.id);
     }
+  }
+
+  /** クラスの行を合わせる。テキストと図で別の行を変えていれば、両方を残す。 */
+  // @trace SPEC-PUL-013
+  private mergeMembers(before: DiagramNode, mine: DiagramNode, after: DiagramNode): void {
+    if (!before.members || !mine.members || !after.members) return;
+    const merged = mergeMembers(before.members, mine.members, after.members);
+    if (merged) this.outline.setMembers({ ...mine, members: merged });
+    else this.conflicts.push(t().bothChanged(after.id, 'members'));
   }
 
   // @trace SPEC-PUL-002
@@ -304,7 +315,8 @@ const sameContent = (a: DiagramNode, b: DiagramNode) =>
   a.label === b.label &&
   a.shape === b.shape &&
   a.requirement?.id === b.requirement?.id &&
-  a.requirement?.text === b.requirement?.text;
+  a.requirement?.text === b.requirement?.text &&
+  a.members?.join('\n') === b.members?.join('\n');
 
 const sameMark = (a: DiagramEdge, b: DiagramEdge) => a.label === b.label && a.arrow === b.arrow;
 const sameEdge = (a: DiagramEdge, b: DiagramEdge) => samePair(a, b) && sameMark(a, b);

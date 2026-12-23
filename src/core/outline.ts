@@ -1,9 +1,10 @@
-import { escapeLabel, requirementLines } from './formatter';
+import { bodyOf, escapeLabel } from './formatter';
+import { lineEdits } from './lines';
 import type { DiagramEdge, DiagramNode, Shape } from './model';
-import { EDGE, FIELD, GROUP, NODE, REF } from './parser';
-import { isSysml } from './sysml';
+import { EDGE, FIELD, GROUP, NODE, parse, REF, unescapeLabel } from './parser';
+import { isCard } from './sysml';
 
-/** テキストの 1 行。グループと要求なら、中の行と閉じる行も持つ。 */
+/** テキストの 1 行。グループ・要求・クラスなら、中の行と閉じる行も持つ。 */
 export interface Item {
   kind: 'node' | 'group' | 'ref' | 'edge' | 'other';
   text: string;
@@ -91,7 +92,8 @@ export class Outline {
     }
   }
 
-  setShape({ id, shape, requirement }: DiagramNode): void {
+  setShape(node: DiagramNode): void {
+    const { id, shape } = node;
     const item = this.definitions.get(id) as Item;
     if (item.kind === 'group') return;
     if (item.children) {
@@ -103,7 +105,7 @@ export class Outline {
     if (range && shape) this.splice(item, range, shape);
     else if (range) item.text = item.text.slice(0, range[0] - 1).trimEnd();
     else if (shape) item.text = `${item.text.trimEnd()}  @${shape}`;
-    if (requirement) addBody(item, requirement);
+    addBody(item, node);
   }
 
   /** 要求の中の欄を書き換える。 */
@@ -115,10 +117,43 @@ export class Outline {
     if (range) this.splice(item, range, escapeLabel(value));
   }
 
-  /** 1 つにまとめて書いた SysML の図形か。中にノードを入れられない。 */
+  /** クラスの行を書き換える。変わらない行と空行は、書いたまま残す。 */
+  // @trace SPEC-PUL-013
+  setMembers(node: DiagramNode): void {
+    const item = this.definitions.get(node.id) as Item;
+    if (!item.children) {
+      addBody(item, node);
+      return;
+    }
+    const { children } = item;
+    const { nodes } = parse(
+      ['a [] @class {', ...children.map((c) => c.text), '}'].join('\n'),
+    ).diagram;
+    const written = children.filter((c) => unescapeLabel(c.text).trim() !== '');
+    // 行がないときも行数が合うよう、先頭に空の行を置く
+    const lines = (members: string[] = []) => ['', ...members.map(escapeLabel)].join('\n');
+    const edits = lineEdits(lines(nodes[0]?.members), lines(node.members));
+    for (const edit of edits.reverse()) {
+      const old = written.slice(edit.start - 1, edit.end - 1);
+      const above = written[edit.start - 2];
+      const near = old[0] ?? above ?? written[0];
+      const indent = near ? indentOf(near.text) : `${indentOf(item.text)}  `;
+      const at = old[0] ? children.indexOf(old[0]) : above ? children.indexOf(above) + 1 : 0;
+      const added = edit.lines.map((text): Item => ({ kind: 'other', text: indent + text }));
+      for (const gone of old) children.splice(children.indexOf(gone), 1);
+      children.splice(at, 0, ...added);
+    }
+    if (edits.length > 0 && node.members?.length === 0) {
+      item.text = item.text.replace(/\s*\{\s*$/, '');
+      delete item.children;
+      delete item.close;
+    }
+  }
+
+  /** 1 つにまとめて書いた、部品でできた図形か。中にノードを入れられない。 */
   isCard(id: string): boolean {
     const item = this.definitions.get(id);
-    return item?.kind === 'node' && isSysml(this.shapeOf(item));
+    return item?.kind === 'node' && isCard(this.shapeOf(item));
   }
 
   private shapeOf(item: Item): Shape | undefined {
@@ -147,7 +182,7 @@ export class Outline {
     const item: Item = node.group
       ? { kind: 'group', id: node.id, text: `group ${body} {`, children: [], close: '}' }
       : { kind: 'node', id: node.id, text: `${body}${shape}` };
-    if (node.requirement) addBody(item, node.requirement);
+    addBody(item, node);
     this.definitions.set(node.id, item);
     this.insert(item, parent);
   }
@@ -286,10 +321,12 @@ export class Outline {
   }
 }
 
-function addBody(item: Item, fields: NonNullable<DiagramNode['requirement']>): void {
+function addBody(item: Item, node: DiagramNode): void {
   const indent = indentOf(item.text);
+  const body = bodyOf(node, indent);
+  if (!body) return;
   item.text = `${item.text} {`;
-  item.children = requirementLines(fields, indent).map((text) => ({ kind: 'other', text }));
+  item.children = body.map((text) => ({ kind: 'other', text }));
   item.close = `${indent}}`;
 }
 

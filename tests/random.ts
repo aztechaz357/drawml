@@ -31,9 +31,11 @@ export function mutate(d: Diagram, rnd: (n: number) => number, serial: () => num
         const id = `n${serial()}`;
         const made: DiagramNode = { id, label: `ラベル ${id}`, parent, group: rnd(3) === 0 };
         if (!made.group) {
-          const shape = ([undefined, 'cylinder', 'requirement', 'block'] as const)[rnd(4)];
+          const shape = ([undefined, 'cylinder', 'requirement', 'block', 'class'] as const)[rnd(5)];
           if (shape) made.shape = shape;
           if (shape === 'requirement') made.requirement = { id, text: `本文 ${id}` };
+          if (shape === 'class')
+            made.members = [`+ a: ${id}`, '--', '+ b()', '+ c()'].slice(rnd(5));
         }
         nodes.push(made);
         break;
@@ -41,6 +43,13 @@ export function mutate(d: Diagram, rnd: (n: number) => number, serial: () => num
       case 2:
         if (node?.requirement && rnd(2)) {
           node.requirement = { ...node.requirement, text: `変更 "<${serial()}>"\n2 行目` };
+        } else if (node?.members && rnd(4)) {
+          const members = [...node.members];
+          const at = rnd(members.length + 1);
+          const moved = members.splice(at, rnd(2));
+          if (rnd(2)) members.splice(rnd(members.length + 1), 0, ...moved);
+          else if (rnd(3)) members.splice(at, 0, `# 行 <${serial()}>`);
+          node.members = members;
         } else if (node) node.label = `変更 <${serial()}>\n2 行目`;
         break;
       case 3:
@@ -79,7 +88,9 @@ export function mutate(d: Diagram, rnd: (n: number) => number, serial: () => num
 
 export const shape = (d: Diagram) => ({
   nodes: d.nodes
-    .map((n) => JSON.stringify([n.id, n.label, n.parent, n.group, n.shape, n.requirement]))
+    .map((n) =>
+      JSON.stringify([n.id, n.label, n.parent, n.group, n.shape, n.requirement, n.members]),
+    )
     .sort(),
   edges: d.edges
     .map(canonical)

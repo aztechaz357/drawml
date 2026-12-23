@@ -41,7 +41,7 @@ describe('編集と保存を繰り返す', { timeout: 30_000 }, () => {
             const [a, b] = [old.cells.get(n.id), file.cells.get(n.id)];
             if (!a || !b || !was || was.parent !== n.parent || n.group) continue;
             // 要求などは、書き換えた行が増えると高くなる
-            const isCard = n.shape === 'requirement' || n.shape === 'block';
+            const isCard = ['requirement', 'block', 'class'].includes(n.shape ?? '');
             const height = isCard ? b.rect.height : a.rect.height;
             expect(b.rect, `${where} ${n.id}`).toEqual({ ...a.rect, height });
           }

@@ -1,10 +1,10 @@
 import { iconName, iconOf } from './icons';
 import {
   type Arrow,
+  type CardShape,
   type IconShape,
   isRelation,
   type Shape,
-  type SysmlShape,
   type UmlArrow,
   type UmlKind,
   umlOf,
@@ -38,7 +38,7 @@ export function hasFlag(style: string, flag: string): boolean {
 }
 
 /** 形ごとの、その形だけに関わるスタイル。 */
-const SHAPE_STYLE: Record<Exclude<Shape, IconShape | SysmlShape>, string> = {
+const SHAPE_STYLE: Record<Exclude<Shape, IconShape | CardShape>, string> = {
   rect: 'rounded=0;',
   rounded: 'rounded=1;',
   ellipse: 'ellipse;',
@@ -251,6 +251,18 @@ function withPlainArrow(style: string, written: Arrow): string {
   if (dashed) map.set('dashed', '1');
   else map.delete('dashed');
   return write(map);
+}
+
+const COLORS = ['fillColor', 'strokeColor', 'fontColor'];
+
+/** 形を変えても残す色。 */
+export function colorsOf(style: string): Record<string, string> {
+  return Object.fromEntries(
+    COLORS.flatMap((key) => {
+      const value = styleValue(style, key);
+      return value === undefined ? [] : [[key, value]];
+    }),
+  );
 }
 
 export const DEFAULT_GROUP_STYLE = 'swimlane;whiteSpace=wrap;html=1;startSize=30;rounded=1;';

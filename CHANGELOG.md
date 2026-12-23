@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.18.0 (2026-12-24)
+
+- UML classes can be written as one block: `Dog [Dog] @class { … }`, with one attribute or operation per line and `--` for a dividing line. Adding, deleting or reordering lines does the same to the rows in the diagram, and the class stays where it is
+- Classes placed from the UML palette now appear this way in the text. Existing text that lists the rows as a group keeps working. Replace the group with `@class { … }` to switch, and the diagram does not change
+
 ## 0.17.0 (2026-12-24)
 
 - UML class relationships can be written as text: `child -inherit-> parent`, `class -realize-> interface`, `whole -aggregate-> part` and `whole -compose-> part`. They can also be written the other way round, such as `part <-compose- whole`, and can have a label

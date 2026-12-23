@@ -28,22 +28,27 @@ function formatLevel(nodes: DiagramNode[], parent: string | null, indent: string
       const pad = ' '.repeat(idWidth - textWidth(node.id));
       const shape = node.shape ? `  @${node.shape}` : '';
       const head = `${indent}${node.id}${pad} [${escapeLabel(node.label)}]${shape}`;
-      if (node.requirement) {
-        lines.push(`${head} {`, ...requirementLines(node.requirement, indent), `${indent}}`);
-      } else lines.push(head);
+      const body = bodyOf(node, indent);
+      if (body) lines.push(`${head} {`, ...body, `${indent}}`);
+      else lines.push(head);
     }
   });
   return lines;
 }
 
-export function requirementLines(
-  fields: NonNullable<DiagramNode['requirement']>,
+/** 要求の欄か、クラスの行。中に書くものがなければ undefined。 */
+export function bodyOf(
+  { requirement, members }: DiagramNode,
   indent: string,
-): string[] {
-  return [
-    `${indent}  id: ${escapeLabel(fields.id)}`,
-    `${indent}  text: ${escapeLabel(fields.text)}`,
-  ];
+): string[] | undefined {
+  if (requirement) {
+    return [
+      `${indent}  id: ${escapeLabel(requirement.id)}`,
+      `${indent}  text: ${escapeLabel(requirement.text)}`,
+    ];
+  }
+  if (!members || members.length === 0) return undefined;
+  return members.map((m) => `${indent}  ${escapeLabel(m)}`);
 }
 
 // @trace SPEC-DSL-007

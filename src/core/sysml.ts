@@ -1,11 +1,12 @@
+import { buildClass, readMembers } from './classes';
 import type { Cell, DrawioFile } from './drawio';
 import { textWidth } from './formatter';
 import { labelToText, replaceLabel } from './label';
 import { wrappedLines } from './layout';
-import { type Diagram, type DiagramNode, type Shape, SYSML, type SysmlShape } from './model';
-import { hasFlag, styleValue, withStyles } from './style';
+import { CARDS, type CardShape, type Diagram, type DiagramNode, type Shape, SYSML } from './model';
+import { colorsOf, hasFlag, styleValue, withStyles } from './style';
 
-export const isSysml = (shape?: Shape): shape is SysmlShape => SYSML.some((name) => name === shape);
+export const isCard = (shape?: Shape): shape is CardShape => CARDS.some((name) => name === shape);
 
 export const writtenGroups = (diagram: Diagram) =>
   new Set(diagram.nodes.filter((n) => n.group).map((n) => n.id));
@@ -13,11 +14,12 @@ export const writtenGroups = (diagram: Diagram) =>
 const textOf = (cell: Cell) => labelToText(cell.label, cell.isHtml);
 
 export interface Card {
-  shape: SysmlShape;
+  shape: CardShape;
   parts: Cell[];
   name: Cell;
   fields?: { id: Cell; text: Cell };
   requirement?: DiagramNode['requirement'];
+  members?: string[];
 }
 
 // @trace SPEC-EXT-011
@@ -32,12 +34,14 @@ export function readCards(file: DrawioFile, expanded: Set<string>): Map<string, 
     if (
       !cell.isVertex ||
       expanded.has(cell.id) ||
-      cell.label ||
       styleValue(cell.style, 'childLayout') !== 'stackLayout'
     )
       continue;
     const parts = file.children(cell.id);
     if (parts.some((c) => !c.isVertex || used.has(c.id))) continue;
+    const members = readMembers(cell, parts);
+    if (members) cards.set(cell.id, { shape: 'class', parts, name: cell, members });
+    if (members || cell.label) continue;
     const [head, name, divider, body, ident, space] = parts;
     if (!head || !name || !divider || !body || !hasFlag(divider.style, 'line') || divider.label)
       continue;
@@ -77,17 +81,6 @@ export const fieldLabel = (key: 'id' | 'text', value: string) =>
 const MIN_WIDTH = 200;
 const MAX_WIDTH = 320;
 const LINE = 16;
-const COLORS = ['fillColor', 'strokeColor', 'fontColor'];
-
-/** 形を変えても残す色。 */
-export function colorsOf(style: string): Record<string, string> {
-  return Object.fromEntries(
-    COLORS.flatMap((key) => {
-      const value = styleValue(style, key);
-      return value === undefined ? [] : [[key, value]];
-    }),
-  );
-}
 
 /** 図形の中に、パレットから置いたときと同じ部品を作る。長い行は折り返し、その分だけ高くする。 */
 // @trace SPEC-PAT-026
@@ -97,6 +90,10 @@ export function buildCard(
   node: DiagramNode,
   reserved: ReadonlyMap<string, DiagramNode>,
 ): void {
+  if (node.shape === 'class') {
+    buildClass(file, cell, node, reserved);
+    return;
+  }
   const rows: [string, string, number][] = [
     [`<<${node.shape}>>`, `${ROW}spacingTop=3;`, 16],
     [node.label, `${ROW}fontStyle=1;`, 18],

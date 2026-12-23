@@ -47,6 +47,9 @@ requirements:
       - id: SPEC-DSL-014
         text: "UML のクラスの関係を「子 -inherit-> 親」「クラス -realize-> インターフェース」「全体 -aggregate-> 部分」「全体 -compose-> 部分」と書く。「部分 <-compose- 全体」のように逆向きにも書け、ラベルも付けられる"
         text_en: "Write UML class relationships as child -inherit-> parent, class -realize-> interface, whole -aggregate-> part and whole -compose-> part. They can also be written the other way round, as in part <-compose- whole, and can have a label"
+      - id: SPEC-DSL-015
+        text: "UML のクラスを「Dog [Dog] @class { … }」で書く。中には属性と操作を 1 行ずつ、区切り線を -- と書く。中の行は # で始まってもコメントにせず、id や矢印とも読まない。行がなければ { } を省ける"
+        text_en: "Write a UML class as Dog [Dog] @class { … }, with one attribute or operation per line and -- for a dividing line. Lines inside are never read as comments, even if they start with #, nor as ids or arrows. The braces can be left out when there are no lines"
       - id: SPEC-DSL-013
         text: "ページを「=== 名前」の見出しで分ける。id はページごとに独立する。見出しのないテキストは、最初のページだけを表す"
         text_en: "Separate pages with headings written as === Name. Ids are independent on each page. Text without headings stands for the first page only"
