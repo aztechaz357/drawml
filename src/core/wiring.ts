@@ -1,25 +1,63 @@
 import type { Cell, DrawioFile, Point, Rect } from './drawio';
 import { header, labelBelow } from './layout';
 import { fixedEnd, isBendable, pathOf } from './path';
-import { grow, hits, type Line, lineLength, routeLine } from './router';
+import { grow, hits, type Line, lanes, lineLength, routeLine, sharedLength } from './router';
 import { styleValue } from './style';
 
 /** Draw.io に任せる線と図形の間に、最低限ほしい間隔。 */
 const NEAR = 10;
 
-/** 渡した線が図形に当たるなら、避ける折れ点を付ける。ほかの線と図形は変えない。 */
-// @trace SPEC-PAT-013 SPEC-PAT-014 SPEC-PAT-015
+/** 渡した線が図形に当たるか、同じ図形どうしをつなぐ線と重なるなら、避ける折れ点を付ける。ほかの線と図形は変えない。 */
+// @trace SPEC-PAT-013 SPEC-PAT-014 SPEC-PAT-015 SPEC-PAT-038
 export function wire(file: DrawioFile, edges: Iterable<Cell>): void {
   const todo = new Set(edges);
   if (todo.size === 0) return;
-  const { drawn, obstaclesOf, bend } = survey(file);
-  bend(
-    [...todo].filter((edge) => {
-      const auto = drawn.get(edge);
-      const isBlocked = (line: Line) => obstaclesOf(edge).some((r) => hits(line, grow(r, NEAR)));
-      return auto && isBlocked(auto) && isBendable(edge.style);
-    }),
-  );
+  const { drawn, obstaclesOf, bend, setLine } = survey(file);
+  const isBlocked = (edge: Cell, line: Line) =>
+    obstaclesOf(edge).some((r) => hits(line, grow(r, NEAR)));
+  const able = [...todo].filter((edge) => drawn.has(edge) && isBendable(edge.style));
+  const blocked = new Set(able.filter((edge) => isBlocked(edge, drawn.get(edge) as Line)));
+
+  const crowded: Cell[] = [];
+  for (const group of siblings([...drawn.keys()].filter((edge) => !blocked.has(edge)))) {
+    const movable = group.filter((edge) => able.includes(edge));
+    const fixed = group.filter((edge) => !movable.includes(edge));
+    const overlapping = movable.filter((edge) =>
+      group.some((e) => e !== edge && isOverlapping(drawn.get(e) as Line, drawn.get(edge) as Line)),
+    );
+    const [first] = overlapping;
+    if (!first) continue;
+    const { source, target } = endsOf(file, first) as Ends;
+    const isPinned = overlapping.some(
+      ({ style }) => fixedEnd(style, 'exit') ?? fixedEnd(style, 'entry'),
+    );
+    const others = fixed.map((edge) => drawn.get(edge) as Line);
+    const lines = isPinned ? undefined : lanes(source, target, others, overlapping.length);
+    if (lines && !lines.some((line) => isBlocked(first, line))) {
+      overlapping.forEach((edge, i) => {
+        const line = lines[i] as Line;
+        const isSame = edge.ref('source') === first.ref('source');
+        setLine(edge, isSame ? line : [...line].reverse());
+      });
+    } else {
+      // 離して並べる幅がなければ、1 本を残して回り道をさせる
+      const isFree = !others.some((line) => isOverlapping(line, drawn.get(first) as Line));
+      crowded.push(...overlapping.slice(isFree ? 1 : 0));
+    }
+  }
+  bend([...blocked, ...crowded]);
+}
+
+const isOverlapping = (a: Line, b: Line) => sharedLength(a, b) > NEAR;
+
+/** 同じ 2 つの図形をつなぐ線を、向きによらずまとめる。1 本だけのものは除く。 */
+function siblings(edges: Cell[]): Cell[][] {
+  const groups = new Map<string, Cell[]>();
+  for (const edge of edges) {
+    const key = JSON.stringify([edge.ref('source'), edge.ref('target')].sort());
+    groups.set(key, [...(groups.get(key) ?? []), edge]);
+  }
+  return [...groups.values()].filter((group) => group.length > 1);
 }
 
 /**
@@ -68,6 +106,12 @@ function survey(file: DrawioFile) {
   const rects = shapes.map((s) => s.rect);
   const obstaclesOf = (edge: Cell) => among(edge, [...rects, ...labels]);
 
+  const setLine = (edge: Cell, line: Line) => {
+    drawn.set(edge, line);
+    const origin = originOf(file, edge);
+    edge.points = bendsOf(line).map((p) => shift(p, origin, -1));
+  };
+
   /** 避けて通る折れ点を付ける。 */
   const bend = (edges: Cell[]) => {
     const todo = new Set(edges);
@@ -86,12 +130,10 @@ function survey(file: DrawioFile) {
         entry: fixedEnd(edge.style, 'entry'),
       });
       lines.push(line ?? (drawn.get(edge) as Line));
-      if (!line) continue;
-      const origin = originOf(file, edge);
-      edge.points = bendsOf(line).map((p) => shift(p, origin, -1));
+      if (line) setLine(edge, line);
     }
   };
-  return { drawn, obstaclesOf, shapesOn: (edge: Cell) => among(edge, rects), bend };
+  return { drawn, obstaclesOf, shapesOn: (edge: Cell) => among(edge, rects), bend, setLine };
 }
 
 interface Ends {
