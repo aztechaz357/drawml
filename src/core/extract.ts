@@ -5,7 +5,7 @@ import { labelToText } from './label';
 import { canonical, type Diagram, type DiagramEdge, type DiagramNode, ID_PATTERN } from './model';
 import { arrowOf, hasFlag, shapeOf, styleValue } from './style';
 
-import { type Card, readCards } from './sysml';
+import { type Card, partsOf, readCards } from './sysml';
 
 export interface ExtractResult {
   text: string;
@@ -33,7 +33,7 @@ export function extract(source: string): ExtractResult {
 }
 
 /** keep にある id は、表の空のセルなどでも残す。balls にある丸は、1 行にまとめず図形として読む。 */
-// @trace SPEC-EXT-003 SPEC-EXT-004 SPEC-EXT-010 SPEC-EXT-012
+// @trace SPEC-EXT-003 SPEC-EXT-004 SPEC-EXT-010 SPEC-EXT-012 SPEC-EXT-016
 export function readDiagram(
   file: DrawioFile,
   keep: Iterable<string> = [],
@@ -43,17 +43,24 @@ export function readDiagram(
   const joints = findJoints(file).filter((j) => !balls.has(j.id));
   const jointOf = new Map(joints.flatMap((j) => j.cells.map((c) => [c, j] as const)));
   const all = [...file.cells.values()];
-  const cards = readCards(file, expanded);
+  const joined = new Set(joints.flatMap((j) => [j.source, j.target]));
+  const cards = readCards(file, expanded, joined);
+  const owners = partsOf(cards);
+  // 表の列につながる線は、表につながる矢印として読む
+  const endOf = (c: Cell, end: 'source' | 'target') => {
+    const id = c.ref(end) ?? '';
+    return owners.get(id) ?? id;
+  };
   const vertices = all.filter(
-    (c) => c.isVertex && !file.isOnEdge(c) && !jointOf.has(c) && !cards.has(c.ref('parent') ?? ''),
+    (c) => c.isVertex && !file.isOnEdge(c) && !jointOf.has(c) && !owners.has(c.id),
   );
   const isVertex = new Set(vertices.map((c) => c.id));
   const isWire = (c: Cell) =>
-    c.isEdge && isVertex.has(c.ref('source') ?? '') && isVertex.has(c.ref('target') ?? '');
+    c.isEdge && isVertex.has(endOf(c, 'source')) && isVertex.has(endOf(c, 'target'));
   const wires = [...new Set(all.flatMap((c) => jointOf.get(c) ?? (isWire(c) ? c : [])))];
   const edges = wires.map((w): DiagramEdge => {
     if (w instanceof Joint) return w.edge;
-    const [source, target] = [w.ref('source') as string, w.ref('target') as string];
+    const [source, target] = [endOf(w, 'source'), endOf(w, 'target')];
     return canonical({
       source,
       target,

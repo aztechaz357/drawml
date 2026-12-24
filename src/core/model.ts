@@ -2,7 +2,7 @@
 export const SYSML = ['requirement', 'testCase', 'block'] as const;
 export type SysmlShape = (typeof SYSML)[number];
 /** 部品でできていて、1 つのノードとして読み書きする形。 */
-export const CARDS = [...SYSML, 'class'] as const;
+export const CARDS = [...SYSML, 'class', 'table'] as const;
 export type CardShape = (typeof CARDS)[number];
 /** クラスの、属性と操作の間などの区切り線。 */
 export const DIVIDER = '--';
@@ -96,7 +96,7 @@ export interface DiagramNode {
   shape?: Shape;
   /** 要求の id は、矢印で使うノードの id とは別。 */
   requirement?: { id: string; text: string };
-  /** クラスの行。図に並ぶ順で、区切り線は DIVIDER。クラスなら、行がなくても空の配列を持つ。 */
+  /** クラスの行か、表の列。図に並ぶ順で、区切り線は DIVIDER。クラスと表なら、行がなくても空の配列を持つ。 */
   members?: string[];
 }
 
@@ -106,6 +106,9 @@ export interface DiagramEdge {
   label: string;
   arrow: Arrow;
 }
+
+/** 中に行を並べて書く形か。 */
+export const hasRows = (shape?: Shape) => shape === 'class' || shape === 'table';
 
 export const isJoint = ({ arrow }: { arrow: Arrow }) => arrow === '-(o-' || arrow === '-o)-';
 

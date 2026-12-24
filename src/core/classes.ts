@@ -66,7 +66,7 @@ function newRow(
 }
 
 /** 行を上から積み重ね、枠の高さを合わせる。slack は、枠の下に残す空き。 */
-function stack(frame: Cell, rows: Cell[], slack: number): void {
+export function stack(frame: Cell, rows: Cell[], slack: number): void {
   let y = header(frame);
   for (const row of rows) {
     if (row.rect.y !== y) row.rect = { ...row.rect, y };
@@ -102,7 +102,7 @@ export function buildClass(
  * 今の行を、新しい行に割り当てる（新しい行と同じ順。なければ undefined）。
  * 同じ文字の行はそのまま使い、同じ場所で文字だけが変わった行は書き換えて使うと、下線などの見た目が残る。
  */
-function reuse(rows: Cell[], before: string[], after: string[]): (Cell | undefined)[] {
+export function reuse(rows: Cell[], before: string[], after: string[]): (Cell | undefined)[] {
   const rest = new Set(rows.keys());
   const found = after.map((text) => {
     const at = [...rest].find((i) => before[i] === text);
@@ -181,18 +181,12 @@ export function updateClass(
     isMoved = true;
   }
   // Draw.io は、ファイルに書かれている順に積み重ねる
-  for (let i = rows.length - 2; i >= 0; i--) {
-    const [row, below] = [rows[i] as Cell, rows[i + 1] as Cell];
-    const order = file.inOrder();
-    if (order.indexOf(row) < order.indexOf(below)) continue;
-    file.moveBefore(row, below);
-    isMoved = true;
-  }
+  if (file.moveInOrder(rows)) isMoved = true;
   if (isMoved) stack(frame, rows, slack);
   return isMoved;
 }
 
-/** 前回からの行の変更を、テキストと図の両方から合わせる。同じところを変えていたら undefined。 */
+/** 前回からの、クラスの行か表の列の変更を、テキストと図の両方から合わせる。同じところを変えていたら undefined。 */
 // @trace SPEC-PUL-013
 export function mergeMembers(
   base: string[],

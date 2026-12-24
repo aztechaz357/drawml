@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.24.0 (2026-12-24)
+
+- ER tables can be written as one unit, with one column per line: `Order [Order] @table { … }`. Keys such as `PK` and `FK1` go into the left cell. Adding, deleting, reordering and editing columns keeps the style of the other rows. Tables from the ER palette are read in this form when text is created from a diagram
+- Lines attached to a column now appear as arrows between tables, and stay attached to the column in the diagram
+- Existing text that lists a table as groups keeps working. Rewrite it as `@table` to use the new form
+
 ## 0.23.0 (2026-12-24)
 
 - New command "Reroute Arrows That Cross Shapes": after you move shapes, it reroutes only the arrows that cross a shape. Shapes, other arrows, colors and labels stay the same, and a button in the notification undoes it. Run it with the text or the diagram open

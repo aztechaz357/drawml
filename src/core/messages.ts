@@ -1,6 +1,15 @@
 /** 両方で変わったところ。 */
 export type Part =
-  'source' | 'target' | 'arrow' | 'label' | 'shape' | 'parent' | 'id' | 'text' | 'members';
+  | 'source'
+  | 'target'
+  | 'arrow'
+  | 'label'
+  | 'shape'
+  | 'parent'
+  | 'id'
+  | 'text'
+  | 'members'
+  | 'columns';
 
 const PARTS_EN: Record<Part, string> = {
   source: 'source',
@@ -12,6 +21,7 @@ const PARTS_EN: Record<Part, string> = {
   id: 'requirement id',
   text: 'requirement text',
   members: 'attributes and operations',
+  columns: 'columns',
 };
 const PARTS_JA: Record<Part, string> = {
   source: '元',
@@ -23,6 +33,7 @@ const PARTS_JA: Record<Part, string> = {
   id: '要求の id',
   text: '要求の本文',
   members: '属性と操作',
+  columns: '列',
 };
 
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -30,7 +41,8 @@ const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? on
 const en = {
   // 書き間違い
   requirementBody: 'Use @requirement { with one id and one text field, then close with }',
-  classBody: 'Close @class { with }',
+  rowsBody: (shape: string) => `Close @${shape} { with }`,
+  tableDivider: 'A table has no dividing lines. Write one column per line',
   requirementField: 'Write each field once, as id: value or text: value',
   alreadyDefined: (id: string, line: number) => `"${id}" is already defined on line ${line}`,
   unmatchedBrace: 'No matching {',
@@ -123,7 +135,8 @@ const en = {
 
 const ja: typeof en = {
   requirementBody: '@requirement { の中に id と text を一つずつ書き、} で閉じてください',
-  classBody: '@class { を } で閉じてください',
+  rowsBody: (shape) => `@${shape} { を } で閉じてください`,
+  tableDivider: '表に区切り線は書けません。1 行に 1 列を書いてください',
   requirementField: '「id: 値」「text: 値」を一行ずつ、重複せずに書いてください',
   alreadyDefined: (id, line) => `「${id}」は ${line} 行目で定義済みです`,
   unmatchedBrace: '対応する { がありません',

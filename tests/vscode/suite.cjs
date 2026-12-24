@@ -469,6 +469,8 @@ const tests = {
     assert.match(requirement.insertText.value, /^@requirement \{\n\tid: .*\n\ttext: .*\n\}$/);
     const uml = items.find((i) => i.label === '@class');
     assert.match(uml.insertText.value, /^@class \{\n\t.*\n\t--\n\t.*\n\}$/);
+    const table = items.find((i) => i.label === '@table');
+    assert.match(table.insertText.value, /^@table \{\n\tPK .*\n\t.*\n\}$/);
     const range = lambda.range.replacing ?? lambda.range;
     assert.equal(doc.getText(range), '@aws.la');
     assert.deepEqual(await list(1, 8), []);
@@ -970,6 +972,69 @@ if (process.env.DRAWIO_EXTENSION) {
     await vscode.commands.executeCommand('notifications.clearAll');
     screen.close();
   };
+
+  // @verifies SPEC-PAT-035 SPEC-PUL-015
+  tests['SIT-26 テキストで書いた表を Draw.io で開き、画面で変えた列がテキストに戻る'] =
+    async () => {
+      await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+      await vscode.commands.executeCommand('notifications.clearAll');
+      const table = 'Order [Order] @table {\n  PK id\n  FK1 customer_id\n  # note\n  total\n}\n';
+      writeFileSync(path('table.drawml'), table);
+      const doc = await open('table.drawml');
+      await replace(doc, '}\n', '}\nUser [User] @table {\n  PK uid\n}\n\nUser 1--0..* Order\n');
+      await doc.save();
+      await until(() => existsSync(path('table.drawio')), '図ができる');
+      const uri = vscode.Uri.file(path('table.drawio'));
+      const [type, beside] = ['hediet.vscode-drawio-text', vscode.ViewColumn.Beside];
+      await vscode.commands.executeCommand('vscode.openWith', uri, type, beside);
+      await new Promise((r) => setTimeout(r, 6000)); // 画面の読み込みを待つ
+      const figure = await vscode.workspace.openTextDocument(uri);
+      const screen = await openedDrawio();
+      const saveFigure = async (isDone) => {
+        await until(() => figure.isDirty, '画面での編集が図に入る');
+        await figure.save();
+        await until(() => isDone(doc.getText()) && !doc.isDirty, 'テキストへの取り込み');
+      };
+
+      // 列の名前を変える。表・行・欄の順に選んでから書き換える
+      const name = await screen.find('customer_id');
+      for (let i = 0; i < 3; i++) await screen.click(name);
+      await screen.click(name, 2);
+      await screen.type('buyer_id');
+      await screen.click({ x: 5, y: 400 });
+      await screen.click(await screen.find('uid'));
+      await saveFigure((text) => text.includes('  FK1 buyer_id\n  # note\n'));
+
+      // テキストで足した列が画面に出る
+      await replace(doc, '  total\n', '  total\n  memo\n');
+      await doc.save();
+      await until(() => screen.find('memo'), '足した列が画面に出る');
+      await screenshot('table.png');
+
+      // 画面で動かして保存しても、形が崩れず、テキストも変わらない
+      const text = doc.getText();
+      await screen.click(await screen.find('Order'));
+      await screen.key('ArrowDown', 40);
+      await until(() => figure.isDirty, '画面での移動が図に入る');
+      // Draw.io は図形と属性を書く順が違い、0 を省く
+      const rows = () =>
+        [...read('table.drawio').matchAll(/<mxGeometry[^>]*>/g)]
+          .map(([tag]) =>
+            ['x', 'y', 'width', 'height'].map((k) =>
+              Number(new RegExp(` ${k}="([^"]*)"`).exec(tag)?.[1] ?? 0),
+            ),
+          )
+          .filter((r) => r[3] === 30)
+          .map(String)
+          .sort();
+      const before = rows();
+      await figure.save();
+      await new Promise((r) => setTimeout(r, 1500));
+      assert.equal(doc.getText(), text);
+      assert.deepEqual(rows(), before);
+      assert.match(text, /^User 1--0\.\.\* Order$/m);
+      screen.close();
+    };
 }
 
 exports.run = async () => {

@@ -46,7 +46,7 @@ export function symbols(text: string): SymbolItem[] {
 function itemsIn(lines: string[], first: number): SymbolItem[] {
   const top: SymbolItem[] = [];
   const open: SymbolItem[] = [];
-  let isInClass = false;
+  let hasRows = false;
   lines.forEach((raw, i) => {
     const line = first + i;
     const body = raw.trim();
@@ -60,12 +60,12 @@ function itemsIn(lines: string[], first: number): SymbolItem[] {
     const found = group ?? NODE.exec(body);
     if (!found) return;
     if (open.at(-1)?.kind === 'node') {
-      // 「items [0..*]」は、クラスの行
-      if (isInClass && !group && !found[3]) return;
+      // 「items [0..*]」は、クラスの行か表の列
+      if (hasRows && !group && !found[3]) return;
       // 要求とクラスの中に図形は書けないので、閉じ忘れとみなす
       open.pop();
     }
-    isInClass = !group && found[3] === 'class';
+    hasRows = !group && (found[3] === 'class' || found[3] === 'table');
     const id = found[1] as string;
     const start = raw.indexOf(body) + (found.indices?.[1]?.[0] ?? 0);
     const item: SymbolItem = {

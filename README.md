@@ -73,6 +73,7 @@ Unreadable ids such as `sXNEu…-1` are replaced with ids based on the labels. T
 | Multiplicity (ER) | `a 1--0..* b`. See [ER diagrams](#er-diagrams-multiplicity)                                                                  |
 | Requirement       | `id [Name] @requirement { … }`. See [SysML requirement diagrams](#sysml-requirement-diagrams)                                |
 | Class             | `id [Name] @class { … }`. See [UML classes](#uml-classes)                                                                    |
+| ER table          | `id [Name] @table { … }`. See [ER diagrams: tables](#er-diagrams-tables)                                                     |
 | Page              | A heading: `=== Name`. See [Pages](#pages)                                                                                   |
 | Line break        | `\n`                                                                                                                         |
 | Comment           | `#` at the start of a line                                                                                                   |
@@ -182,6 +183,27 @@ Dog -compose-> Tail   : 1
 
 They can also be written the other way round, as in `part <-compose- whole`. Lines placed from the Draw.io palette are read in this form, in the direction they were drawn.
 
+### ER diagrams: tables
+
+Write one column per line. A key such as `PK`, `FK1` or `PK,FK1` at the start goes into the left cell of the row.
+
+```text
+Order [Order] @table {
+  PK  id
+  FK1 customer_id
+  # including tax
+  total: int
+}
+```
+
+- The keys are `PK` `FK` `UK` `AK` `UQ` `NN` `IX`. They can be numbered, and listed with `,` or spaces. Any other word is part of the column name
+- `_` is a column without a name yet. Rows you add in Draw.io appear like this
+- Lines starting with `#` are comments. Leave out the braces when there are no columns
+- Adding, deleting or reordering columns does the same to the rows in the diagram, and the table stays where it is
+- Arrows attached to a column in Draw.io appear as arrows between the tables. The text does not say which column, but they stay attached in the diagram. If you delete the column, they are attached to the table instead
+
+Tables placed from the ER palette of Draw.io are read in this form too. A table with three or more cells in a row, or with other words in the left cell, appears as a group that lists its parts. Text from earlier versions that lists a table as groups still works, and rewriting it as `@table` does not change the diagram.
+
 ### ER diagrams: multiplicity
 
 Write how many of each side there are at the two ends of the line. `Customer 1--0..* Order` means that one customer has any number of orders.
@@ -212,17 +234,17 @@ Draw.io has many more shapes, and **drawml keeps the ones it does not know as th
 
 You cannot create those shapes from text yet. Draw them in Draw.io, then edit the labels and arrows as text.
 
-| Diagram                           | Editing as text | What to expect                                                                                                                                        |
-| --------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| System structure, flowchart, DFD  | Works well      |                                                                                                                                                       |
-| AWS, Azure                        | Works well      | Frames such as VPC are kept, but groups added in text are plain frames                                                                                |
-| State machine, component, package | Works well      | Start and end points appear as nodes with an empty label                                                                                              |
-| SysML requirements                | Works well      | See [how to write them](#sysml-requirement-diagrams). Callout notes appear as ordinary shapes                                                         |
-| Circuit                           | Partly          | Connections are shown, but not which terminal of a part a wire is attached to                                                                         |
-| Class                             | Works well      | See [classes](#uml-classes) and [relationships](#uml-class-relationships). Classes drawn as a single shape with lines inside are sections (see below) |
-| ER (tables)                       | Partly          | Names can be edited, but the text is long because every row is a group. See [multiplicity](#er-diagrams-multiplicity)                                 |
-| Blocks with sections (SysML, UML) | Partly          | If a shape is divided by lines inside its label, editing that label removes the lines. drawml warns you                                               |
-| Sequence                          | Not suited      | Only lifelines appear. Messages not attached to a shape stay in the diagram but are not shown                                                         |
+| Diagram                           | Editing as text | What to expect                                                                                                                                                    |
+| --------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| System structure, flowchart, DFD  | Works well      |                                                                                                                                                                   |
+| AWS, Azure                        | Works well      | Frames such as VPC are kept, but groups added in text are plain frames                                                                                            |
+| State machine, component, package | Works well      | Start and end points appear as nodes with an empty label                                                                                                          |
+| SysML requirements                | Works well      | See [how to write them](#sysml-requirement-diagrams). Callout notes appear as ordinary shapes                                                                     |
+| Circuit                           | Partly          | Connections are shown, but not which terminal of a part a wire is attached to                                                                                     |
+| Class                             | Works well      | See [classes](#uml-classes) and [relationships](#uml-class-relationships). Classes drawn as a single shape with lines inside are sections (see below)             |
+| ER (tables)                       | Works well      | See [tables](#er-diagrams-tables) and [multiplicity](#er-diagrams-multiplicity). With three or more cells in a row, the text is long because every row is a group |
+| Blocks with sections (SysML, UML) | Partly          | If a shape is divided by lines inside its label, editing that label removes the lines. drawml warns you                                                           |
+| Sequence                          | Not suited      | Only lifelines appear. Messages not attached to a shape stay in the diagram but are not shown                                                                     |
 
 ## How it differs from Draw.io Integration
 
@@ -246,9 +268,9 @@ For details, see the [documentation site](https://aztechaz357.github.io/drawml/)
 
 ## Limitations
 
-- Text can set only 11 basic shapes, 3 shapes for SysML requirement diagrams, UML classes, and the AWS and Azure icons. See [Other shapes](#other-shapes-uml-electrical-and-more)
+- Text can set only 11 basic shapes, 3 shapes for SysML requirement diagrams, UML classes, ER tables, and the AWS and Azure icons. See [Other shapes](#other-shapes-uml-electrical-and-more)
 - Moving shapes does not reroute arrows automatically. Use the command "Reroute Arrows That Cross Shapes". Curved lines cannot be rerouted
-- Adding rows to a class makes it taller, but shapes below it do not move. If they overlap, move them in Draw.io
+- Adding rows to a class or a table makes it taller, but shapes below it do not move. If they overlap, move them in Draw.io
 - Linking the selection between the text and the diagram is meant for local use. It may not work over remote connections (SSH, WSL and so on) or when Draw.io Integration is set to use the online editor
 - Changing an id keeps the shape only if its label and group stay the same. If you change them together, save once in between
 

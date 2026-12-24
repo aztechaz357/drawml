@@ -113,7 +113,7 @@ function suggestShapes(
   return [
     ...SHAPES.map((name) => {
       const found = item(name, '');
-      // 要求は欄がないと書き間違いになるので、欄ごと入れる。クラスも、中の書き方が分かるように入れる
+      // 要求は欄がないと書き間違いになるので、欄ごと入れる。クラスと表も、中の書き方が分かるように入れる
       if (name === 'requirement') {
         found.insertText = new vscode.SnippetString(
           `@${name} {\n\tid: \${1:REQ-001}\n\ttext: $2\n}`,
@@ -123,6 +123,9 @@ function suggestShapes(
         found.insertText = new vscode.SnippetString(
           `@${name} {\n\t\${1:+ name: String}\n\t--\n\t$2\n}`,
         );
+      }
+      if (name === 'table') {
+        found.insertText = new vscode.SnippetString(`@${name} {\n\tPK \${1:id}\n\t$2\n}`);
       }
       return found;
     }),

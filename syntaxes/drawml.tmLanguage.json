@@ -15,6 +15,22 @@
       ]
     },
     {
+      "begin": "^\\s*([\\p{L}\\p{N}_]+(?:-[\\p{L}\\p{N}_]+)*)\\s*(\\[.*\\])\\s*(@table)\\s*\\{\\s*$",
+      "beginCaptures": {
+        "1": { "name": "variable.other.drawml" },
+        "2": { "name": "string.unquoted.drawml" },
+        "3": { "name": "support.type.drawml" }
+      },
+      "end": "^\\s*\\}\\s*$|^(?=\\s*===)",
+      "patterns": [
+        { "match": "^\\s*#.*$", "name": "comment.line.number-sign.drawml" },
+        {
+          "match": "^\\s*((?:PK|FK|UK|AK|UQ|NN|IX)\\d*(?:(?:\\s*[,/]\\s*|\\s+)(?:PK|FK|UK|AK|UQ|NN|IX)\\d*)*)(?=\\s+\\S)",
+          "captures": { "1": { "name": "keyword.operator.drawml" } }
+        }
+      ]
+    },
+    {
       "match": "^\\s*(===)\\s*(.*)$",
       "captures": {
         "1": { "name": "keyword.control.drawml" },

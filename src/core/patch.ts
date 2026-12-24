@@ -29,7 +29,16 @@ import {
   withShape,
   withStyles,
 } from './style';
-import { buildCard, type Card, fieldLabel, growPart, isCard, writtenGroups } from './sysml';
+import {
+  buildCard,
+  type Card,
+  fieldLabel,
+  growPart,
+  isCard,
+  partsOf,
+  writtenGroups,
+} from './sysml';
+import { updateTable } from './tables';
 import { drawnLines, wire } from './wiring';
 
 export interface PatchResult {
@@ -55,6 +64,8 @@ class Patcher {
   private readonly baseNodes: Map<string, DiagramNode>;
   private readonly nextNodes: Map<string, DiagramNode>;
   private readonly now: ReturnType<typeof readDiagram>;
+  /** まとめて書いている図形の部品と、その図形の id。 */
+  private readonly owners: Map<string, string>;
   private readonly warnings: string[] = [];
   /** テキストにあるが、図に書かないと決めたノード。 */
   private readonly skipped = new Set<string>();
@@ -82,6 +93,7 @@ class Patcher {
     this.next = oriented(next);
     this.base = base && oriented(alignJoints(this.file, base, balls));
     this.now = readDiagram(this.file, [], balls, writtenGroups(next));
+    this.owners = partsOf(this.now.cards);
     const joints = findJoints(this.file).filter((j) => !balls.has(j.id));
     this.joints = new Map(joints.map((j) => [j.id, j]));
     const index = (d: Diagram) => new Map(d.nodes.map((n) => [n.id, n]));
@@ -141,8 +153,7 @@ class Patcher {
     }
     const existing = this.file.cells.get(node.id);
     if (existing?.isVertex) {
-      if (this.now.cards.has(existing.ref('parent') ?? ''))
-        this.skip(node.id, t().cardConflict(node.id));
+      if (this.owners.has(existing.id)) this.skip(node.id, t().cardConflict(node.id));
       return;
     }
     if (existing) {
@@ -192,7 +203,9 @@ class Patcher {
 
     const card = this.now.cards.get(node.id);
     if (card || isCard(node.shape)) {
+      const attached = this.attached(cell.id);
       this.updateCard(cell, card, node, before);
+      this.reattach(attached, cell.id);
       if (node.parent !== (before?.parent ?? null)) this.move(cell, this.parentId(node));
       return;
     }
@@ -216,6 +229,25 @@ class Patcher {
     if (node.parent !== (before?.parent ?? null)) this.move(cell, this.parentId(node));
   }
 
+  /** 部品につながっている線。 */
+  private attached(id: string): Cell[] {
+    const isPart = (end: string | null) => this.owners.get(end ?? '') === id;
+    return [...this.file.cells.values()].filter(
+      (c) => c.isEdge && (isPart(c.ref('source')) || isPart(c.ref('target'))),
+    );
+  }
+
+  /** つながっていた表の列がなくなった線を、表そのものにつなぎ直す。 */
+  // @trace SPEC-PAT-035
+  private reattach(edges: Cell[], id: string): void {
+    for (const edge of edges) {
+      for (const end of ['source', 'target'] as const) {
+        const part = edge.ref(end) ?? '';
+        if (this.owners.get(part) === id && !this.file.cells.has(part)) edge.setRef(end, id);
+      }
+    }
+  }
+
   /** 部品でできた図形を反映する。種類が変わらなければ、変えた欄だけを書き換える。 */
   // @trace SPEC-PAT-026
   private updateCard(
@@ -224,16 +256,18 @@ class Patcher {
     node: DiagramNode,
     before: DiagramNode | undefined,
   ): void {
-    if (card?.members && node.members) {
+    if (card?.members && node.members && card.shape === node.shape) {
       const isSame = before?.members?.join('\n') === node.members.join('\n');
       const next = {
         label: node.label === before?.label ? undefined : node.label,
         members: isSame ? card.members : node.members,
       };
-      const { parts, members } = card;
+      const { parts, rows, members } = card;
       const setLabel = (part: Cell, text: string) => this.setLabel(part, text, node.id);
-      if (updateClass(this.file, cell, { parts, members }, next, this.nextNodes, setLabel))
-        this.changed = true;
+      const isMoved = rows
+        ? updateTable(this.file, cell, { rows, members }, next, this.nextNodes, setLabel)
+        : updateClass(this.file, cell, { parts, members }, next, this.nextNodes, setLabel);
+      if (isMoved) this.changed = true;
       return;
     }
     if (card && card.shape === node.shape) {
@@ -253,7 +287,7 @@ class Patcher {
       this.warnings.push(t().cardConflict(node.id));
       return;
     }
-    for (const part of card?.parts ?? []) this.file.remove(part);
+    for (const part of card?.rows ?? card?.parts ?? []) this.file.remove(part);
     if (isCard(node.shape)) buildCard(this.file, cell, node, this.nextNodes);
     else {
       cell.style = withStyles(newNodeStyle(node.shape), colorsOf(cell.style));
@@ -442,6 +476,9 @@ class Patcher {
     for (const joint of this.joints.values()) {
       if (stale.has(joint.source) || stale.has(joint.target)) edges.push(...joint.cells);
     }
+    // 表の列につながっていた線も、表と一緒に消す
+    const isGone = (end: string | null) =>
+      stale.has(end ?? '') || stale.has(this.owners.get(end ?? '') ?? '');
     for (const id of nodes) this.rescueChildren(this.file.cells.get(id) as Cell, stale);
     for (const id of nodes) {
       const cell = this.file.cells.get(id);
@@ -453,7 +490,7 @@ class Patcher {
       this.changed = true;
     }
     for (const c of [...this.file.cells.values()]) {
-      if (c.isEdge && (stale.has(c.ref('source') ?? '') || stale.has(c.ref('target') ?? ''))) {
+      if (c.isEdge && (isGone(c.ref('source')) || isGone(c.ref('target')))) {
         this.file.remove(c);
       }
     }
@@ -461,8 +498,11 @@ class Patcher {
 
   /** テキストで 1 つにまとめて書いている図形の部品か。 */
   private isPart(id: string): boolean {
-    const parent = this.file.cells.get(id)?.ref('parent') ?? '';
-    return this.now.cards.has(parent) || isCard(this.nextNodes.get(parent)?.shape);
+    if (this.owners.has(id)) return true;
+    for (let at = this.file.cells.get(id); at; at = this.file.cells.get(at.ref('parent') ?? '')) {
+      if (at.id !== id && isCard(this.nextNodes.get(at.id)?.shape)) return true;
+    }
+    return false;
   }
 
   /** 消すグループの中から、テキストが知らない図形と線を外に出す。 */

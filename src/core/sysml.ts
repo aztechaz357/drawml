@@ -5,17 +5,25 @@ import { labelToText, replaceLabel } from './label';
 import { wrappedLines } from './layout';
 import { CARDS, type CardShape, type Diagram, type DiagramNode, type Shape, SYSML } from './model';
 import { colorsOf, hasFlag, styleValue, withStyles } from './style';
+import { buildTable, readColumns } from './tables';
 
 export const isCard = (shape?: Shape): shape is CardShape => CARDS.some((name) => name === shape);
 
 export const writtenGroups = (diagram: Diagram) =>
   new Set(diagram.nodes.filter((n) => n.group).map((n) => n.id));
 
+/** 部品の id から、それをまとめて書いている図形の id を引く。 */
+export const partsOf = (cards: Map<string, Card>) =>
+  new Map([...cards].flatMap(([id, { parts }]) => parts.map((p) => [p.id, id] as const)));
+
 const textOf = (cell: Cell) => labelToText(cell.label, cell.isHtml);
 
 export interface Card {
   shape: CardShape;
+  /** 中の部品すべて。 */
   parts: Cell[];
+  /** 表の行。 */
+  rows?: Cell[];
   name: Cell;
   fields?: { id: Cell; text: Cell };
   requirement?: DiagramNode['requirement'];
@@ -24,13 +32,34 @@ export interface Card {
 
 // @trace SPEC-EXT-011
 /** パレットと同じ順の部品だけをまとめる。部品に接続や中身がある場合も隠さない。 */
-export function readCards(file: DrawioFile, expanded: Set<string>): Map<string, Card> {
+export function readCards(
+  file: DrawioFile,
+  expanded: Set<string>,
+  /** 1 行にまとめて書く接続がつながっているもの。表の列なら、まとめると接続が書けなくなる。 */
+  joined: Set<string> = new Set(),
+): Map<string, Card> {
   const cards = new Map<string, Card>();
   const used = new Set<string | null>();
   for (const cell of file.cells.values()) {
     used.add(cell.ref('parent')).add(cell.ref('source')).add(cell.ref('target'));
   }
+  const kids = new Map<string | null, Cell[]>();
   for (const cell of file.cells.values()) {
+    const parent = cell.ref('parent');
+    const list = kids.get(parent);
+    if (list) list.push(cell);
+    else kids.set(parent, [cell]);
+  }
+  for (const cell of file.cells.values()) {
+    if (cell.isVertex && !expanded.has(cell.id)) {
+      const table = readColumns(cell, (c) => kids.get(c.id) ?? []);
+      const parts = table ? [...table.rows, ...table.cells] : [];
+      if (table && !parts.some((c) => joined.has(c.id))) {
+        const { rows, members } = table;
+        cards.set(cell.id, { shape: 'table', parts, rows, name: cell, members });
+        continue;
+      }
+    }
     if (
       !cell.isVertex ||
       expanded.has(cell.id) ||
@@ -90,6 +119,10 @@ export function buildCard(
   node: DiagramNode,
   reserved: ReadonlyMap<string, DiagramNode>,
 ): void {
+  if (node.shape === 'table') {
+    buildTable(file, cell, node, reserved);
+    return;
+  }
   if (node.shape === 'class') {
     buildClass(file, cell, node, reserved);
     return;

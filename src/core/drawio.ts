@@ -259,6 +259,19 @@ export class DrawioFile {
     }
   }
 
+  /** 渡した順に並べ直す。すでにその順なら触らない。動かしたら true。 */
+  moveInOrder(cells: Cell[]): boolean {
+    let isMoved = false;
+    for (let i = cells.length - 2; i >= 0; i--) {
+      const [cell, next] = [cells[i] as Cell, cells[i + 1] as Cell];
+      const order = this.inOrder();
+      if (order.indexOf(cell) < order.indexOf(next)) continue;
+      this.moveBefore(cell, next);
+      isMoved = true;
+    }
+    return isMoved;
+  }
+
   /** 図形を消す。中身の図形・線の上のラベルも消える。 */
   remove(cell: Cell): void {
     for (const child of this.children(cell.id)) this.remove(child);
