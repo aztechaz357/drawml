@@ -651,6 +651,36 @@ const pressButton = async () => {
   await vscode.commands.executeCommand('notification.acceptPrimaryAction');
 };
 
+// @verifies SPEC-VSC-021
+tests['SIT-28 図がなければ作って横に開き、書き間違いがあれば理由を知らせる'] = async () => {
+  const shown = [];
+  const original = vscode.window.showErrorMessage;
+  vscode.window.showErrorMessage = async (message) => void shown.push(message);
+  try {
+    // この拡張機能が動く前に保存されたのと同じ、図のないテキスト
+    writeFileSync(path('late.drawml'), 'a [A]\nb [B]\n\na "1" -> b\n');
+    const doc = await open('late.drawml');
+    await vscode.commands.executeCommand('drawml.openDiagram');
+    assert.match(read('late.drawio'), /value="1"/);
+    const isOpen = () =>
+      vscode.window.tabGroups.all
+        .flatMap((g) => g.tabs)
+        .some((tab) => tab.input?.uri?.fsPath.endsWith('late.drawio'));
+    await until(isOpen, '図が開く');
+    assert.equal(doc.getText(), 'a [A]\nb [B]\n\na "1" -> b\n');
+    assert.deepEqual(shown, []);
+
+    writeFileSync(path('wrong.drawml'), 'a [A]\na -> zzz\n');
+    await open('wrong.drawml');
+    await vscode.commands.executeCommand('drawml.openDiagram');
+    await until(() => shown.length === 1, '理由の表示');
+    assert.match(shown[0], /because the text has errors/);
+    assert.ok(!existsSync(path('wrong.drawio')));
+  } finally {
+    vscode.window.showErrorMessage = original;
+  }
+};
+
 // @verifies SPEC-VSC-020
 tests['SIT-24 コマンドで矢印を引き直し、通知のボタンで元に戻せる'] = async () => {
   const reroute = () => vscode.commands.executeCommand('drawml.reroute');

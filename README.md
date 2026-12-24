@@ -43,7 +43,7 @@ To see diagrams inside VS Code, install [Draw.io Integration](https://marketplac
 **Start from text**: create `foo.drawml` and save it. `foo.drawio` appears in the same folder.
 Edit the diagram in Draw.io and save, and the changes go back into `foo.drawml`.
 
-Use "Open Diagram to the Side" at the top right to see both at once. Viewing diagrams inside VS Code requires [Draw.io Integration](https://marketplace.visualstudio.com/items?itemName=hediet.vscode-drawio).
+Use "Open Diagram to the Side" at the top right to see both at once. If there is no diagram yet, it is created then. Viewing diagrams inside VS Code requires [Draw.io Integration](https://marketplace.visualstudio.com/items?itemName=hediet.vscode-drawio).
 
 **See the selection on both sides**: with both open, the shapes and arrows on the line at the cursor get an orange outline in the diagram. Select something in the diagram, and its line is highlighted in the text, scrolling there if needed. To turn this off, clear `drawml.linkSelection` in the VS Code settings.
 

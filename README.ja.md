@@ -43,7 +43,7 @@ code --install-extension aztechaz357.drawml
 **新しく書く**: `foo.drawml` を作って保存すると、同じフォルダに `foo.drawio` ができます。
 Draw.io で図を編集して保存すると、`foo.drawml` に入ります。
 
-右上の「図を横に開く」で並べて見られます（図の表示には [Draw.io Integration](https://marketplace.visualstudio.com/items?itemName=hediet.vscode-drawio) が必要です）。
+右上の「図を横に開く」で並べて見られます。図がまだなければ、そのとき作ります（図の表示には [Draw.io Integration](https://marketplace.visualstudio.com/items?itemName=hediet.vscode-drawio) が必要です）。
 
 **選んだところを両方で見る**: 並べて開いていると、テキストのカーソルがある行の図形や矢印が、図でオレンジ色に縁取られます。図で選ぶと、テキストの行に色が付き、画面の外ならそこまで動きます。切るときは、VS Code の設定で `drawml.linkSelection` を外します。
 

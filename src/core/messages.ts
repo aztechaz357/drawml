@@ -117,6 +117,8 @@ const en = {
   // VS Code
   openTextFirst: 'Open a .drawml file first',
   noDiagramYet: 'There is no diagram yet. Save the .drawml file to create it',
+  errorsNoDiagram:
+    'The diagram cannot be created because the text has errors. Fix the underlined parts and save',
   cannotWrite: (file: string) => `Could not write to ${file}`,
   stillEditing: 'Could not sync because the files kept changing. Save again',
   changedOutside: (file: string) =>
@@ -200,6 +202,7 @@ const ja: typeof en = {
 
   openTextFirst: '.drawml を開いてから実行してください',
   noDiagramYet: '図がまだありません。.drawml を保存すると作られます',
+  errorsNoDiagram: '書き間違いがあるため、図を作れません。波線のところを直して保存してください',
   cannotWrite: (file) => `${file} に書き込めませんでした`,
   stillEditing: '編集が続いているため、そろえられませんでした。もう一度保存してください',
   changedOutside: (file) =>

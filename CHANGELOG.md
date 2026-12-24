@@ -5,6 +5,7 @@
 - Labels at the ends of an arrow, such as role names and multiplicities in class diagrams, can be written in quotes: `a "1" -> "0..*" b : Label`. Earlier versions did not show them
 - The next time you save, end labels already in a diagram are added to its text. A single label at one end, which used to be written as `a -> b : 1`, becomes `a "1" -> b`
 - When text is created from a diagram, labels that do not fit in the text are now included in the number of items not shown
+- "Open Diagram to the Side" creates the diagram if there is none yet. If the text has errors, the message now says so
 
 ## 0.24.0 (2026-12-24)
 

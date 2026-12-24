@@ -286,3 +286,4 @@ SIT-24: "The command reroutes arrows, and the button in the notification undoes 
 SIT-25: "Rerouted arrows appear in an open Draw.io editor, and undoing brings them back"
 SIT-26: "A table written in the text opens in Draw.io, and a column edited there comes back to the text"
 SIT-27: "End labels written in the text appear in Draw.io, and one edited there comes back to the text"
+SIT-28: "Open Diagram to the Side creates a missing diagram, and names the errors when it cannot"

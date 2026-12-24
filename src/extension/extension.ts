@@ -85,7 +85,7 @@ export function activate(context: vscode.ExtensionContext): Api {
     vscode.commands.registerCommand('drawml.extract', (uri?: vscode.Uri) =>
       report(() => sync.extract(uri ?? activeUri())),
     ),
-    vscode.commands.registerCommand('drawml.openDiagram', () => report(openDiagram)),
+    vscode.commands.registerCommand('drawml.openDiagram', () => report(() => openDiagram(sync))),
     vscode.commands.registerCommand('drawml.reroute', () =>
       report(() => sync.reroute(activeUri())),
     ),
@@ -274,11 +274,19 @@ async function diagramOf(text: vscode.Uri): Promise<vscode.Uri> {
   return !(await exists(drawio)) && (await exists(dio)) ? dio : drawio;
 }
 
-async function openDiagram(): Promise<void> {
+/** 図を横に開く。まだなければ、保存してあるテキストから作る。 */
+// @trace SPEC-VSC-021
+async function openDiagram(sync: Sync): Promise<void> {
   const uri = activeUri();
   if (!uri?.path.endsWith('.drawml')) throw new Error(t().openTextFirst);
   const target = await diagramOf(uri);
-  if (!(await exists(target))) throw new Error(t().noDiagramYet);
+  if (!(await exists(target))) {
+    const doc = await vscode.workspace.openTextDocument(uri);
+    if (doc.isDirty) throw new Error(t().noDiagramYet);
+    if (checkBook(doc.getText()).length > 0) throw new Error(t().errorsNoDiagram);
+    await sync.run(uri, true);
+    if (!(await exists(target))) throw new Error(t().noDiagramYet);
+  }
   await vscode.commands.executeCommand('vscode.open', target, vscode.ViewColumn.Beside);
 }
 
