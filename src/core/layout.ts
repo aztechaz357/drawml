@@ -4,7 +4,7 @@ import { iconOf } from './icons';
 import { labelToText } from './label';
 import type { DiagramEdge, DiagramNode } from './model';
 import { grow, hits, type Line } from './router';
-import { hasFlag, styleValue } from './style';
+import { hasFlag, isDot, styleValue } from './style';
 
 const GAP_X = 100;
 const GAP_Y = 40;
@@ -32,17 +32,29 @@ export function wrappedLines(label: string, width: number): number {
     .reduce((n, l) => n + Math.max(1, Math.ceil((textWidth(l) * 7) / (width - 20))), 0);
 }
 
+/** 文字を書けない、左右の部分の幅。 */
+const INSET: Partial<Record<string, number>> = {
+  component: 20,
+  subprocess: 50,
+  parallelogram: 40,
+};
+
 /** ラベルが入る大きさ。 */
 export function defaultSize(node: DiagramNode): { width: number; height: number } {
   if (node.shape === 'actor') return { width: 30, height: 60 };
+  if (isDot(node.shape)) return { width: 30, height: 30 };
   const icon = iconOf(node.shape);
   if (icon) return { width: icon.width, height: icon.height };
   const lines = node.label.split('\n');
   const longest = Math.max(...lines.map(textWidth));
-  const width = Math.min(260, Math.max(120, Math.ceil((longest * 7 + 24) / 10) * 10));
-  const wrapped = wrappedLines(node.label, width);
+  const inset = INSET[node.shape ?? ''] ?? 0;
+  const width = Math.min(260, Math.max(120, Math.ceil((longest * 7 + 24 + inset) / 10) * 10));
+  const wrapped = wrappedLines(node.label, width - inset);
   const min = { text: 30, cylinder: 80, diamond: 80, cloud: 80 } as Partial<Record<string, number>>;
-  const height = Math.max(min[node.shape ?? ''] ?? 60, wrapped * 16 + 28);
+  const height = Math.max(
+    min[node.shape ?? ''] ?? 60,
+    wrapped * 16 + 28 + (node.shape === 'package' ? 14 : 0),
+  );
   return { width, height };
 }
 

@@ -53,10 +53,18 @@ const SHAPE_STYLE: Record<Exclude<Shape, IconShape | CardShape>, string> = {
   document: 'shape=document;boundedLbl=1;',
   note: 'shape=note;size=15;',
   text: 'text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;',
+  start:
+    'ellipse;shape=startState;fillColor=strokeColor;verticalLabelPosition=bottom;verticalAlign=top;',
+  end: 'ellipse;shape=endState;fillColor=strokeColor;verticalLabelPosition=bottom;verticalAlign=top;',
+  package: 'shape=folder;fontStyle=1;spacingTop=10;tabWidth=40;tabHeight=14;tabPosition=left;',
+  component: 'shape=module;spacingLeft=20;align=center;verticalAlign=top;',
+  subprocess: 'shape=process;backgroundOutline=1;',
+  parallelogram: 'shape=parallelogram;perimeter=parallelogramPerimeter;shapeInside=1;fixedSize=1;',
 };
 const SHAPE_KEYS = [
   ...['ellipse', 'rhombus', 'text', 'shape', 'rounded', 'perimeter', 'size', 'fixedSize'],
   ...['boundedLbl', 'backgroundOutline', 'verticalLabelPosition'],
+  ...['tabWidth', 'tabHeight', 'tabPosition'],
 ];
 const BY_SHAPE_NAME: Record<string, Shape> = {
   ellipse: 'ellipse',
@@ -70,26 +78,48 @@ const BY_SHAPE_NAME: Record<string, Shape> = {
   actor: 'actor',
   document: 'document',
   note: 'note',
+  startState: 'start',
+  endState: 'end',
+  folder: 'package',
+  module: 'component',
+  component: 'component',
+  process: 'subprocess',
+  parallelogram: 'parallelogram',
 };
 
+/** 開始点と終了点。大きさは決まっていて、塗りも形の一部。 */
+export const isDot = (shape: Shape | undefined) => shape === 'start' || shape === 'end';
+
+/** 開始点と終了点の塗りと線の色のうち、人が選んだのではないもの。 */
+function dropDotColors(map: Style): void {
+  const fill = map.get('fillColor');
+  if (fill !== 'strokeColor' && fill !== '#000000') return;
+  map.delete('fillColor');
+  // パレットの開始点と終了点は、黒の塗りに赤の線
+  if (map.get('strokeColor') === '#ff0000') map.delete('strokeColor');
+}
+
 /** スタイルから形を読む。ふつうの四角と、知らない形は undefined。 */
-// @trace SPEC-PAT-019
+// @trace SPEC-PAT-019 SPEC-EXT-018
 export function shapeOf(style: string): Shape | undefined {
   const map = read(style);
   const icon = iconName(map.get('resIcon'), map.get('image'));
   if (icon) return icon;
   const name = map.get('shape');
+  // パレットの「Component」の右上に付く小さな印は、コンポーネントそのものではない
+  if (map.has('jettyWidth') && BY_SHAPE_NAME[name ?? ''] === 'component') return undefined;
   if (name !== undefined) return BY_SHAPE_NAME[name];
-  if (map.has('ellipse')) return 'ellipse';
+  if (map.has('ellipse')) return map.get('fillColor') === 'strokeColor' ? 'start' : 'ellipse';
   if (map.has('rhombus')) return 'diamond';
   if (map.has('text')) return 'text';
   return map.get('rounded') === '1' ? 'rounded' : undefined;
 }
 
-// @trace SPEC-PAT-004 SPEC-PAT-020
+// @trace SPEC-PAT-004 SPEC-PAT-020 SPEC-PAT-037
 export function withShape(style: string, shape: Shape): string {
   const map = read(style);
-  const before = iconOf(shapeOf(style));
+  const current = shapeOf(style);
+  const before = iconOf(current);
   const icon = iconOf(shape);
   if (before) {
     // 色や文字の位置もアイコンの一部なので、次の形に持ち越さない
@@ -97,11 +127,16 @@ export function withShape(style: string, shape: Shape): string {
     if (!icon) map.set('whiteSpace', 'wrap');
   }
   if (icon) map.delete('whiteSpace');
-  if (shapeOf(style) === 'text') {
+  if (current === 'text') {
     // 「text」の枠なし・塗りなしは形の一部なので、次の形に持ち越さない
     for (const key of ['strokeColor', 'fillColor']) if (map.get(key) === 'none') map.delete(key);
   }
-  if (shapeOf(style) === 'actor') map.delete('verticalAlign');
+  if (isDot(current) && !isDot(shape)) dropDotColors(map);
+  if (current && !before) {
+    // 文字の位置なども、前の形が決めたままなら持ち越さない
+    const own = read(SHAPE_STYLE[current as keyof typeof SHAPE_STYLE]);
+    for (const [k, v] of own) if (!COLORS.includes(k) && map.get(k) === v) map.delete(k);
+  }
   for (const key of SHAPE_KEYS) map.delete(key);
   const next = read(icon ? icon.style : SHAPE_STYLE[shape as keyof typeof SHAPE_STYLE]);
   const isWhole = icon !== undefined || shape === 'text';
@@ -296,9 +331,11 @@ const COLORS = ['fillColor', 'strokeColor', 'fontColor'];
 
 /** 形を変えても残す色。 */
 export function colorsOf(style: string): Record<string, string> {
+  const map = read(style);
+  if (isDot(shapeOf(style))) dropDotColors(map);
   return Object.fromEntries(
     COLORS.flatMap((key) => {
-      const value = styleValue(style, key);
+      const value = map.get(key);
       return value === undefined ? [] : [[key, value]];
     }),
   );

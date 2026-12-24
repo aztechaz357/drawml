@@ -79,7 +79,21 @@ Unreadable ids such as `sXNEu…-1` are replaced with ids based on the labels. T
 | Line break        | `\n`                                                                                                                         |
 | Comment           | `#` at the start of a line                                                                                                   |
 
-Shapes: `rect` `rounded` `ellipse` `diamond` `hexagon` `cylinder` `cloud` `actor` `document` `note` `text`
+Shapes: `rect` `rounded` `ellipse` `diamond` `hexagon` `cylinder` `cloud` `actor` `document` `note` `text` `start` `end` `package` `component` `subprocess` `parallelogram`
+
+`start` and `end` are the start and end points, with the label shown below. `subprocess` is a predefined process, a box with double lines at the sides. A state machine looks like this:
+
+```text
+begin   []  @start
+idle    [Idle]     @rounded
+running [Running]  @rounded
+done    []  @end
+
+begin -> idle
+idle -> running : start
+running -> idle : pause
+running -> done : finish
+```
 
 ### Pages
 
@@ -254,7 +268,7 @@ You cannot create those shapes from text yet. Draw them in Draw.io, then edit th
 | --------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | System structure, flowchart, DFD  | Works well      |                                                                                                                                                                   |
 | AWS, Azure                        | Works well      | Frames such as VPC are kept, but groups added in text are plain frames                                                                                            |
-| State machine, component, package | Works well      | Start and end points appear as nodes with an empty label                                                                                                          |
+| State machine, component, package | Works well      | Start and end points are `@start` and `@end`, and the others are `@component` and `@package`. Those with shapes inside appear as ordinary groups                  |
 | SysML requirements                | Works well      | See [how to write them](#sysml-requirement-diagrams). Callout notes appear as ordinary shapes                                                                     |
 | Circuit                           | Partly          | Connections are shown, but not which terminal of a part a wire is attached to                                                                                     |
 | Class                             | Works well      | See [classes](#uml-classes) and [relationships](#uml-class-relationships). Classes drawn as a single shape with lines inside are sections (see below)             |
@@ -284,7 +298,7 @@ For details, see the [documentation site](https://aztechaz357.github.io/drawml/)
 
 ## Limitations
 
-- Text can set only 11 basic shapes, 3 shapes for SysML requirement diagrams, UML classes, ER tables, and the AWS and Azure icons. See [Other shapes](#other-shapes-uml-electrical-and-more)
+- Text can set only 17 basic shapes, 3 shapes for SysML requirement diagrams, UML classes, ER tables, and the AWS and Azure icons. See [Other shapes](#other-shapes-uml-electrical-and-more)
 - Moving shapes does not reroute arrows automatically. Use the command "Reroute Arrows That Cross Shapes". Curved lines cannot be rerouted
 - Adding rows to a class or a table makes it taller, but shapes below it do not move. If they overlap, move them in Draw.io
 - Linking the selection between the text and the diagram is meant for local use. It may not work over remote connections (SSH, WSL and so on) or when Draw.io Integration is set to use the online editor
