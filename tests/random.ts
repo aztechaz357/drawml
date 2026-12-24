@@ -45,7 +45,9 @@ export function mutate(d: Diagram, rnd: (n: number) => number, serial: () => num
           group: rnd(3) === 0,
         };
         if (!made.group) {
-          const shape = ([undefined, 'cylinder', 'requirement', 'block', 'class'] as const)[rnd(5)];
+          const shape = (
+            [undefined, 'cylinder', 'requirement', 'block', 'class', 'start', 'package'] as const
+          )[rnd(7)];
           if (shape) made.shape = shape;
           if (shape === 'requirement') made.requirement = { id, text: `本文 ${id}` };
           if (shape === 'class')

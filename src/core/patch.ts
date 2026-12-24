@@ -23,6 +23,7 @@ import {
   colorsOf,
   DEFAULT_GROUP_STYLE,
   hasFlag,
+  isDot,
   lineOf,
   newEdgeStyle,
   newNodeStyle,
@@ -224,9 +225,10 @@ class Patcher {
       node.shape !== before?.shape &&
       (shapeOf(cell.style) ?? 'rect') !== node.shape
     ) {
-      const isIcon = iconOf(shapeOf(cell.style)) !== undefined;
+      const old = shapeOf(cell.style);
       cell.style = withShape(cell.style, node.shape);
-      if (isIcon || iconOf(node.shape)) this.resize(cell, defaultSize(node));
+      const isResized = isDot(old) !== isDot(node.shape) || iconOf(old) || iconOf(node.shape);
+      if (isResized) this.resize(cell, defaultSize(node));
       this.changed = true;
     }
     if (node.group && !before?.group && !hasFlag(cell.style, 'swimlane')) {
@@ -305,7 +307,7 @@ class Patcher {
     this.changed = true;
   }
 
-  /** アイコンは縦横の比が決まっているので、中心を保って大きさを合わせる。 */
+  /** アイコンや開始点は大きさが決まっているので、中心を保って大きさを合わせる。 */
   private resize(cell: Cell, { width, height }: { width: number; height: number }): void {
     const r = cell.rect;
     const x = r.x + (r.width - width) / 2;

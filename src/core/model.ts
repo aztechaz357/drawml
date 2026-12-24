@@ -19,6 +19,12 @@ export const SHAPES = [
   'document',
   'note',
   'text',
+  'start',
+  'end',
+  'package',
+  'component',
+  'subprocess',
+  'parallelogram',
 ] as const;
 /** AWS と Azure のアイコン。使える名前は icons.ts にある。 */
 export type IconShape = `aws.${string}` | `azure.${string}`;

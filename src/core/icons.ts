@@ -132,10 +132,28 @@ export function resolveShape(written: string): Shape | undefined {
   return written.includes('.') ? byLoose.get(loose(written)) : undefined;
 }
 
+/** 形の、よくある別の言い方。loose でそろえた形で引く。 */
+const SHAPE_SYNONYMS = new Map<string, Shape>([
+  ['begin', 'start'],
+  ['initial', 'start'],
+  ['startstate', 'start'],
+  ['stop', 'end'],
+  ['final', 'end'],
+  ['endstate', 'end'],
+  ['folder', 'package'],
+  ['module', 'component'],
+  ['proces', 'subprocess'],
+  ['subroutine', 'subprocess'],
+  ['predefinedproces', 'subprocess'],
+  ['io', 'parallelogram'],
+]);
+
 /** 書き間違いに近い名前。似たものがなければ undefined。 */
 // @trace SPEC-DSL-009
 export function closestShape(written: string): Shape | undefined {
   const key = loose(written);
+  const same = SHAPE_SYNONYMS.get(key);
+  if (same) return same;
   let best: Shape | undefined;
   let least = Math.max(2, Math.floor(key.length / 4)) + 1;
   for (const [name, shape] of byLoose) {

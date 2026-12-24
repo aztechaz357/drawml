@@ -111,7 +111,7 @@ Rules:
 
 - Text without headings covers only the first page
 - Formatting on part of a label (bold, color) is lost when that label changes in the text, and the user is told. Formatting of the whole label is kept
-- Only 11 basic shapes, 3 shapes for SysML requirement diagrams, UML classes, ER tables, and the AWS and Azure icons have a name in the text. Other shapes (other UML, electrical) keep their style, but cannot be created from text
+- Only 17 basic shapes, 3 shapes for SysML requirement diagrams, UML classes, ER tables, and the AWS and Azure icons have a name in the text. Other shapes (other UML, electrical) keep their style, but cannot be created from text
 - Which column of a table an arrow is attached to is kept in the diagram but not shown in the text. Tables with three or more cells in a row appear as groups
 - An arrow shows one label in the middle and one at each end. Others stay in the diagram, and their number is reported when text is created
 - Arrowhead types other than UML relationships, ER multiplicities and containment, and terminals of a part are kept in the diagram but not shown in the text

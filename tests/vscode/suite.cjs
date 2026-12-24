@@ -1101,6 +1101,65 @@ if (process.env.DRAWIO_EXTENSION) {
       assert.match(doc.getText(), /^Company "boss" -> "staff" Person : hires$/m);
       screen.close();
     };
+
+  // @verifies SPEC-PAT-037 SPEC-EXT-018
+  tests['SIT-29 テキストだけで書いた状態遷移図が Draw.io に出て、図での編集が戻る'] = async () => {
+    await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+    await vscode.commands.executeCommand('notifications.clearAll');
+    const text = [
+      ...['begin [Begin]  @start', 'idle [Idle]  @rounded', 'run [Running]  @rounded'],
+      ...['done [Done]  @end', 'pack [Package]  @package', 'part [Component]  @component'],
+      ...['sub [Subprocess]  @subprocess', 'data [Input]  @parallelogram', ''],
+      ...['begin -> idle', 'idle -> run : start', 'run -> idle : pause', 'run -> done : finish'],
+      ...['pack -> part', 'data -> sub', ''],
+    ].join('\n');
+    writeFileSync(path('state.drawml'), 'begin [Begin]\n');
+    const doc = await open('state.drawml');
+    await replace(doc, 'begin [Begin]\n', text);
+    await doc.save();
+    await until(() => existsSync(path('state.drawio')), '図ができる');
+    const uri = vscode.Uri.file(path('state.drawio'));
+    const [type, beside] = ['hediet.vscode-drawio-text', vscode.ViewColumn.Beside];
+    await vscode.commands.executeCommand('vscode.openWith', uri, type, beside);
+    await new Promise((r) => setTimeout(r, 6000)); // 画面の読み込みを待つ
+    const figure = await vscode.workspace.openTextDocument(uri);
+    const screen = await openedDrawio();
+    await screenshot('state.png');
+    await screen.click(await screen.find('Subprocess'), 2);
+    await screen.type('Billing');
+    await screen.click(await screen.find('Package'));
+    await until(() => figure.isDirty, '画面での編集が図に入る');
+    await figure.save();
+    const next = text.replace('Subprocess', 'Billing');
+    await until(() => doc.getText() === next && !doc.isDirty, 'テキストへの取り込み');
+    screen.close();
+  };
+
+  // @verifies SPEC-PAT-038
+  tests['SIT-30 行き来する矢印の文字が、Draw.io で両方とも読める'] = async () => {
+    await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+    const text = [
+      ...['begin []  @start', 'idle [Idle]  @rounded', 'run [Running]  @rounded', 'done []  @end'],
+      ...[
+        '',
+        'begin -> idle',
+        'idle -> run : begins',
+        'run -> idle : pauses',
+        'run -> done : ends',
+      ],
+    ].join('\n');
+    writeFileSync(path('both-ways.drawml'), text);
+    await open('both-ways.drawml');
+    await vscode.commands.executeCommand('drawml.openDiagram');
+    await new Promise((r) => setTimeout(r, 6000)); // 画面の読み込みを待つ
+    const screen = await openedDrawio();
+    await screenshot('both-ways.png');
+    const [there, back] = [await screen.find('begins'), await screen.find('pauses')];
+    // 図形の間隔（220）から、画面の表示の倍率を求める
+    const zoom = ((await screen.find('Running')).x - (await screen.find('Idle')).x) / 220;
+    assert.equal(Math.round((back.y - there.y) / zoom), 30);
+    screen.close();
+  };
 }
 
 exports.run = async () => {

@@ -129,6 +129,12 @@ requirements:
       - id: SPEC-PAT-036
         text: "端のラベルを変えても、その位置と見た目、ほかのラベルは変えない。新しく足すラベルは、端の図形に重ならない側に置く。テキストから消したら、図からも消す"
         text_en: "Changing an end label keeps its position and style, and the other labels. Place new ones on the side clear of the shape. Remove them from the diagram when they are removed from the text"
+      - id: SPEC-PAT-037
+        text: "開始点・終了点・パッケージ・コンポーネント・定義済み処理・平行四辺形を、Draw.io のパレットから置いたときと同じ形で作る。前の版のテキストには名前を足すだけで、図は変えない。ほかの形に変えたら、開始点の塗りなど、その形に付いていたものは持ち越さない"
+        text_en: "Create start and end points, packages, components, predefined processes and parallelograms in the same shape as the Draw.io palette. Text from earlier versions only gains the names, and the diagram does not change. When the shape is changed, do not carry over what belonged to it, such as the fill of a start point"
+      - id: SPEC-PAT-038
+        text: "足した矢印が、同じ 2 つの図形をつなぐほかの矢印と重なるときは、文字が読めるように離して引く。今ある矢印は動かさない"
+        text_en: "When an added arrow would overlap another arrow between the same two shapes, draw them apart so that both labels can be read. Do not move existing arrows"
       - id: SPEC-PAT-034
         text: "頼まれたときは、図形の上を通っている矢印だけを、避けて通るように引き直す。図形の位置、ほかの矢印、矢印の見た目とラベルは変えない。避けて通れない矢印と、曲線など引き直せない種類の矢印は、元のまま残して知らせる。鍵をかけた線には触らない"
         text_en: "On request, reroute only the arrows that cross a shape. Do not change the position of shapes, other arrows, or the look and labels of arrows. Leave arrows with no way around, and types that cannot be rerouted such as curves, as they are and tell the user. Do not touch locked lines"

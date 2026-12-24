@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.26.0 (2026-12-25)
+
+- Six more shapes can be written by name: `@start`, `@end`, `@package`, `@component`, `@subprocess` (predefined process) and `@parallelogram`. State machines and flowcharts can now be started from text alone
+- The next time you save, these names are added to the text of shapes already in a diagram. The diagram does not change
+- Arrows going both ways between two shapes, common in state machines, no longer cover each other. Arrows already in a diagram do not move
+- Common names such as `@initial`, `@final`, `@folder` and `@module` are corrected with a quick fix
+
 ## 0.25.0 (2026-12-25)
 
 - Labels at the ends of an arrow, such as role names and multiplicities in class diagrams, can be written in quotes: `a "1" -> "0..*" b : Label`. Earlier versions did not show them

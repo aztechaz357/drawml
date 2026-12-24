@@ -358,6 +358,85 @@ function length(p: Point, q: Point): number {
   return Math.abs(p.x - q.x) + Math.abs(p.y - q.y);
 }
 
+/** 2 本の線が、重なって見える長さ。 */
+export function sharedLength(a: Line, b: Line): number {
+  let sum = 0;
+  for (const [p, q] of segmentsOf(a)) {
+    for (const [s, t] of segmentsOf(b)) {
+      const key = p.y === q.y && s.y === t.y ? 'y' : p.x === q.x && s.x === t.x ? 'x' : undefined;
+      if (key && Math.abs(p[key] - s[key]) < LINE_TOUCH) sum += overlap(p, q, [s, t]);
+    }
+  }
+  return sum;
+}
+
+const segmentsOf = (line: Line): Segment[] =>
+  line.slice(1).map((q, i): Segment => [line[i] as Point, q]);
+
+/** 間隔をあけて並べる線の、いちばん狭い間隔。文字が重ならない広さ。 */
+const LANE_MIN = 16;
+/** 横に走る線は、文字の高さが収まれば足りる。縦に走る線は、文字の幅が要るので広くとる。 */
+const LANE_WIDE = { x: 60, y: 30 };
+/** 図形の角から離す長さ。 */
+const CORNER = 6;
+
+/**
+ * 向かい合う 2 つの図形の間に、count 本のまっすぐな線を離して引く。向きは source から target。
+ * others は、すでにある線。入りきらないか、向かい合っていなければ undefined。
+ */
+// @trace SPEC-PAT-038
+export function lanes(
+  source: Rect,
+  target: Rect,
+  others: Line[],
+  count: number,
+): Line[] | undefined {
+  const isBeside = right(source) <= target.x || right(target) <= source.x;
+  const isStacked = bottom(source) <= target.y || bottom(target) <= source.y;
+  if (isBeside === isStacked) return undefined;
+  const [along, across] = isBeside ? (['x', 'y'] as const) : (['y', 'x'] as const);
+  const [length, breadth] = isBeside
+    ? (['width', 'height'] as const)
+    : (['height', 'width'] as const);
+  const low = Math.max(source[across], target[across]) + CORNER;
+  const high =
+    Math.min(source[across] + source[breadth], target[across] + target[breadth]) - CORNER;
+
+  const tracks: number[] = [];
+  const taken = others.flatMap((line) =>
+    segmentsOf(line).flatMap(([p, q]) => (p[across] === q[across] ? [p[across]] : [])),
+  );
+  if (taken.length === 0) {
+    const gap = count > 1 ? Math.min(LANE_WIDE[across], (high - low) / (count - 1)) : 0;
+    if (high < low || (count > 1 && gap < LANE_MIN)) return undefined;
+    const first = (low + high - gap * (count - 1)) / 2;
+    for (let i = 0; i < count; i++) tracks.push(Math.round(first + gap * i));
+  } else {
+    // 今ある線からいちばん離れたところを、1 本ずつ選ぶ
+    for (let i = 0; i < count; i++) {
+      const away = (v: number) => Math.min(...[...taken, ...tracks].map((t) => Math.abs(t - v)));
+      let best = low;
+      for (let v = low; v <= high; v++) if (away(v) > away(best)) best = v;
+      if (high < low || away(best) < LANE_MIN) return undefined;
+      tracks.push(Math.round(best));
+    }
+  }
+  const forward = source[along] < target[along];
+  const from = forward ? source[along] + source[length] : source[along];
+  const to = forward ? target[along] : target[along] + target[length];
+  return tracks.map((v) =>
+    isBeside
+      ? [
+          { x: from, y: v },
+          { x: to, y: v },
+        ]
+      : [
+          { x: v, y: from },
+          { x: v, y: to },
+        ],
+  );
+}
+
 export function lineLength(line: Line): number {
   return line.reduce((sum, q, i) => sum + length(line[i - 1] ?? q, q), 0);
 }
