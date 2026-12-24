@@ -38,7 +38,12 @@ export function mutate(d: Diagram, rnd: (n: number) => number, serial: () => num
       case 0:
       case 1: {
         const id = `n${serial()}`;
-        const made: DiagramNode = { id, label: `ラベル ${id}`, parent, group: rnd(3) === 0 };
+        const made: DiagramNode = {
+          id,
+          label: rnd(4) ? `ラベル ${id}` : '',
+          parent,
+          group: rnd(3) === 0,
+        };
         if (!made.group) {
           const shape = ([undefined, 'cylinder', 'requirement', 'block', 'class'] as const)[rnd(5)];
           if (shape) made.shape = shape;

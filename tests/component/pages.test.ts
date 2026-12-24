@@ -232,10 +232,10 @@ describe('複数ページ', () => {
     it('UT-PAG-17 並べ替えていなければ順を変えず、テキストにないページは元の場所に残す', () => {
       const edited = sync(figureOf('ABC'), textOf('ABC').replace('In B', 'Bee'), textOf('ABC'));
       expect(edited.xml).toBe(figureOf('ABC').replace('In B', 'Bee'));
-      // 消せないページ（飾りがある）は、2 番目のまま
-      const deco = P('B').replace('</root>', `${box('deco', '')}</root>`);
-      const kept = sync(book(P('A'), deco, P('C')), textOf('CA'), textOf('ABC'));
-      expect(kept.xml).toBe(book(P('C'), deco, P('A')));
+      // 消せないページ（つながっていない線がある）は、2 番目のまま
+      const loose = P('B').replace('</root>', `${line('e', 'a', '')}</root>`);
+      const kept = sync(book(P('A'), loose, P('C')), textOf('CA'), textOf('ABC'));
+      expect(kept.xml).toBe(book(P('C'), loose, P('A')));
       // 前回の内容が分からなければ、図の順に合わせる
       expect(sync(figureOf('BA'), textOf('AB'))).toMatchObject({
         text: textOf('BA'),

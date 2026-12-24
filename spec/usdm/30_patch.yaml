@@ -33,8 +33,8 @@ requirements:
         text: 形の名前がない図形（UML・電気など）も、ラベルやつながりを変えたときに、元の形のまま残す
         text_en: "Shapes without a name in the text (UML, electrical and so on) keep their look when their labels or connections change"
       - id: SPEC-PAT-022
-        text: id を書き換えても、ラベルと所属が同じなら同じ図形とみなし、位置・見た目・つながる線を残す。図の id は新しい名前に付け替える
-        text_en: "If an id is changed but the label and parent stay the same, treat it as the same shape. Keep its position, look and connected lines, and give the diagram the new id"
+        text: id を書き換えても、ラベルと所属が同じなら同じ図形とみなし（ラベルがなければ形も比べる）、位置・見た目・つながる線を残す。図の id は新しい名前に付け替える
+        text_en: "If an id is changed but the label and parent stay the same, treat it as the same shape (without a label, the shape must match too). Keep its position, look and connected lines, and give the diagram the new id"
       - id: SPEC-PAT-023
         text: -(o- と -o)- を書き換えると、丸の位置と線の道筋を残して、要求と提供を入れ替える。つなぐ相手とラベルも、同じ丸のまま変える
         text_en: "Changing between -(o- and -o)- swaps the required and provided sides, keeping the circle and the lines in place. The connected shapes and the label can also be changed on the same circle"

@@ -33,20 +33,66 @@ describe('図からテキストを作る', () => {
   });
 
   // @verifies SPEC-EXT-004
-  it('UT-EXT-04 飾りと、つながっていない線を出さず、数を知らせる', () => {
+  it('UT-EXT-04 ラベルのない図形も出す。つながっていない線は出さず、数を知らせる', () => {
     const r = extract(
       wrap(
         [
           box('a', 'A'),
-          box('deco', ''),
+          box('deco', '', [0, 0], 'shape=cylinder3;html=1;'),
+          box('image', '', [0, 0], 'shape=mxgraph.basic.star;html=1;'),
           box('junction', ''),
           line('e1', 'a', 'junction'),
           line('e2', 'a', ''),
         ].join('\n'),
       ),
     );
-    expect(r.text).toBe('a        [A]\njunction []\n\na -> junction\n');
-    expect(r.hidden).toBe(2);
+    expect(r.text).toBe(
+      'a        [A]\ndeco     []  @cylinder\nimage    []\njunction []\n\na -> junction\n',
+    );
+    expect(r.hidden).toBe(1);
+  });
+
+  // @verifies SPEC-EXT-003 SPEC-EXT-004 SPEC-EXT-005
+  it('UT-EXT-11 ラベルのない図形の id は、形から付ける。グループの中も出す', () => {
+    const cylinder = 'shape=cylinder3;html=1;';
+    const r = extract(
+      wrap(
+        [
+          box('2', '', [0, 0, 300, 200], SWIMLANE),
+          box('3', '', [10, 40], cylinder, '2'),
+          box('4', '', [10, 120], cylinder, '2'),
+          box('5', '', [0, 300], 'shape=mxgraph.basic.star;html=1;'),
+        ].join('\n'),
+      ),
+    );
+    expect(r.text).toBe(
+      'group node [] {\n  cylinder   []  @cylinder\n  cylinder_2 []  @cylinder\n}\n\nnode_2 []\n',
+    );
+    expect(r.hidden).toBe(0);
+    expect(extract(r.xml)).toMatchObject({ text: r.text, xml: r.xml });
+  });
+
+  // @verifies SPEC-EXT-004
+  it('UT-EXT-12 表の空のセルや、並んだ部品の区切り線は出さない', () => {
+    const r = extract(
+      wrap(
+        [
+          box('t', 'T', [0, 0], 'shape=table;startSize=30;container=1;childLayout=tableLayout;'),
+          box('r1', '', [0, 30], 'shape=tableRow;horizontal=0;', 't'),
+          box('c1', 'PK', [0, 0], 'shape=partialRectangle;', 'r1'),
+          box('c2', '', [30, 0], 'shape=partialRectangle;', 'r1'),
+          box('r2', '', [0, 60], 'shape=tableRow;horizontal=0;', 't'),
+          box('c3', '', [0, 0], 'shape=partialRectangle;', 'r2'),
+          box('s', 'S', [0, 0], 'swimlane;childLayout=stackLayout;'),
+          box('i', 'item', [0, 30], 'ellipse;', 's'),
+          box('d', '', [0, 60], 'line;', 's'),
+        ].join('\n'),
+      ),
+    );
+    expect(r.text).toBe(
+      'group t [T] {\n  group r1 [] {\n    c1 [PK]\n  }\n}\n\ngroup s [S] {\n  i [item]  @ellipse\n}\n',
+    );
+    expect(r.hidden).toBe(4);
   });
 
   // @verifies SPEC-EXT-005

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.22.0 (2026-12-24)
+
+- Shapes and groups without a label now appear in the text, as in `cylinder []  @cylinder`, and can be edited, connected and deleted there. Unreadable ids are replaced with the name of the shape. **Existing text gets lines for these shapes the next time you save.** Empty table cells and unconnected lines are still left out
+
 ## 0.21.0 (2026-12-24)
 
 - Linking the selection between the text and the diagram can be turned off with the `drawml.linkSelection` setting. It is on by default. After turning it back on, reopen any diagram that was opened while it was off
