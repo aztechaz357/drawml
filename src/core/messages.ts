@@ -111,7 +111,7 @@ const en = {
     `Recreate ${file} from the diagram? Comments in it will be lost.`,
   recreate: 'Recreate',
   hiddenShapes: (n: number) =>
-    `${count(n, 'shape')} without labels or arrows ${n === 1 ? 'is' : 'are'} not shown in the text`,
+    `${count(n, 'item')} not shown in the text, such as unconnected lines or empty table cells`,
 };
 
 const ja: typeof en = {
@@ -183,7 +183,7 @@ const ja: typeof en = {
   openDiagramFirst: '.drawio を開くか、エクスプローラーで右クリックして実行してください',
   confirmRecreate: (file) => `${file} を図の内容で作り直しますか？ 書いたコメントは消えます。`,
   recreate: '作り直す',
-  hiddenShapes: (n) => `ラベルのない図形など ${n} 個は、テキストに出していません`,
+  hiddenShapes: (n) => `つながっていない線や表の空のセルなど ${n} 個は、テキストに出していません`,
 };
 
 export const messages = { en, ja };

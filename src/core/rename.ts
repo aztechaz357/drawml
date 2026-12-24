@@ -54,7 +54,7 @@ function mentionsIn(lines: string[], first: number, page: number): Mention[] {
 /**
  * id だけを書き換えたノードを見つける（前の id → 新しい id）。
  *
- * 消えたノードと増えたノードのうち、ラベルと所属が同じものを、同じノードとみなす。
+ * 消えたノードと増えたノードのうち、ラベルと所属が同じものを、同じノードとみなす。ラベルがなければ、形も比べる。
  * 候補が複数あれば書いてある順に対応させ、数が合わなければ決められないので、別のものとする。
  */
 // @trace SPEC-PAT-022
@@ -64,8 +64,12 @@ export function findRenames(before: Diagram, after: Diagram): Map<string, string
   const [old, now] = [ids(before), ids(after)];
   let removed = before.nodes.filter((n) => !now.has(n.id));
   let added = after.nodes.filter((n) => !old.has(n.id));
-  const keyOf = ({ group, label, parent }: DiagramNode, isOld: boolean) =>
-    JSON.stringify([group, label, isOld ? (renames.get(parent ?? '') ?? parent) : parent]);
+  const keyOf = ({ group, label, shape, parent }: DiagramNode, isOld: boolean) =>
+    JSON.stringify([
+      group,
+      label || [shape],
+      isOld ? (renames.get(parent ?? '') ?? parent) : parent,
+    ]);
   // 親の対応が決まると、中身の対応も決まる
   for (let size = -1; size !== renames.size; ) {
     size = renames.size;

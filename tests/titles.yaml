@@ -19,13 +19,15 @@ UT-DSL-13: Empty diagram
 UT-EXT-01: Creates the same text from compressed and uncompressed files
 UT-EXT-02: Reads a file with only an mxGraphModel
 UT-EXT-03: Does not change the diagram if every id is already readable
-UT-EXT-04: Leaves out decorations and unconnected lines, and reports how many
+UT-EXT-04: Shows shapes without a label, leaves out unconnected lines, and reports how many
 UT-EXT-05: Replaces unreadable ids and updates parent and arrow references
 UT-EXT-06: Replaced ids do not clash with existing ids
 UT-EXT-07: { en: Shapes wrapped in UserObject or object, ja: UserObject・object で包まれた図形 }
 UT-EXT-08: Label placed separately on a line
 UT-EXT-09: Shapes on other layers are read as outside any group
 UT-EXT-10: An empty file is an empty diagram, and content that is not Draw.io is an error
+UT-EXT-11: "Shapes without a label get an id from their shape, also inside groups"
+UT-EXT-12: Leaves out empty table cells and dividers between stacked parts
 UT-LBL-01: { en: Converts HTML labels to plain text, ja: HTML のラベルを文字だけにする }
 UT-LBL-02: Reads non-HTML labels as they are
 UT-LBL-03: Escapes new labels correctly as HTML
@@ -93,6 +95,7 @@ UT-PUL-13: Does not bring back what was deleted in the text
 UT-PUL-14: Reconnecting an arrow changes the same line
 UT-PUL-15: Replaces unreadable ids without clashing with ids in the text
 UT-PUL-16: Does not mistake a node with an empty label for a deleted one
+UT-PUL-17: "Shapes without a label that an earlier version left out are added to the text, not deleted from the diagram"
 UT-RTE-01: Draws a straight line if nothing is in the way
 UT-RTE-02: Avoids shapes in between and does not cross the end shapes
 UT-RTE-03: Returns undefined when enclosed with no way out
@@ -212,6 +215,7 @@ UT-SYM-02: Selecting an item goes to the id on the line that defines it, and its
 UT-SYM-03: Lists the parts that can be read even when there are mistakes
 SIT-18: Pages, groups and shapes appear in the VS Code outline
 UT-REN-09: Collects where the id at the cursor is written on the same page, separating the definition from its uses
+UT-REN-10: "Without a label, shapes match only if their shape is also the same"
 SIT-19: An id leads to its definition and its uses on the same page
 UT-FIX-01: A misspelled shape or relationship with a close match can be fixed by changing only that part
 UT-FIX-02: Offers no fix without a close match, or for other mistakes

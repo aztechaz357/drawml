@@ -48,7 +48,7 @@ Use "Open Diagram to the Side" at the top right to see both at once. Viewing dia
 **See the selection on both sides**: with both open, the shapes and arrows on the line at the cursor get an orange outline in the diagram. Select something in the diagram, and its line is highlighted in the text, scrolling there if needed. To turn this off, clear `drawml.linkSelection` in the VS Code settings.
 
 **Start from an existing diagram**: right-click a `.drawio` file in the Explorer and choose "Create Text (.drawml) from Diagram".
-Unreadable ids such as `sXNEu…-1` are replaced with ids based on the labels. This also changes the `.drawio` file.
+Unreadable ids such as `sXNEu…-1` are replaced with ids based on the labels. This also changes the `.drawio` file. Shapes without a label appear too, as in `cylinder []  @cylinder`, with an id based on the shape.
 
 **Connect shapes**: type `web -> ` and the ids you have defined are listed with their labels. You can search them by id or label.
 

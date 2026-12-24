@@ -60,6 +60,16 @@ describe('id の書き換え', () => {
   });
 
   // @verifies SPEC-PAT-022
+  it('UT-REN-10 ラベルがなければ、形も同じときだけ同じ図形とみなす', () => {
+    const text = 'a [] @cylinder\nb [B]\n';
+    const xml = patch('', parse(text).diagram).xml.replace('style="', '$&fillColor=#ff0000;');
+    expect(save('p [] @cylinder\nb [B]\n', xml, text).xml).toBe(rename(xml, ['a', 'p']));
+    const other = save('p [] @ellipse\nb [B]\n', xml, text).xml;
+    expect(DrawioFile.parse(other).cells.has('a')).toBe(false);
+    expect(DrawioFile.parse(other).cells.get('p')?.style).not.toContain('fillColor=#ff0000');
+  });
+
+  // @verifies SPEC-PAT-022
   it('UT-REN-04 ラベルか所属も変えたら、別のものとする', () => {
     for (const line of ['orders [Orders]\n}', '}\norders [DB]']) {
       const text = TEXT.replace('db  [DB]\n}', line).replace('-> db', '-> orders');

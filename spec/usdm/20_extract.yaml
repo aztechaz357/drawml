@@ -21,11 +21,11 @@ requirements:
         text: 親子関係からグループの入れ子を復元する
         text_en: "Restore nested groups from parent-child relationships"
       - id: SPEC-EXT-004
-        text: ラベルがなく、矢印もつながっていない図形（飾り）と、両端がつながっていない線は、テキストに出さない
-        text_en: "Leave out shapes with neither a label nor an arrow (decorations), and lines not connected at both ends"
+        text: ラベルのない図形とグループも、テキストに出す。両端がつながっていない線と、表の空のセルやクラスの区切り線など、親が並べている空の部品は出さない
+        text_en: "Show shapes and groups without a label too. Leave out lines not connected at both ends, and empty parts arranged by their parent, such as empty table cells and dividers in a class"
       - id: SPEC-EXT-005
-        text: Draw.io が付けた読みにくい id を、ラベルから作った id に付け替える。参照も同時に直す
-        text_en: "Replace unreadable ids assigned by Draw.io with ids based on labels, and update references at the same time"
+        text: Draw.io が付けた読みにくい id を、ラベルから作った id に付け替える。ラベルがなければ、形の名前を使う。参照も同時に直す
+        text_en: "Replace unreadable ids assigned by Draw.io with ids based on labels, or on the shape if there is no label, and update references at the same time"
       - id: SPEC-EXT-006
         text: リンクなどの追加情報を持つ図形（UserObject・object）も、ふつうの図形と同じに扱う
         text_en: "Treat shapes with extra data such as links (UserObject, object) like any other shape"

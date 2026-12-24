@@ -32,7 +32,7 @@ export function extract(source: string): ExtractResult {
   return { text: format(diagram), xml, hidden };
 }
 
-/** keep にある id は、ラベルも矢印もなくても残す。balls にある丸は、1 行にまとめず図形として読む。 */
+/** keep にある id は、表の空のセルなどでも残す。balls にある丸は、1 行にまとめず図形として読む。 */
 // @trace SPEC-EXT-003 SPEC-EXT-004 SPEC-EXT-010 SPEC-EXT-012
 export function readDiagram(
   file: DrawioFile,
@@ -62,7 +62,7 @@ export function readDiagram(
     });
   });
 
-  // ラベルがあるか、矢印がつながるものと、それらを入れているグループだけを残す
+  // 表やクラスの空の部品は、矢印がつながるか、中に残すものがあるときだけ残す
   const shown = new Set<string>();
   const groups = new Set<string>();
   const show = (id: string | null) => {
@@ -74,7 +74,7 @@ export function readDiagram(
     show(parent);
   };
   for (const id of keep) show(id);
-  for (const c of vertices) if (cards.has(c.id) || textOf(c) !== '') show(c.id);
+  for (const c of vertices) if (textOf(c) !== '' || !isPiece(file, c)) show(c.id);
   for (const e of edges) {
     show(e.source);
     show(e.target);
@@ -117,6 +117,16 @@ export function readDiagram(
   return { diagram: { nodes, edges }, wires, hidden, cards };
 }
 
+/** 親が並べている部品か。表のセル、クラスの区切り線など。 */
+function isPiece(file: DrawioFile, cell: Cell): boolean {
+  const parent = file.cells.get(cell.ref('parent') ?? '');
+  if (!parent?.isVertex) return false;
+  return (
+    styleValue(parent.style, 'childLayout') !== undefined ||
+    styleValue(parent.style, 'shape') === 'tableRow'
+  );
+}
+
 function textOf(cell: Cell): string {
   return labelToText(cell.label, cell.isHtml);
 }
@@ -134,9 +144,9 @@ export function friendlyIds(
 ): Map<string, string> {
   const renamed = new Map<string, string>();
   const used = new Set([...file.cells.keys(), ...reserved]);
-  for (const { id, label } of nodes) {
+  for (const { id, label, shape } of nodes) {
     if (VALID_ID.test(id) && !GENERATED_ID.test(id)) continue;
-    const base = slug(label);
+    const base = slug(label, shape);
     let next = base;
     for (let n = 2; used.has(next); n++) next = `${base}_${n}`;
     used.add(next);
@@ -145,11 +155,13 @@ export function friendlyIds(
   return renamed;
 }
 
-function slug(label: string): string {
+/** ラベルから id を作る。使える文字がなければ、形の名前にする。 */
+function slug(label: string, shape = 'node'): string {
   const words = label
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, '_')
     .replace(/^_+|_+$/g, '');
   const short = [...words].slice(0, 24).join('').replace(/_+$/, '');
-  return short === '' || /^\d+$/.test(short) ? `node${short && `_${short}`}` : short;
+  if (short === '') return shape.slice(shape.lastIndexOf('.') + 1);
+  return /^\d+$/.test(short) ? `node_${short}` : short;
 }

@@ -200,4 +200,49 @@ describe('図の変更をテキストに戻す', () => {
     const removed = patch(r.xml, parse('b [B]').diagram, parse(r.base).diagram).xml;
     expect(DrawioFile.parse(removed).cells.has('a')).toBe(false);
   });
+
+  // @verifies SPEC-PUL-002 SPEC-PAT-002 SPEC-EXT-004
+  it('UT-PUL-17 前の版で出ていなかったラベルのない図形は、行を足し、図から消さない', () => {
+    const cells = [
+      box('2', '', [0, 300], 'shape=cylinder3;html=1;fillColor=#ff0000;'),
+      box('deco', '', [240, 160], 'ellipse;html=1;', 'backend'),
+    ];
+    const xml = add(SAMPLE, cells.join('\n'));
+    const save = (text: string, from: string, base?: string) => {
+      const pulled = pull(from, text, base);
+      const next = patch(pulled.xml, parse(pulled.text).diagram, parse(pulled.base).diagram);
+      expect([...pulled.conflicts, ...next.warnings]).toEqual([]);
+      return { text: pulled.text, xml: next.xml };
+    };
+    const kept = xml.replace('id="2"', 'id="cylinder"');
+    const added = edit('@cylinder\n}', '@cylinder\n  deco []  @ellipse\n}');
+    for (const base of [TEXT, undefined]) {
+      const first = save(TEXT, xml, base);
+      expect(first.xml).toBe(kept);
+      expect(first.text).toContain(added.slice(0, added.indexOf('}')));
+      expect(first.text).toContain('\ncylinder []  @cylinder\n');
+      expect(save(first.text, first.xml, first.text)).toEqual(first);
+    }
+    // 前の版のテキストから、グループごと消して保存しても残る
+    const without = 'client   [Web Browser]\n';
+    const rest = DrawioFile.parse(save(without, xml, TEXT).xml);
+    expect(rest.cells.has('backend')).toBe(false);
+    expect(rest.cells.has('deco') && rest.cells.has('cylinder')).toBe(true);
+    // 行が出た後に消せば、図からも消える
+    const { text, xml: now } = save(TEXT, xml, TEXT);
+    const gone = save(text.replace(/cylinder \[\].*\n/, ''), now, text);
+    expect([...DrawioFile.parse(gone.xml).cells.keys()]).not.toContain('cylinder');
+    expect(gone.xml).toContain('id="deco"');
+    // ラベルと形を変え、矢印をつなぐ
+    const edited = save(
+      `${text.replace('deco []  @ellipse', 'deco [印]  @cloud')}\ncylinder -> deco\n`,
+      now,
+      text,
+    );
+    const file = DrawioFile.parse(edited.xml);
+    expect(file.cells.get('deco')).toMatchObject({ label: '印' });
+    expect(file.cells.get('deco')?.style).toContain('cloud');
+    expect(edited.xml).toContain('source="cylinder" target="deco"');
+    expect(edited.xml).toContain('fillColor=#ff0000');
+  });
 });
