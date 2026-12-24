@@ -2,5 +2,6 @@
   "description": "Draw.io の図の構造とラベルだけを、軽いテキストで読み書きする。どちらを編集しても、変えたところだけが相手に入る。",
   "command.extract": "図からテキスト（.drawml）を作る",
   "command.openDiagram": "図を横に開く",
+  "command.reroute": "図形の上を通る矢印を引き直す",
   "config.linkSelection": "テキストと、開いている Draw.io の図とで、選んでいるところを連動させる。切っている間に開いた図は、入れた後に開き直すと連動する。"
 }

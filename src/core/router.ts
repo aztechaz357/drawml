@@ -33,7 +33,7 @@ const LINE_TOUCH = 6;
 const right = (r: Rect) => r.x + r.width;
 const bottom = (r: Rect) => r.y + r.height;
 
-/** 線が図形の中を通るか。縁に触れるだけなら通らない。 */
+/** 縦か横の線が図形の中を通るか。縁に触れるだけなら通らない。 */
 function crosses(p: Point, q: Point, r: Rect): boolean {
   return (
     Math.min(p.x, q.x) < right(r) &&
@@ -43,8 +43,26 @@ function crosses(p: Point, q: Point, r: Rect): boolean {
   );
 }
 
+/** まっすぐな線（斜めもある）が図形の中を通るか。縁に触れるだけなら通らない。 */
+export function isCrossing(p: Point, q: Point, r: Rect): boolean {
+  let [enter, leave] = [0, 1];
+  for (const [from, by, low, high] of [
+    [p.x, q.x - p.x, r.x, r.x + r.width],
+    [p.y, q.y - p.y, r.y, r.y + r.height],
+  ] as const) {
+    if (by === 0) {
+      if (from <= low || from >= high) return false;
+      continue;
+    }
+    const [a, b] = [(low - from) / by, (high - from) / by];
+    enter = Math.max(enter, Math.min(a, b));
+    leave = Math.min(leave, Math.max(a, b));
+  }
+  return enter < leave;
+}
+
 export function hits(line: Line, r: Rect): boolean {
-  return line.some((q, i) => i > 0 && crosses(line[i - 1] as Point, q, r));
+  return line.some((q, i) => i > 0 && isCrossing(line[i - 1] as Point, q, r));
 }
 
 export function grow(r: Rect, by: number): Rect {
@@ -56,8 +74,8 @@ export function grow(r: Rect, by: number): Rect {
 export function autoLine(source: Rect, target: Rect): Line {
   const s = { x: source.x + source.width / 2, y: source.y + source.height / 2 };
   const t = { x: target.x + target.width / 2, y: target.y + target.height / 2 };
-  const beside = source.y < bottom(target) && target.y < bottom(source);
-  const stacked = source.x < right(target) && target.x < right(source);
+  const beside = source.y <= bottom(target) && target.y <= bottom(source);
+  const stacked = source.x <= right(target) && target.x <= right(source);
   if (stacked) {
     const down = s.y <= t.y;
     const from = { x: s.x, y: down ? bottom(source) : source.y };
@@ -72,6 +90,40 @@ export function autoLine(source: Rect, target: Rect): Line {
     return tidy([from, { x, y: from.y }, { x, y: to.y }, to]);
   }
   return [from, { x: t.x, y: s.y }, { x: t.x, y: s.y <= t.y ? target.y : bottom(target) }];
+}
+
+/** つなぐ位置が決まっていて、折れ点のない線を Draw.io が引くときの形。すき間があれば、その真ん中を通る。 */
+// @trace SPEC-PAT-034
+export function pinnedLine(source: Rect, target: Rect, exit?: Point, entry?: Point): Line {
+  const space = { region: undefined, obstacles: [], segments: [], soft: [] };
+  const pins = {
+    exit: exit ?? facing(source, target, 'x'),
+    entry: entry ?? facing(target, source, 'y'),
+  };
+  const line = findPath(source, target, space, pins, NARROW);
+  if (!line) return autoLine(source, target);
+  for (let i = 1; i + 2 < line.length; i++) {
+    const [a, b, c, d] = line.slice(i - 1, i + 3) as [Point, Point, Point, Point];
+    const [key, size] = b.x === c.x ? (['x', 'width'] as const) : (['y', 'height'] as const);
+    // 同じ向きに進む 2 本をつなぐところだけが、すき間を横切る
+    if (Math.sign(b[key] - a[key]) !== Math.sign(d[key] - c[key])) continue;
+    const [low, high] = source[key] < target[key] ? [source, target] : [target, source];
+    const [from, to] = [low[key] + low[size], high[key]];
+    if (from >= to) continue;
+    line[i] = { ...b, [key]: (from + to) / 2 };
+    line[i + 1] = { ...c, [key]: (from + to) / 2 };
+  }
+  return line;
+}
+
+/** 相手に向いた辺の中央（0〜1）。縦にも横にも離れていれば、first の向きの辺を選ぶ。 */
+function facing(r: Rect, other: Rect, first: 'x' | 'y'): Point {
+  const isApart = {
+    x: right(r) < other.x || right(other) < r.x,
+    y: bottom(r) < other.y || bottom(other) < r.y,
+  };
+  const key = isApart[first] ? first : first === 'x' ? 'y' : 'x';
+  return key === 'x' ? { x: r.x < other.x ? 1 : 0, y: 0.5 } : { x: 0.5, y: r.y < other.y ? 1 : 0 };
 }
 
 /** 図形を避けて、縦と横だけでつなぐ。通れるところがなければ undefined。 */
@@ -273,6 +325,15 @@ function tidy(line: Line): Line {
 /** ほかの線と重なる・交わるときの費用。 */
 function touching(p: Point, q: Point, [s, t]: Segment): number {
   const isFlat = p.y === q.y;
+  if (s.x !== t.x && s.y !== t.y) {
+    return isCrossing(
+      s,
+      t,
+      grow(union({ ...p, width: 0, height: 0 }, { ...q, width: 0, height: 0 }), 0.5),
+    )
+      ? CROSS_COST
+      : 0;
+  }
   if (isFlat !== (s.y === t.y)) {
     // 格子の点で 2 回数えないよう、進む先の端では数えない
     const [a, b, c] = isFlat ? [p.x, q.x, s.x] : [p.y, q.y, s.y];

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.23.0 (2026-12-24)
+
+- New command "Reroute Arrows That Cross Shapes": after you move shapes, it reroutes only the arrows that cross a shape. Shapes, other arrows, colors and labels stay the same, and a button in the notification undoes it. Run it with the text or the diagram open
+- Added and reconnected arrows are now checked against shapes more accurately when lines are diagonal or have fixed connection points
+
 ## 0.22.0 (2026-12-24)
 
 - Shapes and groups without a label now appear in the text, as in `cylinder []  @cylinder`, and can be edited, connected and deleted there. Unreadable ids are replaced with the name of the shape. **Existing text gets lines for these shapes the next time you save.** Empty table cells and unconnected lines are still left out

@@ -4,7 +4,7 @@ import { ICONS } from '../core/icons';
 import { type LineEdit, lineEdits } from '../core/lines';
 import { t, useLanguage } from '../core/messages';
 import { ID_PATTERN, SHAPES } from '../core/model';
-import { checkBook, extractBook, patchBook, pullBook } from '../core/pages';
+import { checkBook, extractBook, patchBook, pullBook, rerouteBook } from '../core/pages';
 import type { ParseError } from '../core/parser';
 import { type Mention, mentions, mentionsAt } from '../core/rename';
 import { type SymbolItem, symbols } from '../core/symbols';
@@ -86,6 +86,9 @@ export function activate(context: vscode.ExtensionContext): Api {
       report(() => sync.extract(uri ?? activeUri())),
     ),
     vscode.commands.registerCommand('drawml.openDiagram', () => report(openDiagram)),
+    vscode.commands.registerCommand('drawml.reroute', () =>
+      report(() => sync.reroute(activeUri())),
+    ),
   );
   vscode.workspace.textDocuments.forEach(opened);
   return { drawioExtensionV1: { getDrawioPlugins: ({ uri }) => link.plugins(uri) } };
@@ -524,6 +527,66 @@ class Sync {
     if (result.hidden > 0) {
       vscode.window.showInformationMessage(`drawml: ${t().hiddenShapes(result.hidden)}`);
     }
+  }
+
+  /** 図形の上を通っている矢印を引き直す。図が保存前なら、保存しない。 */
+  // @trace SPEC-VSC-020
+  async reroute(active: vscode.Uri | undefined): Promise<void> {
+    const isText = active?.path.endsWith('.drawml');
+    if (!active || !(isText || DIAGRAM.test(active.path))) throw new Error(t().openEitherFirst);
+    const uri = isText ? await diagramOf(active) : active;
+    if (!(await exists(uri))) throw new Error(t().noDiagramYet);
+
+    let result: ReturnType<typeof rerouteBook> | undefined;
+    let before = '';
+    await this.change(uri, (source) => {
+      before = source;
+      result = rerouteBook(source);
+      return result.xml;
+    });
+    const { moved, left, xml } = result as ReturnType<typeof rerouteBook>;
+    const warning = left > 0 ? `drawml: ${t().notRerouted(left)}` : undefined;
+    if (warning) vscode.window.showWarningMessage(warning);
+    if (moved === 0) {
+      if (!warning) vscode.window.showInformationMessage(`drawml: ${t().nothingToReroute}`);
+      return;
+    }
+    // 図の画面を開いていなくても戻せるように、ボタンを出す。押されるまで、ほかの処理は待たせない
+    const answer = vscode.window.showInformationMessage(`drawml: ${t().rerouted(moved)}`, t().undo);
+    void answer.then((button) => {
+      if (button !== t().undo) return;
+      return report(() =>
+        this.change(uri, (now) => {
+          if (plain(now) === plain(xml)) return before;
+          throw new Error(t().cannotUndo(vscode.workspace.asRelativePath(uri)));
+        }),
+      );
+    });
+  }
+
+  /** 図だけを書き換える。同期と重ならないように、順番を待つ。 */
+  private change(uri: vscode.Uri, edit: (source: string) => string): Promise<void> {
+    const next = this.queue.then(async () => {
+      // 書く前に編集が入ったら、読み直してやり直す
+      for (let i = 0; i < 10; i++) {
+        const { doc, isLatest } = await openLatest(uri);
+        if (!isLatest) throw new Error(t().changedOutside(vscode.workspace.asRelativePath(uri)));
+        const { version, isDirty } = doc;
+        const source = doc.getText();
+        const xml = edit(source);
+        if (xml === source) return;
+        this.isWriting = true;
+        try {
+          if (doc.version !== version || !(await refreshDrawio(doc))) continue;
+          if (await rewrite(doc, doc.version, xml, !isDirty)) return;
+        } finally {
+          this.isWriting = false;
+        }
+      }
+      throw new Error(t().stillEditing);
+    });
+    this.queue = next.catch(() => {});
+    return next;
   }
 
   private base(uri: vscode.Uri): string | undefined {

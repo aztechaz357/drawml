@@ -7,6 +7,7 @@ import { parse } from './parser';
 import { type PatchResult, patch } from './patch';
 import { type PullResult, pull } from './pull';
 import { bodyOf, headerOf, type Section, splitText } from './sections';
+import { reroute } from './wiring';
 
 export { checkBook, readBook } from './sections';
 
@@ -264,6 +265,26 @@ export function pairPages(
     const [section, target] = [sections[i], pages[page]];
     return section && target ? [{ page, file: alone(target), section }] : [];
   });
+}
+
+/** どのページでも、図形の上を通っている線だけを引き直す。ほかのページの文字列は変えない。 */
+// @trace SPEC-PAT-034
+export function rerouteBook(source: string): { xml: string; moved: number; left: number } {
+  const book = Book.parse(source);
+  if (book.pages.length <= 1) {
+    const file = DrawioFile.parse(source);
+    const counts = reroute(file);
+    return { xml: counts.moved > 0 ? file.serialize() : source, ...counts };
+  }
+  const total = { moved: 0, left: 0 };
+  for (const page of book.pages) {
+    const file = DrawioFile.parse(alone(page));
+    const { moved, left } = reroute(file);
+    total.moved += moved;
+    total.left += left;
+    if (moved > 0) restore(page, file.serialize());
+  }
+  return { xml: total.moved > 0 ? book.toString() : source, ...total };
 }
 
 /** 図で変えたところだけを、ページごとにテキストへ取り込む。 */

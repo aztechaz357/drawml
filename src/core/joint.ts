@@ -1,7 +1,8 @@
 import type { Cell, DrawioFile, Point, Rect } from './drawio';
 import { labelToText } from './label';
 import { canonical, type Diagram, type DiagramEdge, isJoint } from './model';
-import { grow, hits } from './router';
+import { border, center } from './path';
+import { grow, hits, isCrossing } from './router';
 import { arrowOf, headOf, type Side, shapeOf, swapHeads, withStyles } from './style';
 import { drawnLines } from './wiring';
 
@@ -86,7 +87,6 @@ export class Joint {
 const near = (half: Cell, ball: Cell): Side => (half.ref('target') === ball.id ? 'end' : 'start');
 const far = (half: Cell, ball: Cell) => (near(half, ball) === 'end' ? 'source' : 'target');
 const textOf = (cell: Cell) => labelToText(cell.label, cell.isHtml);
-const center = (r: Rect): Point => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
 
 /** ラベルを持つもの。線なら、線そのものか、線の上に 1 つだけ置いたラベル。 */
 // @trace SPEC-EXT-007
@@ -287,32 +287,3 @@ function findSpot(
 
 const isInside = (p: Point, r: Rect) =>
   p.x >= r.x && p.x <= r.x + r.width && p.y >= r.y && p.y <= r.y + r.height;
-
-/** 図形の中心から toward に向かう線が、図形の縁を出るところ。toward が中にあれば、中心。 */
-function border(r: Rect, toward: Point): Point {
-  const c = center(r);
-  const [dx, dy] = [toward.x - c.x, toward.y - c.y];
-  const scale = Math.min(
-    dx === 0 ? Number.POSITIVE_INFINITY : r.width / 2 / Math.abs(dx),
-    dy === 0 ? Number.POSITIVE_INFINITY : r.height / 2 / Math.abs(dy),
-  );
-  return scale < 1 ? { x: c.x + dx * scale, y: c.y + dy * scale } : c;
-}
-
-/** まっすぐな線（斜めもある）が図形の中を通るか。 */
-function isCrossing(p: Point, q: Point, r: Rect): boolean {
-  let [enter, leave] = [0, 1];
-  for (const [from, by, low, high] of [
-    [p.x, q.x - p.x, r.x, r.x + r.width],
-    [p.y, q.y - p.y, r.y, r.y + r.height],
-  ] as const) {
-    if (by === 0) {
-      if (from <= low || from >= high) return false;
-      continue;
-    }
-    const [a, b] = [(low - from) / by, (high - from) / by];
-    enter = Math.max(enter, Math.min(a, b));
-    leave = Math.min(leave, Math.max(a, b));
-  }
-  return enter < leave;
-}

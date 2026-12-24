@@ -2,5 +2,6 @@
   "description": "Edit the structure and labels of Draw.io diagrams as lightweight text. Edit either side, and only what you changed goes to the other.",
   "command.extract": "Create Text (.drawml) from Diagram",
   "command.openDiagram": "Open Diagram to the Side",
+  "command.reroute": "Reroute Arrows That Cross Shapes",
   "config.linkSelection": "Link the selection between the text and an open Draw.io editor. After turning this on, reopen any diagram that was opened while it was off."
 }

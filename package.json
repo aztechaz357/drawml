@@ -2,7 +2,7 @@
   "name": "drawml",
   "displayName": "drawml",
   "description": "%description%",
-  "version": "0.22.0",
+  "version": "0.23.0",
   "preview": true,
   "publisher": "aztechaz357",
   "icon": "docs/images/icon.png",
@@ -96,6 +96,11 @@
         "title": "%command.openDiagram%",
         "category": "drawml",
         "icon": "$(open-preview)"
+      },
+      {
+        "command": "drawml.reroute",
+        "title": "%command.reroute%",
+        "category": "drawml"
       }
     ],
     "menus": {
@@ -116,6 +121,11 @@
           "command": "drawml.openDiagram",
           "when": "resourceLangId == drawml",
           "group": "navigation"
+        },
+        {
+          "command": "drawml.reroute",
+          "when": "resourceExtname =~ /^\\.(drawml|drawio|dio)$/",
+          "group": "1_drawml"
         }
       ]
     }

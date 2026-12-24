@@ -110,6 +110,13 @@ const en = {
   confirmRecreate: (file: string) =>
     `Recreate ${file} from the diagram? Comments in it will be lost.`,
   recreate: 'Recreate',
+  openEitherFirst: 'Open a .drawml or .drawio file first',
+  rerouted: (n: number) => `Rerouted ${count(n, 'arrow')} around shapes`,
+  notRerouted: (n: number) =>
+    `${count(n, 'arrow')} still ${n === 1 ? 'crosses' : 'cross'} a shape: there is no way around, or the line is curved or of a type that cannot be rerouted`,
+  nothingToReroute: 'No arrows cross a shape',
+  undo: 'Undo',
+  cannotUndo: (file: string) => `Not undone, because ${file} has changed since then`,
   hiddenShapes: (n: number) =>
     `${count(n, 'item')} not shown in the text, such as unconnected lines or empty table cells`,
 };
@@ -183,6 +190,13 @@ const ja: typeof en = {
   openDiagramFirst: '.drawio を開くか、エクスプローラーで右クリックして実行してください',
   confirmRecreate: (file) => `${file} を図の内容で作り直しますか？ 書いたコメントは消えます。`,
   recreate: '作り直す',
+  openEitherFirst: '.drawml か .drawio を開いてから実行してください',
+  rerouted: (n) => `矢印 ${n} 本を、図形を避けて引き直しました`,
+  notRerouted: (n) =>
+    `図形の上を通る矢印が ${n} 本残っています。避けて通れるところがないか、曲線など引き直せない種類の線です`,
+  nothingToReroute: '図形の上を通っている矢印はありません',
+  undo: '元に戻す',
+  cannotUndo: (file) => `${file} がその後に変わっているため、元に戻しませんでした`,
   hiddenShapes: (n) => `つながっていない線や表の空のセルなど ${n} 個は、テキストに出していません`,
 };
 
