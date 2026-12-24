@@ -93,6 +93,17 @@ async function openedDrawio() {
     const expression = `(() => { const search = ${search}; return search(window, ${JSON.stringify(color)}); })()`;
     return (await send('Runtime.evaluate', { expression, returnByValue: true })).result.value;
   };
+  /** 図の中で、その色の線の道筋。 */
+  const pathsOf = async (color) => {
+    const search = (w, stroke) => {
+      const found = [...w.document.querySelectorAll(`svg path[stroke="${stroke}"][fill="none"]`)];
+      const list = found.map((e) => e.getAttribute('d'));
+      for (let i = 0; i < w.frames.length; i++) list.push(...search(w.frames[i], stroke));
+      return list;
+    };
+    const expression = `(() => { const search = ${search}; return search(window, ${JSON.stringify(color)}).join('|'); })()`;
+    return (await send('Runtime.evaluate', { expression, returnByValue: true })).result.value;
+  };
   const click = async (at, times = 1) => {
     for (let clickCount = 1; clickCount <= times; clickCount++) {
       for (const type of ['mousePressed', 'mouseReleased']) {
@@ -108,7 +119,7 @@ async function openedDrawio() {
     }
   };
   const type = (text) => send('Input.insertText', { text });
-  return { find, count, click, key, type, close };
+  return { find, count, pathsOf, click, key, type, close };
 }
 
 const tests = {
@@ -608,6 +619,69 @@ tests['SIT-23 設定で選択の連動を切ると止まり、入れるとまた
   }
 };
 
+const CROSSING = `<mxfile>
+  <diagram name="P" id="p">
+    <mxGraphModel>
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+${[
+  ['a', 0, 100, 120, 60],
+  ['b', 400, 100, 120, 60],
+  ['wall', 200, 40, 120, 180],
+]
+  .map(
+    ([id, x, y, w, h]) =>
+      `        <mxCell id="${id}" value="${id}" style="html=1;" vertex="1" parent="1"><mxGeometry x="${x}" y="${y}" width="${w}" height="${h}" as="geometry" /></mxCell>`,
+  )
+  .join('\n')}
+        <mxCell id="e" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#FF00AA;" edge="1" parent="1" source="a" target="b"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
+`;
+/** 出ている通知の、最初のボタンを押す。 */
+const pressButton = async () => {
+  await new Promise((r) => setTimeout(r, 500));
+  await vscode.commands.executeCommand('notification.acceptPrimaryAction');
+};
+
+// @verifies SPEC-VSC-020
+tests['SIT-24 コマンドで矢印を引き直し、通知のボタンで元に戻せる'] = async () => {
+  const reroute = () => vscode.commands.executeCommand('drawml.reroute');
+  await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+  await vscode.commands.executeCommand('notifications.clearAll');
+  writeFileSync(path('cross.drawio'), CROSSING);
+  const text = 'a [a]\nb [b]\nwall [wall]\na -> b\n';
+  writeFileSync(path('cross.drawml'), text);
+  // テキストから。図は開いていなくてよい
+  await open('cross.drawml');
+  await reroute();
+  assert.match(read('cross.drawio'), /<Array as="points">/);
+  assert.equal(read('cross.drawml'), text);
+  await pressButton();
+  await until(() => read('cross.drawio') === CROSSING, '元に戻る');
+
+  // 図から。保存前の図は、変えても保存しない
+  const figure = await open('cross.drawio');
+  await replace(figure, 'x="400"', 'x="420"');
+  const mine = figure.getText();
+  await reroute();
+  assert.match(figure.getText(), /<Array as="points">/);
+  assert.ok(figure.isDirty);
+  assert.equal(read('cross.drawio'), CROSSING);
+  // その後に変えていれば、戻さない
+  await replace(figure, 'x="420"', 'x="440"');
+  const later = figure.getText();
+  assert.notEqual(later, mine);
+  await pressButton();
+  await new Promise((r) => setTimeout(r, 500));
+  assert.equal(figure.getText(), later);
+  await vscode.commands.executeCommand('workbench.action.files.revert');
+  await vscode.commands.executeCommand('notifications.clearAll');
+};
+
 if (process.env.DRAWIO_EXTENSION) {
   // @verifies SPEC-VSC-004
   tests['SIT-05 Draw.io の画面を開いたままでも反映でき、書き戻されない'] = async () => {
@@ -867,6 +941,33 @@ if (process.env.DRAWIO_EXTENSION) {
     assert.ok(!doc.isDirty && !figure.isDirty);
     assert.equal(read('both.drawio'), saved.replace('Beta', 'Beta2'));
     page.close();
+    screen.close();
+  };
+
+  // @verifies SPEC-VSC-020
+  tests['SIT-25 引き直した矢印が、開いている Draw.io の画面に出て、元に戻すと戻る'] = async () => {
+    await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+    await vscode.commands.executeCommand('notifications.clearAll');
+    writeFileSync(path('live.drawio'), CROSSING);
+    const uri = vscode.Uri.file(path('live.drawio'));
+    await vscode.commands.executeCommand('vscode.openWith', uri, 'hediet.vscode-drawio-text');
+    await new Promise((r) => setTimeout(r, 6000)); // 画面の読み込みを待つ
+    const screen = await openedDrawio();
+    const line = () => screen.pathsOf('#ff00aa');
+    const before = await line();
+    assert.notEqual(before, '');
+    await vscode.commands.executeCommand('drawml.reroute');
+    await until(async () => (await line()) !== before, '画面の線が変わる');
+    await screenshot('reroute.png');
+    await new Promise((r) => setTimeout(r, 1500));
+    // 画面が図を書き戻していない
+    const written = read('live.drawio');
+    assert.match(written, /<Array as="points">/);
+    await pressButton();
+    await until(async () => (await line()) === before, '画面の線が元に戻る');
+    await new Promise((r) => setTimeout(r, 1500));
+    assert.equal(read('live.drawio'), CROSSING);
+    await vscode.commands.executeCommand('notifications.clearAll');
     screen.close();
   };
 }

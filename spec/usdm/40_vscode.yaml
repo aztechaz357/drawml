@@ -59,6 +59,9 @@ requirements:
       - id: SPEC-VSC-019
         text: "選択の連動を設定で切れるようにする。初期値は入。切ると、出ている印をすぐ消し、その後に開く図には何も渡さない"
         text_en: "A setting turns off linking the selection. It is on by default. Turning it off clears the highlights at once, and nothing is passed to diagrams opened after that"
+      - id: SPEC-VSC-020
+        text: "テキストか図を開いて実行するコマンドで、矢印を引き直す。結果を本数で知らせ、通知のボタンで元に戻せるようにする。その後に図が変わっていれば、戻さずに知らせる。図が保存前なら、引き直しても保存しない"
+        text_en: "A command that runs with the text or the diagram open reroutes the arrows. Tell the user how many, with a button to undo it. If the diagram has changed since then, do not undo it and say so. If the diagram had unsaved changes, do not save it"
       - id: SPEC-VSC-009
         text: "@ を打つと、使える形とアイコンの名前を候補に出す"
         text_en: "Typing @ lists the shapes and icons that can be used"

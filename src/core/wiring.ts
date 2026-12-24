@@ -1,10 +1,8 @@
 import type { Cell, DrawioFile, Point, Rect } from './drawio';
 import { header, labelBelow } from './layout';
-import { type Around, autoLine, grow, hits, type Line, lineLength, routeLine } from './router';
+import { fixedEnd, isBendable, pathOf } from './path';
+import { grow, hits, type Line, lineLength, routeLine } from './router';
 import { styleValue } from './style';
-
-/** 折れ点で道を決められる線の引き方。指定なしは直線。 */
-const BENDABLE = [undefined, 'none', 'orthogonalEdgeStyle', 'segmentEdgeStyle'];
 
 /** Draw.io に任せる線と図形の間に、最低限ほしい間隔。 */
 const NEAR = 10;
@@ -14,45 +12,86 @@ const NEAR = 10;
 export function wire(file: DrawioFile, edges: Iterable<Cell>): void {
   const todo = new Set(edges);
   if (todo.size === 0) return;
-  const cells = [...file.cells.values()];
+  const { drawn, obstaclesOf, bend } = survey(file);
+  bend(
+    [...todo].filter((edge) => {
+      const auto = drawn.get(edge);
+      const isBlocked = (line: Line) => obstaclesOf(edge).some((r) => hits(line, grow(r, NEAR)));
+      return auto && isBlocked(auto) && isBendable(edge.style);
+    }),
+  );
+}
+
+/**
+ * 図形の上を通っている線だけに、避ける折れ点を付け直す。
+ * 引き直した数と、上を通ったまま残した数を返す。
+ */
+// @trace SPEC-PAT-034
+export function reroute(file: DrawioFile): { moved: number; left: number } {
+  const { drawn, shapesOn, bend } = survey(file);
+  const isOver = (edge: Cell, line: Line) => {
+    const { source, target } = endsOf(file, edge) as Ends;
+    return (
+      shapesOn(edge).some((r) => hits(line, grow(r, -1))) ||
+      // 端の図形には、最初と最後の区間が触れていてよい
+      [source, target].some((r) => hits(line.slice(1, -1), grow(r, -1)))
+    );
+  };
+  const over = [...drawn].flatMap(([edge, line]) =>
+    !isLocked(file, edge) && isOver(edge, line) ? [edge] : [],
+  );
+  const able = over.filter((e) => isBendable(e.style) && styleValue(e.style, 'curved') !== '1');
+  const before = new Map(able.map((edge) => [edge, edge.points]));
+  bend(able);
+  const after = drawnLines(file);
+  let moved = 0;
+  for (const [edge, points] of before) {
+    if (!isOver(edge, after.get(edge) as Line)) moved++;
+    else if (points.length > 0) edge.points = points;
+    else edge.clearPoints();
+  }
+  return { moved, left: over.length - moved };
+}
+
+/** 見えている図形と線を調べ、避けて引くための道具をそろえる。 */
+function survey(file: DrawioFile) {
   const isHidden = hiddenIn(file);
-  const shapes = cells
+  const shapes = [...file.cells.values()]
     .filter((c) => c.isVertex && !file.isOnEdge(c) && !isHidden(c))
     .map((cell) => ({ cell, rect: file.absolute(cell) }));
   const labels = shapes.flatMap(({ cell, rect }) => labelBelow(cell, rect) ?? []);
   const drawn = drawnLines(file);
-  const lines = [...drawn].flatMap(([edge, line]) => (todo.has(edge) ? [] : [line]));
-  const blocked: { edge: Cell; source: Rect; target: Rect; auto: Line; obstacles: Rect[] }[] = [];
-  for (const edge of todo) {
-    const auto = drawn.get(edge);
-    if (!auto) continue;
+  const among = (edge: Cell, rects: Rect[]) => {
     const { source, target } = endsOf(file, edge) as Ends;
-    const obstacles = [...shapes.map((s) => s.rect), ...labels].filter((r) =>
-      isBetween(r, source, target),
-    );
-    const isClear = !obstacles.some((r) => hits(auto, grow(r, NEAR)));
-    if (isClear || !BENDABLE.includes(styleValue(edge.style, 'edgeStyle'))) lines.push(auto);
-    else blocked.push({ edge, source, target, auto, obstacles });
-  }
+    return rects.filter((r) => isBetween(r, source, target));
+  };
+  const rects = shapes.map((s) => s.rect);
+  const obstaclesOf = (edge: Cell) => among(edge, [...rects, ...labels]);
 
-  // 短い線から決めると、長い線が外側を回り、交差が減る
-  blocked.sort((a, b) => lineLength(a.auto) - lineLength(b.auto));
-  for (const { edge, source, target, auto, obstacles } of blocked) {
-    const soft = shapes
-      .filter(({ rect }) => contains(rect, source) || contains(rect, target))
-      .flatMap(({ cell, rect }) => frame(rect, header(cell)));
-    const around: Around = {
-      lines,
-      soft,
-      exit: fixedEnd(edge.style, 'exit'),
-      entry: fixedEnd(edge.style, 'entry'),
-    };
-    const line = routeLine(source, target, obstacles, around);
-    lines.push(line ?? auto);
-    if (!line) continue;
-    const origin = originOf(file, edge);
-    edge.points = bendsOf(line).map((p) => shift(p, origin, -1));
-  }
+  /** 避けて通る折れ点を付ける。 */
+  const bend = (edges: Cell[]) => {
+    const todo = new Set(edges);
+    const lines = [...drawn].flatMap(([e, line]) => (todo.has(e) ? [] : [line]));
+    const size = (e: Cell) => lineLength(drawn.get(e) as Line);
+    // 短い線から決めると、長い線が外側を回り、交差が減る
+    for (const edge of [...edges].sort((a, b) => size(a) - size(b))) {
+      const { source, target } = endsOf(file, edge) as Ends;
+      const soft = shapes
+        .filter(({ rect }) => contains(rect, source) || contains(rect, target))
+        .flatMap(({ cell, rect }) => frame(rect, header(cell)));
+      const line = routeLine(source, target, obstaclesOf(edge), {
+        lines,
+        soft,
+        exit: fixedEnd(edge.style, 'exit'),
+        entry: fixedEnd(edge.style, 'entry'),
+      });
+      lines.push(line ?? (drawn.get(edge) as Line));
+      if (!line) continue;
+      const origin = originOf(file, edge);
+      edge.points = bendsOf(line).map((p) => shift(p, origin, -1));
+    }
+  };
+  return { drawn, obstaclesOf, shapesOn: (edge: Cell) => among(edge, rects), bend };
 }
 
 interface Ends {
@@ -69,7 +108,7 @@ function endsOf(file: DrawioFile, edge: Cell): Ends | undefined {
   return { source, target };
 }
 
-/** 見えている線の、ページ上の道筋。折れ点がなければ、Draw.io が引く形で見積もる。 */
+/** 見えている線の、ページ上の道筋。 */
 // @trace SPEC-PAT-016
 export function drawnLines(file: DrawioFile): Map<Cell, Line> {
   const isHidden = hiddenIn(file);
@@ -79,21 +118,10 @@ export function drawnLines(file: DrawioFile): Map<Cell, Line> {
     if (!ends) continue;
     const origin = originOf(file, edge);
     const points = edge.points.map((p) => shift(p, origin, 1));
-    const [first, last] = [points[0], points.at(-1)];
-    result.set(
-      edge,
-      first && last
-        ? [nearest(ends.source, first), ...points, nearest(ends.target, last)]
-        : autoLine(ends.source, ends.target),
-    );
+    result.set(edge, pathOf({ ...ends, points, style: edge.style }));
   }
   return result;
 }
-
-const nearest = (r: Rect, p: Point): Point => ({
-  x: Math.min(Math.max(p.x, r.x), r.x + r.width),
-  y: Math.min(Math.max(p.y, r.y), r.y + r.height),
-});
 
 /** 折れ点。まっすぐな線は、Draw.io が別の道を選ばないよう、途中の 2 点で固定する（1 点では固定されない）。 */
 function bendsOf(line: Line): Point[] {
@@ -132,10 +160,12 @@ function hiddenIn(file: DrawioFile): (cell: Cell) => boolean {
   };
 }
 
-/** つなぐ位置が決められていれば、図形の中での割合。 */
-function fixedEnd(style: string, name: 'exit' | 'entry'): Point | undefined {
-  const [x, y] = [styleValue(style, `${name}X`), styleValue(style, `${name}Y`)];
-  return x === undefined || y === undefined ? undefined : { x: Number(x), y: Number(y) };
+/** Draw.io で、線かそのレイヤーに鍵をかけているか。 */
+function isLocked(file: DrawioFile, edge: Cell): boolean {
+  for (let cell: Cell | undefined = edge; cell; cell = file.cells.get(cell.ref('parent') ?? '')) {
+    if (styleValue(cell.style, 'locked') === '1') return true;
+  }
+  return false;
 }
 
 function originOf(file: DrawioFile, edge: Cell): Point {

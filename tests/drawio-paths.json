@@ -1,0 +1,338 @@
+[
+  {
+    "style": "edgeStyle=orthogonalEdgeStyle;",
+    "source": [240, 40, 130, 50],
+    "target": [20, 170, 120, 80],
+    "points": [],
+    "line": [[240, 65], [80, 65], [80, 170]]
+  },
+  {
+    "style": "edgeStyle=orthogonalEdgeStyle;",
+    "source": [10, 150, 100, 50],
+    "target": [290, 400, 130, 60],
+    "points": [[50, 390]],
+    "line": [[50, 200], [50, 390], [355, 390], [355, 400]]
+  },
+  {
+    "style": "edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.5;",
+    "source": [0, 280, 80, 60],
+    "target": [320, 440, 120, 40],
+    "points": [],
+    "line": [[80, 310], [380, 310], [380, 440]]
+  },
+  {
+    "style": "edgeStyle=orthogonalEdgeStyle;exitX=0.5;exitY=1;",
+    "source": [350, 270, 130, 70],
+    "target": [260, 390, 110, 40],
+    "points": [[270, 140], [100, 30], [50, 60]],
+    "line": [[415, 340], [415, 140], [270, 140], [270, 30], [50, 30], [50, 410], [260, 410]]
+  },
+  {
+    "style": "",
+    "source": [80, 360, 110, 70],
+    "target": [0, 80, 110, 40],
+    "points": [],
+    "line": [[125.5, 360], [60.4, 120]]
+  },
+  {
+    "style": "",
+    "source": [50, 90, 90, 50],
+    "target": [170, 390, 100, 70],
+    "points": [[530, 260], [280, 240], [550, 460]],
+    "line": [[140, 130], [530, 260], [280, 240], [550, 460], [270, 430.3]]
+  },
+  {
+    "style": "edgeStyle=orthogonalEdgeStyle;",
+    "source": [410, 60, 120, 60],
+    "target": [350, 360, 110, 80],
+    "points": [],
+    "line": [[470, 120], [470, 240], [405, 240], [405, 360]]
+  },
+  {
+    "style": "edgeStyle=orthogonalEdgeStyle;",
+    "source": [50, 370, 90, 70],
+    "target": [70, 60, 90, 70],
+    "points": [[280, 470], [430, 260], [100, 190]],
+    "line": [[95, 440], [95, 470], [280, 470], [280, 260], [100, 260], [100, 130]]
+  },
+  {
+    "style": "edgeStyle=orthogonalEdgeStyle;exitX=0.5;exitY=1;",
+    "source": [180, 100, 90, 50],
+    "target": [140, 470, 90, 50],
+    "points": [],
+    "line": [[225, 150], [225, 310], [185, 310], [185, 470]]
+  },
+  {
+    "style": "edgeStyle=orthogonalEdgeStyle;exitX=0;exitY=0.5;entryX=0.5;entryY=0;",
+    "source": [30, 490, 80, 60],
+    "target": [170, 170, 80, 70],
+    "points": [[130, 410], [170, 190]],
+    "line": [[30, 520], [30, 410], [130, 410], [130, 190], [210, 190], [210, 170]]
+  },
+  {
+    "style": "exitX=0;exitY=0.5;",
+    "source": [170, 180, 70, 40],
+    "target": [360, 80, 90, 60],
+    "points": [],
+    "line": [[170, 200], [360, 127.2]]
+  },
+  {
+    "style": "",
+    "source": [280, 240, 90, 60],
+    "target": [440, 470, 130, 40],
+    "points": [[150, 230], [90, 430], [100, 530]],
+    "line": [[280, 259.7], [150, 230], [90, 430], [100, 530], [440, 496.4]]
+  },
+  {
+    "style": "edgeStyle=orthogonalEdgeStyle;",
+    "source": [240, 450, 110, 60],
+    "target": [60, 130, 60, 60],
+    "points": [],
+    "line": [[240, 480], [90, 480], [90, 190]]
+  },
+  {
+    "style": "edgeStyle=orthogonalEdgeStyle;",
+    "source": [20, 110, 130, 70],
+    "target": [430, 300, 80, 50],
+    "points": [[440, 250]],
+    "line": [[85, 180], [85, 250], [440, 250], [440, 300]]
+  },
+  {
+    "style": "edgeStyle=orthogonalEdgeStyle;exitX=0.5;exitY=0;",
+    "source": [170, 340, 130, 80],
+    "target": [340, 40, 130, 70],
+    "points": [],
+    "line": [[235, 340], [235, 225], [405, 225], [405, 110]]
+  },
+  {
+    "style": "edgeStyle=orthogonalEdgeStyle;exitX=0.5;exitY=1;entryX=0.5;entryY=1;",
+    "source": [400, 260, 70, 40],
+    "target": [240, 140, 120, 50],
+    "points": [[60, 60]],
+    "line": [[435, 300], [435, 60], [60, 60], [60, 190], [300, 190]]
+  },
+  {
+    "style": "exitX=0;exitY=0.5;entryX=0.5;entryY=0;",
+    "source": [360, 330, 70, 70],
+    "target": [440, 30, 70, 60],
+    "points": [],
+    "line": [[360, 365], [475, 30]]
+  },
+  {
+    "style": "",
+    "source": [440, 0, 120, 70],
+    "target": [410, 350, 60, 50],
+    "points": [[260, 460]],
+    "line": [[480.2, 70], [260, 460], [410, 389.2]]
+  },
+  {
+    "style": "edgeStyle=orthogonalEdgeStyle;",
+    "source": [160, 60, 110, 60],
+    "target": [420, 420, 90, 50],
+    "points": [],
+    "line": [[270, 90], [465, 90], [465, 420]]
+  },
+  {
+    "style": "edgeStyle=orthogonalEdgeStyle;",
+    "source": [420, 350, 120, 80],
+    "target": [40, 290, 100, 40],
+    "points": [[580, 250], [520, 240]],
+    "line": [[480, 350], [480, 250], [580, 250], [580, 240], [90, 240], [90, 290]]
+  },
+  {
+    "style": "edgeStyle=orthogonalEdgeStyle;exitX=0.5;exitY=0;entryX=1;entryY=0.5;",
+    "source": [110, 240, 60, 70],
+    "target": [380, 310, 130, 50],
+    "points": [],
+    "line": [[140, 240], [140, 230], [520, 230], [520, 335], [510, 335]]
+  },
+  {
+    "style": "edgeStyle=orthogonalEdgeStyle;exitX=0;exitY=0.5;",
+    "source": [30, 200, 130, 60],
+    "target": [260, 60, 100, 70],
+    "points": [[360, 80], [70, 210]],
+    "line": [[30, 230], [30, 80], [360, 80], [360, 210], [310, 210], [310, 130]]
+  },
+  {
+    "style": "exitX=0;exitY=0.5;entryX=0.5;entryY=0;",
+    "source": [460, 430, 100, 70],
+    "target": [420, 250, 120, 60],
+    "points": [],
+    "line": [[460, 465], [480, 250]]
+  },
+  {
+    "style": "exitX=0;exitY=0.5;entryX=1;entryY=0.5;",
+    "source": [0, 410, 70, 60],
+    "target": [240, 440, 90, 80],
+    "points": [[270, 450], [300, 160], [40, 560]],
+    "line": [[0, 440], [270, 450], [300, 160], [40, 560], [330, 480]]
+  },
+  {
+    "style": "edgeStyle=orthogonalEdgeStyle;",
+    "source": [400, 190, 130, 50],
+    "target": [130, 60, 110, 40],
+    "points": [],
+    "line": [[400, 215], [185, 215], [185, 100]]
+  },
+  {
+    "style": "edgeStyle=orthogonalEdgeStyle;",
+    "source": [390, 150, 60, 80],
+    "target": [240, 130, 80, 80],
+    "points": [[160, 540], [120, 520], [10, 100]],
+    "line": [[420, 230], [420, 540], [160, 540], [160, 520], [10, 520], [10, 170], [240, 170]]
+  },
+  {
+    "style": "edgeStyle=orthogonalEdgeStyle;exitX=0.5;exitY=1;",
+    "source": [20, 400, 70, 50],
+    "target": [390, 330, 60, 80],
+    "points": [],
+    "line": [[55, 450], [55, 460], [240, 460], [240, 370], [390, 370]]
+  },
+  {
+    "style": "edgeStyle=orthogonalEdgeStyle;exitX=0.5;exitY=0;entryX=1;entryY=0.5;",
+    "source": [180, 440, 60, 60],
+    "target": [0, 470, 100, 80],
+    "points": [[150, 400]],
+    "line": [[210, 440], [210, 400], [150, 400], [150, 510], [100, 510]]
+  },
+  {
+    "style": "exitX=0.5;exitY=1;",
+    "source": [130, 70, 130, 70],
+    "target": [280, 450, 130, 50],
+    "points": [],
+    "line": [[195, 140], [333.8, 450]]
+  },
+  {
+    "style": "",
+    "source": [0, 480, 80, 60],
+    "target": [350, 260, 60, 60],
+    "points": [[250, 170], [590, 580], [210, 220]],
+    "line": [[58.5, 480], [250, 170], [590, 580], [210, 220], [350, 277.6]]
+  },
+  {
+    "style": "edgeStyle=orthogonalEdgeStyle;",
+    "source": [170, 20, 70, 80],
+    "target": [140, 380, 110, 70],
+    "points": [],
+    "line": [[205, 100], [205, 240], [195, 240], [195, 380]]
+  },
+  {
+    "style": "edgeStyle=orthogonalEdgeStyle;",
+    "source": [300, 190, 90, 50],
+    "target": [400, 380, 60, 70],
+    "points": [[570, 340]],
+    "line": [[345, 240], [345, 340], [570, 340], [570, 415], [460, 415]]
+  },
+  {
+    "style": "edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;",
+    "source": [120, 360, 80, 70],
+    "target": [400, 130, 60, 50],
+    "points": [],
+    "line": [[200, 395], [300, 395], [300, 155], [400, 155]]
+  },
+  {
+    "style": "edgeStyle=orthogonalEdgeStyle;exitX=0.5;exitY=1;entryX=0;entryY=0.5;",
+    "source": [460, 140, 120, 50],
+    "target": [60, 360, 120, 40],
+    "points": [[540, 480], [560, 170], [60, 440]],
+    "line": [[520, 190], [520, 480], [540, 480], [540, 170], [60, 170], [60, 380]]
+  },
+  {
+    "style": "",
+    "source": [460, 460, 90, 40],
+    "target": [240, 150, 80, 70],
+    "points": [],
+    "line": [[489.7, 460], [306.7, 220]]
+  },
+  {
+    "style": "exitX=0.5;exitY=1;",
+    "source": [320, 280, 100, 50],
+    "target": [370, 490, 80, 40],
+    "points": [[540, 300], [340, 270]],
+    "line": [[370, 330], [540, 300], [340, 270], [404.2, 490]]
+  },
+  {
+    "style": "edgeStyle=orthogonalEdgeStyle;",
+    "source": [450, 250, 110, 50],
+    "target": [380, 460, 130, 40],
+    "points": [],
+    "line": [[505, 300], [505, 380], [445, 380], [445, 460]]
+  },
+  {
+    "style": "edgeStyle=orthogonalEdgeStyle;",
+    "source": [270, 160, 130, 50],
+    "target": [40, 270, 120, 40],
+    "points": [[140, 180]],
+    "line": [[270, 180], [140, 180], [140, 270]]
+  },
+  {
+    "style": "edgeStyle=orthogonalEdgeStyle;exitX=0.5;exitY=1;",
+    "source": [490, 210, 130, 60],
+    "target": [40, 180, 90, 70],
+    "points": [],
+    "line": [[555, 270], [555, 280], [310, 280], [310, 215], [130, 215]]
+  },
+  {
+    "style": "edgeStyle=orthogonalEdgeStyle;exitX=0.5;exitY=1;",
+    "source": [350, 290, 70, 60],
+    "target": [40, 350, 130, 80],
+    "points": [[310, 0], [120, 90]],
+    "line": [[385, 350], [310, 350], [310, 0], [120, 0], [120, 350]]
+  },
+  {
+    "style": "",
+    "source": [490, 300, 120, 60],
+    "target": [140, 480, 80, 40],
+    "points": [],
+    "line": [[490, 357.6], [220, 481.6]]
+  },
+  {
+    "style": "exitX=1;exitY=0.5;",
+    "source": [440, 110, 120, 70],
+    "target": [150, 370, 70, 60],
+    "points": [[450, 40], [300, 530]],
+    "line": [[560, 145], [450, 40], [300, 530], [211.5, 430]]
+  },
+  {
+    "style": "edgeStyle=orthogonalEdgeStyle;",
+    "source": [150, 0, 70, 80],
+    "target": [310, 330, 110, 70],
+    "points": [],
+    "line": [[220, 40], [365, 40], [365, 330]]
+  },
+  {
+    "style": "edgeStyle=orthogonalEdgeStyle;",
+    "source": [140, 90, 90, 60],
+    "target": [350, 160, 100, 60],
+    "points": [[210, 270], [510, 20]],
+    "line": [[210, 150], [210, 270], [510, 270], [510, 190], [450, 190]]
+  },
+  {
+    "style": "edgeStyle=orthogonalEdgeStyle;exitX=0.5;exitY=1;entryX=0.5;entryY=1;",
+    "source": [370, 130, 100, 70],
+    "target": [350, 260, 100, 40],
+    "points": [],
+    "line": [[420, 200], [420, 230], [460, 230], [460, 310], [400, 310], [400, 300]]
+  },
+  {
+    "style": "edgeStyle=orthogonalEdgeStyle;exitX=0.5;exitY=0;",
+    "source": [80, 410, 100, 80],
+    "target": [240, 120, 110, 70],
+    "points": [[240, 120], [170, 0], [400, 480]],
+    "line": [[130, 410], [130, 120], [240, 120], [240, 0], [400, 0], [400, 155], [350, 155]]
+  },
+  {
+    "style": "exitX=0.5;exitY=1;entryX=1;entryY=0.5;",
+    "source": [310, 70, 110, 70],
+    "target": [490, 490, 70, 50],
+    "points": [],
+    "line": [[365, 140], [560, 515]]
+  },
+  {
+    "style": "",
+    "source": [120, 170, 80, 50],
+    "target": [330, 490, 110, 40],
+    "points": [[280, 0], [130, 550], [20, 400]],
+    "line": [[175.4, 170], [280, 0], [130, 550], [20, 400], [330, 493.4]]
+  }
+]

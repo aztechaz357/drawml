@@ -123,6 +123,9 @@ requirements:
       - id: SPEC-PAT-016
         text: 新しいノードを、今ある線の上に置かない
         text_en: "Do not place new nodes on top of existing lines"
+      - id: SPEC-PAT-034
+        text: "頼まれたときは、図形の上を通っている矢印だけを、避けて通るように引き直す。図形の位置、ほかの矢印、矢印の見た目とラベルは変えない。避けて通れない矢印と、曲線など引き直せない種類の矢印は、元のまま残して知らせる。鍵をかけた線には触らない"
+        text_en: "On request, reroute only the arrows that cross a shape. Do not change the position of shapes, other arrows, or the look and labels of arrows. Leave arrows with no way around, and types that cannot be rerouted such as curves, as they are and tell the user. Do not touch locked lines"
       - id: SPEC-PAT-021
         text: 図形の下に出るラベルに、新しいノードも、足した矢印も重ねない
         text_en: "Do not place new nodes or added arrows over labels shown below a shape"
