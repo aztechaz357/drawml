@@ -62,21 +62,16 @@ function siblings(edges: Cell[]): Cell[][] {
 
 /**
  * 図形の上を通っている線だけに、避ける折れ点を付け直す。
- * 引き直した数と、上を通ったまま残した数を返す。
+ * 引き直した数と、上を通ったまま残した数を返す。except の線には触らない。
  */
-// @trace SPEC-PAT-034
-export function reroute(file: DrawioFile): { moved: number; left: number } {
-  const { drawn, shapesOn, bend } = survey(file);
-  const isOver = (edge: Cell, line: Line) => {
-    const { source, target } = endsOf(file, edge) as Ends;
-    return (
-      shapesOn(edge).some((r) => hits(line, grow(r, -1))) ||
-      // 端の図形には、最初と最後の区間が触れていてよい
-      [source, target].some((r) => hits(line.slice(1, -1), grow(r, -1)))
-    );
-  };
+// @trace SPEC-PAT-034 SPEC-PAT-039
+export function reroute(
+  file: DrawioFile,
+  except: ReadonlySet<string> = new Set(),
+): { moved: number; left: number } {
+  const { drawn, isOver, bend } = survey(file);
   const over = [...drawn].flatMap(([edge, line]) =>
-    !isLocked(file, edge) && isOver(edge, line) ? [edge] : [],
+    !except.has(edge.id) && !isLocked(file, edge) && isOver(edge, line) ? [edge] : [],
   );
   const able = over.filter((e) => isBendable(e.style) && styleValue(e.style, 'curved') !== '1');
   const before = new Map(able.map((edge) => [edge, edge.points]));
@@ -89,6 +84,12 @@ export function reroute(file: DrawioFile): { moved: number; left: number } {
     else edge.clearPoints();
   }
   return { moved, left: over.length - moved };
+}
+
+/** 図形の上を通っている線の id。 */
+export function crossingEdges(file: DrawioFile): Set<string> {
+  const { drawn, isOver } = survey(file);
+  return new Set([...drawn].flatMap(([edge, line]) => (isOver(edge, line) ? [edge.id] : [])));
 }
 
 /** 見えている図形と線を調べ、避けて引くための道具をそろえる。 */
@@ -133,7 +134,17 @@ function survey(file: DrawioFile) {
       if (line) setLine(edge, line);
     }
   };
-  return { drawn, obstaclesOf, shapesOn: (edge: Cell) => among(edge, rects), bend, setLine };
+
+  /** 線が図形の上を通っているか。 */
+  const isOver = (edge: Cell, line: Line) => {
+    const { source, target } = endsOf(file, edge) as Ends;
+    return (
+      among(edge, rects).some((r) => hits(line, grow(r, -1))) ||
+      // 端の図形には、最初と最後の区間が触れていてよい
+      [source, target].some((r) => hits(line.slice(1, -1), grow(r, -1)))
+    );
+  };
+  return { drawn, obstaclesOf, isOver, bend, setLine };
 }
 
 interface Ends {
@@ -202,9 +213,9 @@ function hiddenIn(file: DrawioFile): (cell: Cell) => boolean {
   };
 }
 
-/** Draw.io で、線かそのレイヤーに鍵をかけているか。 */
-function isLocked(file: DrawioFile, edge: Cell): boolean {
-  for (let cell: Cell | undefined = edge; cell; cell = file.cells.get(cell.ref('parent') ?? '')) {
+/** Draw.io で、図形や線か、そのレイヤーに鍵をかけているか。 */
+export function isLocked(file: DrawioFile, from: Cell): boolean {
+  for (let cell: Cell | undefined = from; cell; cell = file.cells.get(cell.ref('parent') ?? '')) {
     if (styleValue(cell.style, 'locked') === '1') return true;
   }
   return false;

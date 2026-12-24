@@ -67,6 +67,10 @@ export class Cell {
   get isCollapsed(): boolean {
     return this.inner.getAttribute('collapsed') === '1';
   }
+  /** 位置を、親の大きさに対する割合で決めているか。 */
+  get isRelative(): boolean {
+    return this.geometry?.getAttribute('relative') === '1';
+  }
   get isHtml(): boolean {
     return /(^|;)html=1(;|$)/.test(this.style);
   }

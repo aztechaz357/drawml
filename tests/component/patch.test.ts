@@ -92,6 +92,7 @@ describe('変えたところだけを書き換える', () => {
       xml: SAMPLE,
       changed: false,
       warnings: [],
+      pushed: 0,
     });
   });
 

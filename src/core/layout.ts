@@ -8,8 +8,8 @@ import { hasFlag, isDot, styleValue } from './style';
 
 const GAP_X = 100;
 const GAP_Y = 40;
-const PADDING = 30;
-const MARGIN = 20;
+export const PADDING = 30;
+export const MARGIN = 20;
 const PAGE_ORIGIN = 40;
 /** 列をまたぐ矢印のために空けておく高さ。ラベルが 1 行入る。 */
 const LANE = 30;
@@ -72,7 +72,7 @@ export function labelBelow(cell: Cell, r: Rect): Rect | undefined {
 }
 
 /** 図形と、その下に出るラベルを合わせた範囲。 */
-function footprint(cell: Cell): Rect {
+export function footprint(cell: Cell): Rect {
   const label = labelBelow(cell, cell.rect);
   return label ? union([cell.rect, label]) : cell.rect;
 }

@@ -404,14 +404,27 @@ export function pullBook(source: string, text: string, base?: string, isDraft = 
   return { text: lines.join(eol), xml: book.toString(), base: synced.join('\n'), conflicts };
 }
 
-/** テキストで変えたところだけを、ページごとに図へ書き込む。base は、図の今の内容にそろえたもの。 */
+/**
+ * テキストで変えたところだけを、ページごとに図へ書き込む。base は、図の今の内容にそろえたもの。
+ * isPushing なら、伸びたクラスや表に重なるようになった図形を下にずらす。
+ */
 // @trace SPEC-PAT-028 SPEC-PAT-029
-export function patchBook(source: string, text: string, base?: string): PatchResult {
+export function patchBook(
+  source: string,
+  text: string,
+  base?: string,
+  isPushing = false,
+): PatchResult {
   const { sections } = splitText(text);
   if (!isPaged(sections)) {
     const old = base === undefined ? undefined : firstPageOf(source, base);
     return onFirstPage(source, (file) =>
-      patch(file, parse(text).diagram, old === undefined ? undefined : parse(old).diagram),
+      patch(
+        file,
+        parse(text).diagram,
+        old === undefined ? undefined : parse(old).diagram,
+        isPushing,
+      ),
     );
   }
   const book = Book.parse(source);
@@ -432,6 +445,7 @@ export function patchBook(source: string, text: string, base?: string): PatchRes
 
   const warnings: string[] = [];
   let changed = false;
+  let pushed = 0;
   let previous: Page | undefined;
   const written: Page[] = [];
   next.forEach((section, i) => {
@@ -451,7 +465,8 @@ export function patchBook(source: string, text: string, base?: string): PatchRes
     const was = o === undefined ? undefined : before[o];
     // 変えていないページは、読みもしない
     if (!was || format(was.diagram) !== format(section.diagram)) {
-      const patched = patch(alone(page), section.diagram, was?.diagram);
+      const patched = patch(alone(page), section.diagram, was?.diagram, isPushing);
+      pushed += patched.pushed;
       restore(page, patched.xml);
       warnings.push(...patched.warnings.map((m) => `${name}: ${m}`));
       changed ||= patched.changed;
@@ -481,5 +496,5 @@ export function patchBook(source: string, text: string, base?: string): PatchRes
     book.remove(page);
     changed = true;
   }
-  return { xml: changed ? book.toString() : source, changed, warnings };
+  return { xml: changed ? book.toString() : source, changed, warnings, pushed };
 }

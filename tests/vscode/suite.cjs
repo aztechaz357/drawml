@@ -646,6 +646,13 @@ ${[
 </mxfile>
 `;
 /** 出ている通知の、最初のボタンを押す。 */
+const untilAsync = async (check, what) => {
+  for (let i = 0; i < 100; i++) {
+    if (await check()) return;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error(`待っても起きなかった: ${what}`);
+};
 const pressButton = async () => {
   await new Promise((r) => setTimeout(r, 500));
   await vscode.commands.executeCommand('notification.acceptPrimaryAction');
@@ -678,6 +685,50 @@ tests['SIT-28 図がなければ作って横に開き、書き間違いがあれ
     assert.ok(!existsSync(path('wrong.drawio')));
   } finally {
     vscode.window.showErrorMessage = original;
+  }
+};
+
+// @verifies SPEC-VSC-022
+tests['SIT-31 クラスの行を足すと下の図形がよけ、ボタンで戻せて、設定で切れる'] = async () => {
+  await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+  await vscode.commands.executeCommand('notifications.clearAll');
+  const turn = (value) =>
+    vscode.workspace
+      .getConfiguration()
+      .update('drawml.makeRoom', value, vscode.ConfigurationTarget.Global);
+  const text = 'c [C] @class {\n  + a\n}\nn [N]\n';
+  writeFileSync(path('room.drawml'), 'c [C]\n');
+  const doc = await open('room.drawml');
+  await replace(doc, 'c [C]\n', text);
+  await doc.save();
+  await until(() => existsSync(path('room.drawio')), '図ができる');
+  const figure = await vscode.workspace.openTextDocument(path('room.drawio'));
+  const place = () => /id="n"[\s\S]*?<mxGeometry[^>]*? x="(\d+)" y="(\d+)"/.exec(figure.getText());
+  // クラスのすぐ下に置く
+  const [found, x] = place();
+  await replace(figure, found, found.replace(`x="${x}"`, 'x="40"').replace(/y="\d+"$/, 'y="110"'));
+  await figure.save();
+  const y = () => Number(place()[2]);
+  assert.equal(y(), 110);
+  try {
+    await replace(doc, '  + a\n', '  + a\n  + b\n  + c\n');
+    await doc.save();
+    await until(() => y() > 110 && !figure.isDirty, '下によける');
+    await pressButton();
+    await until(() => y() === 110 && !figure.isDirty, '元に戻る');
+    assert.match(figure.getText(), /value="\+ c"/);
+    assert.match(doc.getText(), /\+ c/);
+
+    await turn(false);
+    await replace(figure, 'y="110"', 'y="140"');
+    await figure.save();
+    await replace(doc, '  + c\n', '  + c\n  + d\n  + e\n');
+    await doc.save();
+    await until(() => figure.getText().includes('value="+ e"') && !figure.isDirty, '行が増える');
+    assert.equal(y(), 140);
+  } finally {
+    await turn(undefined);
+    await vscode.commands.executeCommand('notifications.clearAll');
   }
 };
 
@@ -1158,6 +1209,47 @@ if (process.env.DRAWIO_EXTENSION) {
     // 図形の間隔（220）から、画面の表示の倍率を求める
     const zoom = ((await screen.find('Running')).x - (await screen.find('Idle')).x) / 220;
     assert.equal(Math.round((back.y - there.y) / zoom), 30);
+    screen.close();
+  };
+
+  // @verifies SPEC-PAT-039 SPEC-VSC-022
+  tests['SIT-32 Draw.io の画面を開いたままでも下の図形がよけ、元に戻せる'] = async () => {
+    await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+    await vscode.commands.executeCommand('notifications.clearAll');
+    const text =
+      'order [Order] @class {\n  + id: int\n}\nitem [Item]\nshop [Shop]\n\nshop -> item\n';
+    writeFileSync(path('live-room.drawml'), 'order [Order]\n');
+    const doc = await open('live-room.drawml');
+    await replace(doc, 'order [Order]\n', text);
+    await doc.save();
+    await until(() => existsSync(path('live-room.drawio')), '図ができる');
+    const figure = await vscode.workspace.openTextDocument(path('live-room.drawio'));
+    const placed = /(id="(\w+)" value="\w+"[^>]*><mxGeometry[^>]*?) x="\d+" y="\d+"/g;
+    const spots = { order: [40, 40], item: [40, 110], shop: [400, 110] };
+    const source = figure.getText();
+    const moved = source.replace(placed, (all, head, id) =>
+      spots[id] ? `${head} x="${spots[id][0]}" y="${spots[id][1]}"` : all,
+    );
+    await replace(figure, source, moved);
+    await figure.save();
+    const [type, beside] = ['hediet.vscode-drawio-text', vscode.ViewColumn.Beside];
+    await vscode.commands.executeCommand('vscode.openWith', figure.uri, type, beside);
+    await new Promise((r) => setTimeout(r, 6000)); // 画面の読み込みを待つ
+    const screen = await openedDrawio();
+    const apart = async () => {
+      const [item, shop] = [await screen.find('Item'), await screen.find('Shop')];
+      return item.y - shop.y;
+    };
+    assert.ok(Math.abs(await apart()) < 1);
+    await replace(doc, '  + id: int\n', '  + id: int\n  + total: int\n  + note: String\n');
+    await doc.save();
+    await untilAsync(async () => (await apart()) > 5, '画面でも下によける');
+    await screenshot('room.png');
+    const pushed = figure.getText();
+    await new Promise((r) => setTimeout(r, 1500));
+    assert.equal(figure.getText(), pushed, '画面が図を書き戻さない');
+    await pressButton();
+    await untilAsync(async () => Math.abs(await apart()) < 1, '画面でも元に戻る');
     screen.close();
   };
 }

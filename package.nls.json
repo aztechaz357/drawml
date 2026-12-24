@@ -3,5 +3,6 @@
   "command.extract": "Create Text (.drawml) from Diagram",
   "command.openDiagram": "Open Diagram to the Side",
   "command.reroute": "Reroute Arrows That Cross Shapes",
-  "config.linkSelection": "Link the selection between the text and an open Draw.io editor. After turning this on, reopen any diagram that was opened while it was off."
+  "config.linkSelection": "Link the selection between the text and an open Draw.io editor. After turning this on, reopen any diagram that was opened while it was off.",
+  "config.makeRoom": "When rows added to a class or a table make it overlap the shapes below, move those shapes down. When off, they stay where they are."
 }

@@ -47,6 +47,8 @@ Use "Open Diagram to the Side" at the top right to see both at once. If there is
 
 **See the selection on both sides**: with both open, the shapes and arrows on the line at the cursor get an orange outline in the diagram. Select something in the diagram, and its line is highlighted in the text, scrolling there if needed. To turn this off, clear `drawml.linkSelection` in the VS Code settings.
 
+**Make room below**: when rows added to a class or a table would make it overlap the shapes below, saving moves only those shapes down. "Undo" in the notification restores their positions. To never move them, clear `drawml.makeRoom` in the VS Code settings.
+
 **Reroute arrows**: when moving shapes has left arrows running across other shapes, run "Reroute Arrows That Cross Shapes" from the "…" menu at the top right or the Command Palette. Only those arrows change, to go around the shapes. "Undo" in the notification brings them back.
 
 **Start from an existing diagram**: right-click a `.drawio` file in the Explorer and choose "Create Text (.drawml) from Diagram".
@@ -300,7 +302,7 @@ For details, see the [documentation site](https://aztechaz357.github.io/drawml/)
 
 - Text can set only 17 basic shapes, 3 shapes for SysML requirement diagrams, UML classes, ER tables, and the AWS and Azure icons. See [Other shapes](#other-shapes-uml-electrical-and-more)
 - Moving shapes does not reroute arrows automatically. Use the command "Reroute Arrows That Cross Shapes". Curved lines cannot be rerouted
-- Adding rows to a class or a table makes it taller, but shapes below it do not move. If they overlap, move them in Draw.io
+- Deleting rows from a class or a table does not move the shapes below back up. Move them in Draw.io
 - Linking the selection between the text and the diagram is meant for local use. It may not work over remote connections (SSH, WSL and so on) or when Draw.io Integration is set to use the online editor
 - Changing an id keeps the shape only if its label and group stay the same. If you change them together, save once in between
 
