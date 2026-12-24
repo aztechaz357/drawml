@@ -1,7 +1,7 @@
-import { bodyOf, escapeLabel } from './formatter';
+import { bodyOf, escapeLabel, formatEdge, quoteLabel } from './formatter';
 import { lineEdits } from './lines';
-import type { DiagramEdge, DiagramNode, Shape } from './model';
-import { EDGE, FIELD, GROUP, NODE, parse, REF, unescapeLabel } from './parser';
+import type { DiagramEdge, DiagramNode, EndLabel, Shape } from './model';
+import { EDGE, EDGE_PARTS, FIELD, GROUP, NODE, parse, REF, unescapeLabel } from './parser';
 import { isCard } from './sysml';
 
 /** テキストの 1 行。グループ・要求・クラス・表なら、中の行と閉じる行も持つ。 */
@@ -163,9 +163,12 @@ export class Outline {
   }
 
   // @trace SPEC-PUL-014
-  setEdge(item: Item, name: 'source' | 'target' | 'arrow' | 'label', value: string): void {
-    const part = { source: 1, arrow: 2, target: 3, label: 4 }[name];
-    const range = this.range(item, EDGE, part);
+  setEdge(item: Item, name: keyof DiagramEdge, value: string): void {
+    if (name === 'sourceLabel' || name === 'targetLabel') {
+      this.setEndLabel(item, name, value);
+      return;
+    }
+    const range = this.range(item, EDGE, EDGE_PARTS[name]);
     if (name !== 'label') {
       if (!range) return;
       const [before, after] = [item.text.slice(0, range[0]), item.text.slice(range[1])];
@@ -175,13 +178,34 @@ export class Outline {
       const right = isSpaced && /^\S/.test(after) ? ' ' : '';
       this.splice(item, range, `${left}${value}${right}`);
     } else if (value === '') {
-      const end = this.range(item, EDGE, 3)?.[1] ?? item.text.length;
+      const end = this.range(item, EDGE, EDGE_PARTS.target)?.[1] ?? item.text.length;
       item.text = item.text.slice(0, end);
     } else if (range) {
       this.splice(item, range, escapeLabel(value));
     } else {
-      const end = this.range(item, EDGE, 3)?.[1] ?? item.text.length;
+      const end = this.range(item, EDGE, EDGE_PARTS.target)?.[1] ?? item.text.length;
       item.text = `${item.text.slice(0, end)} : ${escapeLabel(value)}`;
+    }
+  }
+
+  // @trace SPEC-PUL-016
+  private setEndLabel(item: Item, name: EndLabel, value: string): void {
+    const range = this.range(item, EDGE, EDGE_PARTS[name]);
+    if (range && value !== '') {
+      this.splice(item, range, quoteLabel(value).slice(1, -1));
+    } else if (range) {
+      const [before, after] = [item.text.slice(0, range[0] - 1), item.text.slice(range[1] + 1)];
+      item.text = before + (/\S$/.test(before) ? after : after.trimStart());
+    } else if (value !== '') {
+      const isSource = name === 'sourceLabel';
+      const at = isSource
+        ? this.range(item, EDGE, EDGE_PARTS.source)?.[1]
+        : this.range(item, EDGE, EDGE_PARTS.target)?.[0];
+      if (at === undefined) return;
+      const [before, after] = [item.text.slice(0, at), item.text.slice(at)];
+      const left = /\S$/.test(before) ? ' ' : '';
+      const right = /^\S/.test(after) ? ' ' : '';
+      item.text = `${before}${left}${quoteLabel(value)}${right}${after}`;
     }
   }
 
@@ -197,11 +221,7 @@ export class Outline {
   }
 
   addEdge(edge: DiagramEdge): void {
-    const label = edge.label ? ` : ${escapeLabel(edge.label)}` : '';
-    const item: Item = {
-      kind: 'edge',
-      text: `${edge.source} ${edge.arrow} ${edge.target}${label}`,
-    };
+    const item: Item = { kind: 'edge', text: formatEdge(edge) };
     const last = this.root.findLastIndex((i) => i.kind === 'edge');
     if (last >= 0) {
       this.root.splice(last + 1, 0, item);

@@ -105,7 +105,17 @@ export interface DiagramEdge {
   target: string;
   label: string;
   arrow: Arrow;
+  /** 矢印の両端に付けたラベル。なければ持たない。 */
+  sourceLabel?: string;
+  targetLabel?: string;
 }
+
+/** 矢印の端に付けるラベル。 */
+export const END_LABELS = ['sourceLabel', 'targetLabel'] as const;
+export type EndLabel = (typeof END_LABELS)[number];
+/** 端のラベルが、どちらも同じか。 */
+export const sameEnds = (a: DiagramEdge, b: DiagramEdge) =>
+  END_LABELS.every((end) => (a[end] ?? '') === (b[end] ?? ''));
 
 /** 中に行を並べて書く形か。 */
 export const hasRows = (shape?: Shape) => shape === 'class' || shape === 'table';

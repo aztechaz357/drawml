@@ -77,18 +77,24 @@
       }
     },
     {
-      "match": "^\\s*([\\p{L}\\p{N}_]+(?:-[\\p{L}\\p{N}_]+)*)\\s*((?<=\\s)(?:0\\.\\.[*1]|1\\.\\.[*1]|1|\\*)-{2,3}(?:(?:0\\.\\.[*1]|1\\.\\.[*1]|1|\\*)(?=\\s))?|-{2,3}(?:0\\.\\.[*1]|1\\.\\.[*1]|1|\\*)(?=\\s)|-(?:satisfy|verify|deriveReqt|refine|trace|copy|inherit|realize|aggregate|compose)->|<-(?:inherit|realize|aggregate|compose)-(?=\\s)|\\+--|<-->|<->|-->|<--|---|->|<-|--|-\\(o-|-o\\)-)\\s*([\\p{L}\\p{N}_]+(?:-[\\p{L}\\p{N}_]+)*)\\s*(?::\\s*(.*))?$",
+      "match": "^\\s*([\\p{L}\\p{N}_]+(?:-[\\p{L}\\p{N}_]+)*)\\s*(?:(\"(?:[^\"\\\\]|\\\\.)*\")\\s*)?((?<=\\s)(?:0\\.\\.[*1]|1\\.\\.[*1]|1|\\*)-{2,3}(?:(?:0\\.\\.[*1]|1\\.\\.[*1]|1|\\*)(?=\\s))?|-{2,3}(?:0\\.\\.[*1]|1\\.\\.[*1]|1|\\*)(?=\\s)|-(?:satisfy|verify|deriveReqt|refine|trace|copy|inherit|realize|aggregate|compose)->|<-(?:inherit|realize|aggregate|compose)-(?=\\s)|\\+--|<-->|<->|-->|<--|---|->|<-|--|-\\(o-|-o\\)-)\\s*(?:(\"(?:[^\"\\\\]|\\\\.)*\")\\s*)?([\\p{L}\\p{N}_]+(?:-[\\p{L}\\p{N}_]+)*)\\s*(?::\\s*(.*))?$",
       "captures": {
         "1": {
           "name": "variable.other.drawml"
         },
         "2": {
-          "name": "keyword.operator.drawml"
+          "name": "string.quoted.double.drawml"
         },
         "3": {
-          "name": "variable.other.drawml"
+          "name": "keyword.operator.drawml"
         },
         "4": {
+          "name": "string.quoted.double.drawml"
+        },
+        "5": {
+          "name": "variable.other.drawml"
+        },
+        "6": {
           "name": "string.unquoted.drawml"
         }
       }

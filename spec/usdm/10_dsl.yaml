@@ -56,6 +56,9 @@ requirements:
       - id: SPEC-DSL-017
         text: "ER 図の表を「Order [注文] @table { … }」で書く。中には列を 1 行ずつ書き、先頭の PK・FK1・PK,FK1 などを印とみなす。名前のない列は _ と書く。# で始まる行はコメントにする。中の行を id や矢印とは読まず、区切り線は書き間違いとする"
         text_en: "Write an ER table as Order [Order] @table { … }, with one column per line. PK, FK1, PK,FK1 and the like at the start are keys. A column without a name is written _. Lines starting with # are comments. Lines inside are never read as ids or arrows, and a dividing line is an error"
+      - id: SPEC-DSL-018
+        text: "矢印の両端のラベルを、引用符で囲んで矢印の両側に書く。片方だけでもよく、中央のラベルと一緒に書ける。インターフェースの接続には付けられない"
+        text_en: "Write labels at the ends of an arrow in double quotes on either side of it. Each end can be left out, and they can be combined with the label in the middle. Interface connections cannot have them"
       - id: SPEC-DSL-013
         text: "ページを「=== 名前」の見出しで分ける。id はページごとに独立する。見出しのないテキストは、最初のページだけを表す"
         text_en: "Separate pages with headings written as === Name. Ids are independent on each page. Text without headings stands for the first page only"

@@ -9,8 +9,10 @@ import {
   type Diagram,
   type DiagramEdge,
   type DiagramNode,
+  END_LABELS,
   hasRows,
   ID_PATTERN,
+  isJoint,
   isRelation,
   KINDS,
 } from './model';
@@ -51,18 +53,33 @@ export const NODE = new RegExp(
   'du',
 );
 export const FIELD = /^(id|text)\s*:\s*(.*)$/d;
+/** 矢印の端のラベルの、引用符の中。引用符は \\" と書く。 */
+const QUOTED = '(?:[^"\\\\]|\\\\.)*';
+/** 端のラベルを、あってもなくてもよいものとして書く、正規表現の一部。 */
+export const END_LABEL = `(?:"${QUOTED}"\\s*)?`;
+const END_LABEL_PART = `(?:"(${QUOTED})"\\s*)?`;
+// @trace SPEC-DSL-018
 export const EDGE = new RegExp(
-  `^(${ID_PATTERN})\\s*(${ARROW_PATTERN})\\s*(${ID_PATTERN})\\s*(?::\\s*(.*))?$`,
+  `^(${ID_PATTERN})\\s*${END_LABEL_PART}(${ARROW_PATTERN})\\s*${END_LABEL_PART}(${ID_PATTERN})\\s*(?::\\s*(.*))?$`,
   'du',
 );
+/** EDGE の何番目が、矢印のどの部分か。 */
+export const EDGE_PARTS = {
+  source: 1,
+  sourceLabel: 2,
+  arrow: 3,
+  targetLabel: 4,
+  target: 5,
+  label: 6,
+} as const;
 /** 多重度を書こうとしたらしい行。 */
 const NEAR_COUNT = '[\\d.*nmNM|{}o]*';
 const UNKNOWN_COUNT = new RegExp(
-  `^${ID_PATTERN}\\s+((${NEAR_COUNT})\\s*(-{1,3})\\s*(${NEAR_COUNT}))\\s+${ID_PATTERN}\\s*(?::.*)?$`,
+  `^${ID_PATTERN}\\s+${END_LABEL}((${NEAR_COUNT})\\s*(-{1,3})\\s*(${NEAR_COUNT}))\\s+${END_LABEL}${ID_PATTERN}\\s*(?::.*)?$`,
   'du',
 );
 const UNKNOWN_RELATION = new RegExp(
-  `^${ID_PATTERN}\\s+-([\\p{L}\\p{N}_]+)->\\s*${ID_PATTERN}`,
+  `^${ID_PATTERN}\\s+${END_LABEL}-([\\p{L}\\p{N}_]+)->\\s*${END_LABEL}${ID_PATTERN}`,
   'du',
 );
 export const REF = new RegExp(`^${ID_PATTERN}$`, 'du');
@@ -76,6 +93,9 @@ interface Mention {
 export function unescapeLabel(label: string): string {
   return label.replace(/\\([n\\])/g, (_, c: string) => (c === 'n' ? '\n' : '\\'));
 }
+
+const unquoteLabel = (label: string) =>
+  label.replace(/\\([n\\"])/g, (_, c: string) => (c === 'n' ? '\n' : c));
 
 // @trace SPEC-DSL-001 SPEC-DSL-002 SPEC-DSL-003 SPEC-DSL-004 SPEC-DSL-006
 export function parse(text: string): ParseResult {
@@ -169,15 +189,29 @@ export function parse(text: string): ParseResult {
     }
     const edge = EDGE.exec(body);
     if (edge) {
-      const [, source, arrow, target] = edge as unknown as [string, string, Arrow, string];
-      const targetStart = indent + (edge.indices?.[3]?.[0] ?? 0);
+      const partOf = (name: keyof typeof EDGE_PARTS) => edge[EDGE_PARTS[name]] ?? '';
+      const startOf = (name: keyof typeof EDGE_PARTS) =>
+        indent + (edge.indices?.[EDGE_PARTS[name]]?.[0] ?? 0);
+      const [source, target, label] = [partOf('source'), partOf('target'), partOf('label')];
+      const arrow = partOf('arrow') as Arrow;
+      const targetStart = startOf('target');
       edgeEnds.push({ id: source, line, start: indent }, { id: target, line, start: targetStart });
-      if (isRelation(arrow) && edge[4]) {
-        fail(line, raw.lastIndexOf(edge[4]), edge[4].length, t().relationLabel);
+      if (isRelation(arrow) && label) {
+        fail(line, startOf('label'), label.length, t().relationLabel);
+        return;
+      }
+      const ends = END_LABELS.filter((end) => partOf(end) !== '');
+      if (isJoint({ arrow }) && ends[0]) {
+        fail(line, startOf(ends[0]) - 1, partOf(ends[0]).length + 2, t().jointEndLabel);
         return;
       }
       places.push({ line: index, lastLine: index, edge: edges.length, isDefinition: true });
-      edges.push({ source, target, label: unescapeLabel(edge[4] ?? ''), arrow });
+      const found: DiagramEdge = { source, target, label: unescapeLabel(label), arrow };
+      for (const end of ends) {
+        const text = unquoteLabel(partOf(end)).trim();
+        if (text !== '') found[end] = text;
+      }
+      edges.push(found);
       return;
     }
     const unknown = UNKNOWN_RELATION.exec(body);

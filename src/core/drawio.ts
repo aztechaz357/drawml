@@ -249,6 +249,20 @@ export class DrawioFile {
     return cell;
   }
 
+  /** 線の上にラベルを置く。at は、線の始点が -1、中央が 0、終点が 1。 */
+  addLabel(edge: Cell, value: string, style: string, at: number): Cell {
+    let n = 1;
+    while (this.cells.has(`${edge.id}-label-${n}`)) n++;
+    const id = `${edge.id}-label-${n}`;
+    const cell = this.add({ id, value, style, parent: edge.id, vertex: '1', connectable: '0' });
+    const g = this.doc.createElement('mxGeometry');
+    g.setAttribute('x', String(at));
+    g.setAttribute('relative', '1');
+    g.setAttribute('as', 'geometry');
+    cell.inner.appendChild(g);
+    return cell;
+  }
+
   /** 図形を、別の図形のすぐ前（重なりの下側）に移す。 */
   moveBefore(cell: Cell, anchor: Cell): void {
     this.detach(cell);
