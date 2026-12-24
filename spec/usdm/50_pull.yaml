@@ -50,6 +50,9 @@ requirements:
       - id: SPEC-PUL-015
         text: "図での表の列の変更を、コメントを残して、変わった行だけに取り込む。テキストと図で別の列を変えていれば両方を残し、同じところを変えていればテキスト側を使い、知らせる"
         text_en: "Bring changes to the columns of a table into only the lines that changed, keeping comments. If the text and the diagram changed different columns, keep both. If they changed the same place, use the text and tell the user"
+      - id: SPEC-PUL-016
+        text: "図で変えた端のラベルを、行の書き方を残して取り込む。前の版が中央に書いていた、端に 1 つだけあるラベルは、端の書き方に直す"
+        text_en: "Bring in end labels changed in the diagram, keeping how the line was written. A single label at an end, which earlier versions wrote as the middle label, is rewritten as an end label"
       - id: SPEC-PUL-010
         text: "図でのページの追加・削除・名前の変更を、見出しに取り込む。両方で変えたページは消さずに知らせる"
         text_en: "Bring pages added, deleted or renamed in the diagram into the headings. Pages changed on both sides are kept, and the user is told"

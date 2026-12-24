@@ -1,8 +1,16 @@
 import { type Cell, DrawioFile } from './drawio';
+import { hasText, labelsOf } from './ends';
 import { format } from './formatter';
-import { findJoints, Joint, labelOf } from './joint';
+import { findJoints, Joint } from './joint';
 import { labelToText } from './label';
-import { canonical, type Diagram, type DiagramEdge, type DiagramNode, ID_PATTERN } from './model';
+import {
+  canonical,
+  type Diagram,
+  type DiagramEdge,
+  type DiagramNode,
+  END_LABELS,
+  ID_PATTERN,
+} from './model';
 import { arrowOf, hasFlag, shapeOf, styleValue } from './style';
 
 import { type Card, partsOf, readCards } from './sysml';
@@ -58,15 +66,27 @@ export function readDiagram(
   const isWire = (c: Cell) =>
     c.isEdge && isVertex.has(endOf(c, 'source')) && isVertex.has(endOf(c, 'target'));
   const wires = [...new Set(all.flatMap((c) => jointOf.get(c) ?? (isWire(c) ? c : [])))];
+  let hiddenLabels = 0;
   const edges = wires.map((w): DiagramEdge => {
-    if (w instanceof Joint) return w.edge;
+    if (w instanceof Joint) {
+      const labels = w.cells.flatMap((c) => file.children(c.id)).filter(hasText);
+      hiddenLabels += labels.filter((c) => c !== w.labelCell).length;
+      return w.edge;
+    }
+    const labels = labelsOf(file, w);
+    hiddenLabels += labels.hidden;
     const [source, target] = [endOf(w, 'source'), endOf(w, 'target')];
-    return canonical({
+    const edge: DiagramEdge = {
       source,
       target,
-      label: textOf(labelOf(file, w)),
+      label: textOf(labels.center),
       arrow: arrowOf(w.style),
-    });
+    };
+    for (const end of END_LABELS) {
+      const cell = labels[end];
+      if (cell) edge[end] = textOf(cell);
+    }
+    return canonical(edge);
   });
 
   // 表やクラスの空の部品は、矢印がつながるか、中に残すものがあるときだけ残す
@@ -120,7 +140,7 @@ export function readDiagram(
     });
   // 接続 1 つは、線 2 本でできている
   const edgeCount = all.filter((c) => c.isEdge).length - joints.length;
-  const hidden = vertices.length - nodes.length + edgeCount - edges.length;
+  const hidden = vertices.length - nodes.length + edgeCount - edges.length + hiddenLabels;
   return { diagram: { nodes, edges }, wires, hidden, cards };
 }
 

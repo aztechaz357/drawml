@@ -105,6 +105,8 @@ async function openedDrawio() {
     return (await send('Runtime.evaluate', { expression, returnByValue: true })).result.value;
   };
   const click = async (at, times = 1) => {
+    // Draw.io は、マウスの下にあるものを動いたときに調べる
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...at });
     for (let clickCount = 1; clickCount <= times; clickCount++) {
       for (const type of ['mousePressed', 'mouseReleased']) {
         await send('Input.dispatchMouseEvent', { type, ...at, button: 'left', clickCount });
@@ -649,6 +651,36 @@ const pressButton = async () => {
   await vscode.commands.executeCommand('notification.acceptPrimaryAction');
 };
 
+// @verifies SPEC-VSC-021
+tests['SIT-28 図がなければ作って横に開き、書き間違いがあれば理由を知らせる'] = async () => {
+  const shown = [];
+  const original = vscode.window.showErrorMessage;
+  vscode.window.showErrorMessage = async (message) => void shown.push(message);
+  try {
+    // この拡張機能が動く前に保存されたのと同じ、図のないテキスト
+    writeFileSync(path('late.drawml'), 'a [A]\nb [B]\n\na "1" -> b\n');
+    const doc = await open('late.drawml');
+    await vscode.commands.executeCommand('drawml.openDiagram');
+    assert.match(read('late.drawio'), /value="1"/);
+    const isOpen = () =>
+      vscode.window.tabGroups.all
+        .flatMap((g) => g.tabs)
+        .some((tab) => tab.input?.uri?.fsPath.endsWith('late.drawio'));
+    await until(isOpen, '図が開く');
+    assert.equal(doc.getText(), 'a [A]\nb [B]\n\na "1" -> b\n');
+    assert.deepEqual(shown, []);
+
+    writeFileSync(path('wrong.drawml'), 'a [A]\na -> zzz\n');
+    await open('wrong.drawml');
+    await vscode.commands.executeCommand('drawml.openDiagram');
+    await until(() => shown.length === 1, '理由の表示');
+    assert.match(shown[0], /because the text has errors/);
+    assert.ok(!existsSync(path('wrong.drawio')));
+  } finally {
+    vscode.window.showErrorMessage = original;
+  }
+};
+
 // @verifies SPEC-VSC-020
 tests['SIT-24 コマンドで矢印を引き直し、通知のボタンで元に戻せる'] = async () => {
   const reroute = () => vscode.commands.executeCommand('drawml.reroute');
@@ -1033,6 +1065,40 @@ if (process.env.DRAWIO_EXTENSION) {
       assert.equal(doc.getText(), text);
       assert.deepEqual(rows(), before);
       assert.match(text, /^User 1--0\.\.\* Order$/m);
+      screen.close();
+    };
+
+  // @verifies SPEC-PAT-036 SPEC-PUL-016
+  tests['SIT-27 テキストで書いた端のラベルが Draw.io に出て、画面で変えるとテキストに戻る'] =
+    async () => {
+      await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+      await vscode.commands.executeCommand('notifications.clearAll');
+      const text = 'Company [Company]\nPerson [Person]\nPet [Pet]\n\nCompany -> Person : hires\n';
+      writeFileSync(path('ends.drawml'), text);
+      const doc = await open('ends.drawml');
+      await replace(doc, ' -> Person : hires', ' "boss" -> "staff" Person : hires');
+      await replace(doc, ': hires\n', ': hires\nPerson "pet owner" 1--0..* "pets" Pet\n');
+      await doc.save();
+      await until(() => existsSync(path('ends.drawio')), '図ができる');
+      const uri = vscode.Uri.file(path('ends.drawio'));
+      const [type, beside] = ['hediet.vscode-drawio-text', vscode.ViewColumn.Beside];
+      await vscode.commands.executeCommand('vscode.openWith', uri, type, beside);
+      await new Promise((r) => setTimeout(r, 6000)); // 画面の読み込みを待つ
+      const figure = await vscode.workspace.openTextDocument(uri);
+      const screen = await openedDrawio();
+      for (const label of ['boss', 'staff', 'pet owner', 'pets']) {
+        assert.ok(await screen.find(label), label);
+      }
+      await screenshot('ends.png');
+
+      await screen.click(await screen.find('pet owner'), 2);
+      await screen.type('keeper');
+      await screen.click(await screen.find('Company'));
+      await until(() => figure.isDirty, '画面での編集が図に入る');
+      await figure.save();
+      const line = 'Person "keeper" 1--0..* "pets" Pet\n';
+      await until(() => doc.getText().includes(line) && !doc.isDirty, 'テキストへの取り込み');
+      assert.match(doc.getText(), /^Company "boss" -> "staff" Person : hires$/m);
       screen.close();
     };
 }

@@ -1,5 +1,5 @@
 import { ARROW_PATTERN, type DiagramNode, ID_PATTERN } from './model';
-import { insideCards, parse } from './parser';
+import { END_LABEL, insideCards, parse } from './parser';
 import { bodyOf, sectionAt } from './sections';
 
 /** id を書くところ。start から end（0 からの桁）を、nodes のどれかの id に置き換える。 */
@@ -11,7 +11,10 @@ export interface IdSlot {
 
 const WRITTEN = '([\\p{L}\\p{N}_-]*)$';
 const LINE_START = new RegExp(`^\\s*${WRITTEN}`, 'u');
-const ARROW_TARGET = new RegExp(`^\\s*${ID_PATTERN}\\s*(?:${ARROW_PATTERN})\\s*${WRITTEN}`, 'u');
+const ARROW_TARGET = new RegExp(
+  `^\\s*${ID_PATTERN}\\s*${END_LABEL}(?:${ARROW_PATTERN})\\s*${END_LABEL}${WRITTEN}`,
+  'u',
+);
 
 /**
  * カーソルの位置に id を書くなら、候補を返す。line と column は 0 から。

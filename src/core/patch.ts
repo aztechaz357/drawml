@@ -1,8 +1,9 @@
 import { updateClass } from './classes';
 import { type Cell, DrawioFile, type Rect } from './drawio';
+import { addEnd, alignEnds, labelsOf } from './ends';
 import { readDiagram } from './extract';
 import { iconOf } from './icons';
-import { addJoint, alignJoints, findJoints, Joint, labelOf, writtenBalls } from './joint';
+import { addJoint, alignJoints, findJoints, Joint, writtenBalls } from './joint';
 import { labelToText, replaceLabel } from './label';
 import { defaultSize, header, place } from './layout';
 import { matchEdges, samePair } from './match';
@@ -13,7 +14,9 @@ import {
   type DiagramEdge,
   type DiagramNode,
   drawnLabel,
+  END_LABELS,
   isJoint,
+  sameEnds,
 } from './model';
 import {
   arrowOf,
@@ -74,6 +77,8 @@ class Patcher {
   private readonly anchors = new Map<string, Rect>();
   /** 新しい線と、つなぎ替えた線。通り道をこれから決める。 */
   private readonly looseEdges = new Set<Cell>();
+  /** 新しい、端のラベル。線の道筋が決まってから、置く側を決める。 */
+  private readonly newEnds: Cell[] = [];
   /** 新しい接続。つなぐ図形の位置が決まってから作る。 */
   private readonly newJoints: DiagramEdge[] = [];
   /** 図にある接続の丸のうち、テキストに図形として書いていないもの。 */
@@ -123,6 +128,10 @@ class Patcher {
       for (const half of loose) this.looseEdges.add(half);
     }
     wire(this.file, this.looseEdges);
+    alignEnds(
+      this.file,
+      this.newEnds.filter((c) => this.file.cells.has(c.id)),
+    );
     this.putGroupsUnderChildren();
     return {
       xml: this.changed ? this.file.serialize() : this.source,
@@ -397,7 +406,10 @@ class Patcher {
       // 同じ線が Draw.io 側でも足されていれば、二重に作らない
       const same = restNow.findIndex(
         ({ e }) =>
-          samePair(e, edge) && drawnLabel(e) === drawnLabel(edge) && isJoint(e) === isJoint(edge),
+          samePair(e, edge) &&
+          drawnLabel(e) === drawnLabel(edge) &&
+          isJoint(e) === isJoint(edge) &&
+          sameEnds(e, edge),
       );
       if (same >= 0) {
         restNow.splice(same, 1);
@@ -420,7 +432,11 @@ class Patcher {
     }
     const { value } = replaceLabel('', drawnLabel(edge), true);
     const style = newEdgeStyle(edge.arrow);
-    this.looseEdges.add(this.file.addEdge(value, style, edge.source, edge.target));
+    const cell = this.file.addEdge(value, style, edge.source, edge.target);
+    this.looseEdges.add(cell);
+    for (const end of END_LABELS) {
+      if (edge[end]) this.newEnds.push(addEnd(this.file, cell, end, edge[end]));
+    }
   }
 
   // @trace SPEC-PAT-023
@@ -440,10 +456,19 @@ class Patcher {
     }
   }
 
-  // @trace SPEC-PAT-005
+  // @trace SPEC-PAT-005 SPEC-PAT-036
   private updateEdge(cell: Cell, edge: DiagramEdge, before: DiagramEdge, name: string): void {
+    const labels = labelsOf(this.file, cell);
     if (drawnLabel(edge) !== drawnLabel(before)) {
-      this.setLabel(labelOf(this.file, cell), drawnLabel(edge), name);
+      this.setLabel(labels.center, drawnLabel(edge), name);
+    }
+    for (const end of END_LABELS) {
+      const [text, label] = [edge[end] ?? '', labels[end]];
+      if (text === (before[end] ?? '')) continue;
+      if (label && text !== '') this.setLabel(label, text, name);
+      else if (label) this.file.remove(label);
+      else if (text !== '') this.newEnds.push(addEnd(this.file, cell, end, text));
+      this.changed = true;
     }
     if (edge.arrow !== before.arrow && arrowOf(cell.style) !== lineOf(edge.arrow)) {
       cell.style = withArrow(cell.style, edge.arrow);

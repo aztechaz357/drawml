@@ -9,7 +9,9 @@ export type Part =
   | 'id'
   | 'text'
   | 'members'
-  | 'columns';
+  | 'columns'
+  | 'sourceLabel'
+  | 'targetLabel';
 
 const PARTS_EN: Record<Part, string> = {
   source: 'source',
@@ -22,6 +24,8 @@ const PARTS_EN: Record<Part, string> = {
   text: 'requirement text',
   members: 'attributes and operations',
   columns: 'columns',
+  sourceLabel: 'label at the start',
+  targetLabel: 'label at the end',
 };
 const PARTS_JA: Record<Part, string> = {
   source: '元',
@@ -34,6 +38,8 @@ const PARTS_JA: Record<Part, string> = {
   text: '要求の本文',
   members: '属性と操作',
   columns: '列',
+  sourceLabel: '始点のラベル',
+  targetLabel: '終点のラベル',
 };
 
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -54,6 +60,7 @@ const en = {
     `Cannot read the multiplicity in "${written}". ${close ? `Did you mean ${close}?` : `Write one of these at each end: ${all}`}`,
   changeTo: (fix: string) => `Change to ${fix}`,
   relationLabel: 'A relationship such as -satisfy-> cannot have a label',
+  jointEndLabel: 'An interface connection (-(o-) cannot have labels at its ends',
   outsidePage: 'Write this under a page heading (=== Name)',
   idOutsideGroup: 'A line with only an id must be inside a group',
   unreadableLine: 'Cannot understand this line',
@@ -110,6 +117,8 @@ const en = {
   // VS Code
   openTextFirst: 'Open a .drawml file first',
   noDiagramYet: 'There is no diagram yet. Save the .drawml file to create it',
+  errorsNoDiagram:
+    'The diagram cannot be created because the text has errors. Fix the underlined parts and save',
   cannotWrite: (file: string) => `Could not write to ${file}`,
   stillEditing: 'Could not sync because the files kept changing. Save again',
   changedOutside: (file: string) =>
@@ -130,7 +139,7 @@ const en = {
   undo: 'Undo',
   cannotUndo: (file: string) => `Not undone, because ${file} has changed since then`,
   hiddenShapes: (n: number) =>
-    `${count(n, 'item')} not shown in the text, such as unconnected lines or empty table cells`,
+    `${count(n, 'item')} not shown in the text, such as unconnected lines, empty table cells or extra arrow labels`,
 };
 
 const ja: typeof en = {
@@ -148,6 +157,7 @@ const ja: typeof en = {
     `「${written}」の多重度を読み取れません。${close ? `「${close}」のことですか？` : `端に書けるもの: ${all}`}`,
   changeTo: (fix) => `${fix} に直す`,
   relationLabel: '「-satisfy->」などの関係には、ラベルを付けられません',
+  jointEndLabel: '「-(o-」の接続には、端のラベルを付けられません',
   outsidePage: 'ページの見出し（=== 名前）の下に書いてください',
   idOutsideGroup: 'id だけの行は、グループの中で使います',
   unreadableLine: '読み取れない行です',
@@ -192,6 +202,7 @@ const ja: typeof en = {
 
   openTextFirst: '.drawml を開いてから実行してください',
   noDiagramYet: '図がまだありません。.drawml を保存すると作られます',
+  errorsNoDiagram: '書き間違いがあるため、図を作れません。波線のところを直して保存してください',
   cannotWrite: (file) => `${file} に書き込めませんでした`,
   stillEditing: '編集が続いているため、そろえられませんでした。もう一度保存してください',
   changedOutside: (file) =>
@@ -210,7 +221,8 @@ const ja: typeof en = {
   nothingToReroute: '図形の上を通っている矢印はありません',
   undo: '元に戻す',
   cannotUndo: (file) => `${file} がその後に変わっているため、元に戻しませんでした`,
-  hiddenShapes: (n) => `つながっていない線や表の空のセルなど ${n} 個は、テキストに出していません`,
+  hiddenShapes: (n) =>
+    `つながっていない線、表の空のセル、書ききれない矢印のラベルなど ${n} 個は、テキストに出していません`,
 };
 
 export const messages = { en, ja };

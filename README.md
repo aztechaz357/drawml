@@ -43,7 +43,7 @@ To see diagrams inside VS Code, install [Draw.io Integration](https://marketplac
 **Start from text**: create `foo.drawml` and save it. `foo.drawio` appears in the same folder.
 Edit the diagram in Draw.io and save, and the changes go back into `foo.drawml`.
 
-Use "Open Diagram to the Side" at the top right to see both at once. Viewing diagrams inside VS Code requires [Draw.io Integration](https://marketplace.visualstudio.com/items?itemName=hediet.vscode-drawio).
+Use "Open Diagram to the Side" at the top right to see both at once. If there is no diagram yet, it is created then. Viewing diagrams inside VS Code requires [Draw.io Integration](https://marketplace.visualstudio.com/items?itemName=hediet.vscode-drawio).
 
 **See the selection on both sides**: with both open, the shapes and arrows on the line at the cursor get an orange outline in the diagram. Select something in the diagram, and its line is highlighted in the text, scrolling there if needed. To turn this off, clear `drawml.linkSelection` in the VS Code settings.
 
@@ -71,6 +71,7 @@ Unreadable ids such as `sXNEu…-1` are replaced with ids based on the labels. T
 | Arrow             | `a -> b : Label`. Also `<-`, `<->` and `--` (no arrowhead). Add one more dash for a dashed line: `-->`, `<--`, `<-->`, `---` |
 | Interface         | `a -(o- b : Label`: `a` requires (half circle) and `b` provides (circle). The reverse is `a -o)- b`                          |
 | Multiplicity (ER) | `a 1--0..* b`. See [ER diagrams](#er-diagrams-multiplicity)                                                                  |
+| End labels        | `a "1" -> "0..*" b : Label`. See [Labels at the ends of an arrow](#labels-at-the-ends-of-an-arrow)                           |
 | Requirement       | `id [Name] @requirement { … }`. See [SysML requirement diagrams](#sysml-requirement-diagrams)                                |
 | Class             | `id [Name] @class { … }`. See [UML classes](#uml-classes)                                                                    |
 | ER table          | `id [Name] @table { … }`. See [ER diagrams: tables](#er-diagrams-tables)                                                     |
@@ -227,6 +228,21 @@ Order    1..1--1..* Item
 | `1..*`     | One or more  | Bar and crow's foot    |
 
 You can write only one end, as in `a --0..* b`, and one more dash makes the line dashed, as in `a 1---0..* b`. Put spaces on both sides: `a --1` is an arrow to the id `1`. Lines placed from the ER palette of Draw.io are read in this form too.
+
+### Labels at the ends of an arrow
+
+Text at the ends of an arrow, such as role names and multiplicities in class diagrams, goes in quotes on either side of the arrow. This is the same form as class diagrams in Mermaid and PlantUML.
+
+```text
+Company "employer" -> "0..*" Person : hires
+```
+
+- You can write only one end, or combine them with the label in the middle (`: hires`). Write a quote itself as `\"`
+- The text appears in the diagram as written. For crow's foot line ends in ER diagrams, leave out the quotes: `a 1--0..* b`
+- In the diagram, a label closer to an end than to the middle of the line is read as an end label. If one end has several, only the one closest to the end is shown, and the others stay in the diagram
+- Interface connections (`-(o-`) cannot have them
+
+End labels are added to text from earlier versions the next time you save.
 
 ### Other shapes: UML, electrical and more
 

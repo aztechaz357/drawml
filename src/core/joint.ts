@@ -90,7 +90,7 @@ const textOf = (cell: Cell) => labelToText(cell.label, cell.isHtml);
 
 /** ラベルを持つもの。線なら、線そのものか、線の上に 1 つだけ置いたラベル。 */
 // @trace SPEC-EXT-007
-export function labelOf(file: DrawioFile, cell: Cell): Cell {
+function labelOf(file: DrawioFile, cell: Cell): Cell {
   if (!cell.isEdge || cell.label !== '') return cell;
   const labels = file.children(cell.id).filter((c) => c.isVertex && c.label !== '');
   return labels.length === 1 ? (labels[0] as Cell) : cell;

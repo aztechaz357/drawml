@@ -62,6 +62,9 @@ requirements:
       - id: SPEC-VSC-020
         text: "テキストか図を開いて実行するコマンドで、矢印を引き直す。結果を本数で知らせ、通知のボタンで元に戻せるようにする。その後に図が変わっていれば、戻さずに知らせる。図が保存前なら、引き直しても保存しない"
         text_en: "A command that runs with the text or the diagram open reroutes the arrows. Tell the user how many, with a button to undo it. If the diagram has changed since then, do not undo it and say so. If the diagram had unsaved changes, do not save it"
+      - id: SPEC-VSC-021
+        text: 「図を横に開く」を実行したとき、図がまだなければ、保存してあるテキストから作って開く。書き間違いがあれば、それを理由として知らせる
+        text_en: "If there is no diagram yet, Open Diagram to the Side creates it from the saved text and opens it. If the text has errors, say that they are the reason"
       - id: SPEC-VSC-009
         text: "@ を打つと、使える形とアイコンの名前を候補に出す"
         text_en: "Typing @ lists the shapes and icons that can be used"

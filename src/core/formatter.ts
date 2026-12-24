@@ -1,7 +1,18 @@
-import type { Diagram, DiagramNode } from './model';
+import type { Diagram, DiagramEdge, DiagramNode } from './model';
 
 export function escapeLabel(label: string): string {
   return label.replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n');
+}
+
+/** 矢印の端のラベル。引用符で囲んで書く。 */
+export const quoteLabel = (label: string) => `"${escapeLabel(label).replace(/"/g, '\\"')}"`;
+
+// @trace SPEC-DSL-018
+export function formatEdge(edge: DiagramEdge): string {
+  const { source, target, label, arrow, sourceLabel, targetLabel } = edge;
+  const start = sourceLabel ? ` ${quoteLabel(sourceLabel)}` : '';
+  const end = targetLabel ? ` ${quoteLabel(targetLabel)}` : '';
+  return `${source}${start} ${arrow}${end} ${target}${label ? ` : ${escapeLabel(label)}` : ''}`;
 }
 
 /** 等幅フォントでの幅。日本語などは 2 桁と数える。 */
@@ -55,8 +66,6 @@ export function bodyOf(
 export function format(diagram: Diagram): string {
   const lines = formatLevel(diagram.nodes, null, '');
   if (lines.length > 0 && diagram.edges.length > 0) lines.push('');
-  for (const e of diagram.edges) {
-    lines.push(`${e.source} ${e.arrow} ${e.target}${e.label ? ` : ${escapeLabel(e.label)}` : ''}`);
-  }
+  lines.push(...diagram.edges.map(formatEdge));
   return lines.length > 0 ? `${lines.join('\n')}\n` : '';
 }

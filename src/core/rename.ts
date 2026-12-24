@@ -1,5 +1,5 @@
 import type { Diagram, DiagramNode } from './model';
-import { EDGE, GROUP, insideCards, NODE, REF } from './parser';
+import { EDGE, EDGE_PARTS, GROUP, insideCards, NODE, REF } from './parser';
 import { splitText } from './sections';
 
 /** テキストの中で id が書かれているところ。line と start は 0 から。 */
@@ -38,9 +38,9 @@ function mentionsIn(lines: string[], first: number, page: number): Mention[] {
     const indent = raw.length - raw.trimStart().length;
     const found = [GROUP, EDGE, NODE, REF].map((form) => form.exec(body)).find((m) => m !== null);
     if (!found) return [];
-    // 矢印だけは id が 2 つ（1 番目と 3 番目）ある。行の全体が id なら、番号のない一致を使う
+    // 矢印だけは id が 2 つある。行の全体が id なら、番号のない一致を使う
     const isEdge = EDGE.test(body) && !GROUP.test(body);
-    const parts = isEdge ? [1, 3] : [found.length > 1 ? 1 : 0];
+    const parts = isEdge ? [EDGE_PARTS.source, EDGE_PARTS.target] : [found.length > 1 ? 1 : 0];
     return parts.map((part) => ({
       id: found[part] as string,
       line,
