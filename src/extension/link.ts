@@ -7,6 +7,10 @@ import { DIAGRAM, sibling } from './files';
 import { type Marks, type Picked, pluginCode } from './screen';
 
 const MAX_BODY = 1_000_000;
+const SETTING = 'drawml.linkSelection';
+
+// @trace SPEC-VSC-019
+const isOn = () => vscode.workspace.getConfiguration().get(SETTING, true);
 
 /**
  * テキストと、開いている Draw.io の画面とで、選んでいるところを連動させる。
@@ -44,6 +48,13 @@ export class SelectionLink implements vscode.Disposable {
       if (document.languageId === 'drawml' || DIAGRAM.test(document.uri.path)) this.refresh();
     }),
     vscode.workspace.onDidCloseTextDocument(({ uri }) => this.found.delete(uri.toString())),
+    vscode.workspace.onDidChangeConfiguration((e) => {
+      if (!e.affectsConfiguration(SETTING)) return;
+      for (const editor of vscode.window.visibleTextEditors) {
+        editor.setDecorations(this.highlight, []);
+      }
+      this.refresh();
+    }),
   ];
 
   constructor() {
@@ -52,7 +63,7 @@ export class SelectionLink implements vscode.Disposable {
 
   /** その図を開く画面に渡すプログラム。 */
   async plugins(uri: vscode.Uri): Promise<{ jsCode: string }[]> {
-    if (!DIAGRAM.test(uri.path)) return [];
+    if (!isOn() || !DIAGRAM.test(uri.path)) return [];
     try {
       this.address ??= this.listen();
       const address = await this.address;
@@ -146,6 +157,7 @@ export class SelectionLink implements vscode.Disposable {
 
   /** 図で選んだとき。 */
   private picked(figure: vscode.Uri, { page, ids }: Picked): void {
+    if (!isOn()) return;
     if (ids.length > 0) {
       this.isPickedInDiagram = true;
       this.refresh();
@@ -180,7 +192,7 @@ export class SelectionLink implements vscode.Disposable {
 
   private marks(figure: vscode.Uri): Marks {
     const { editor } = this;
-    if (!editor || this.isPickedInDiagram) return [];
+    if (!isOn() || !editor || this.isPickedInDiagram) return [];
     if (!vscode.window.visibleTextEditors.includes(editor)) return [];
     if (editor.document.uri.toString() !== sibling(figure, '.drawml').toString()) return [];
     const selected = editor.selections.map(({ start, end }) => ({

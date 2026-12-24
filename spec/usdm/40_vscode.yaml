@@ -56,6 +56,9 @@ requirements:
       - id: SPEC-VSC-018
         text: "Draw.io の画面で選んだ図形・グループ・矢印の行を、テキストで目立たせる。画面の外なら、見えるところまで動かす。カーソルは動かさない"
         text_en: "Highlight the lines of the shapes, groups and arrows selected in an open Draw.io editor. Scroll to them if they are out of view, without moving the cursor"
+      - id: SPEC-VSC-019
+        text: "選択の連動を設定で切れるようにする。初期値は入。切ると、出ている印をすぐ消し、その後に開く図には何も渡さない"
+        text_en: "A setting turns off linking the selection. It is on by default. Turning it off clears the highlights at once, and nothing is passed to diagrams opened after that"
       - id: SPEC-VSC-009
         text: "@ を打つと、使える形とアイコンの名前を候補に出す"
         text_en: "Typing @ lists the shapes and icons that can be used"
