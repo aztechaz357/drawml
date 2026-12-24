@@ -379,7 +379,8 @@ function resize(container: Cell, kids: Cell[], shrink: boolean): void {
 /** グループの見出しの高さ。 */
 export function header(cell: Cell): number {
   if (!cell.isVertex) return 0;
-  if (hasFlag(cell.style, 'swimlane')) return Number(styleValue(cell.style, 'startSize') ?? 23);
+  if (hasFlag(cell.style, 'swimlane') || styleValue(cell.style, 'shape') === 'table')
+    return Number(styleValue(cell.style, 'startSize') ?? 23);
   return cell.label === '' ? 0 : 20;
 }
 

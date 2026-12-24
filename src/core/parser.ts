@@ -9,6 +9,7 @@ import {
   type Diagram,
   type DiagramEdge,
   type DiagramNode,
+  hasRows,
   ID_PATTERN,
   isRelation,
   KINDS,
@@ -27,7 +28,7 @@ export interface ParseError {
 /** 図形か矢印が書いてあるところ。行は 0 から。 */
 export interface Place {
   line: number;
-  /** 要求とクラスなら、閉じる行。 */
+  /** 要求・クラス・表なら、閉じる行。 */
   lastLine: number;
   /** 図形なら、その id。 */
   id?: string;
@@ -84,7 +85,7 @@ export function parse(text: string): ParseResult {
   const errors: ParseError[] = [];
   const places: Place[] = [];
   const open: Mention[] = [];
-  /** 開いている、要求かクラス。 */
+  /** 開いている、要求・クラス・表。 */
   let card:
     | { node: DiagramNode; line: number; start: number; id?: string; text?: string }
     | undefined;
@@ -115,9 +116,16 @@ export function parse(text: string): ParseResult {
     const line = index + 1;
     const body = raw.trim();
     const indent = raw.length - raw.trimStart().length;
-    // @trace SPEC-DSL-015
+    // @trace SPEC-DSL-015 SPEC-DSL-017
     if (card?.node.members && body !== '}') {
       // UML では # も protected の印なので、コメントとはみなさない
+      if (card.node.shape === 'table') {
+        if (body.startsWith('#')) return;
+        if (/^-{2,}$/.test(body)) {
+          fail(line, indent, body.length, t().tableDivider);
+          return;
+        }
+      }
       const member = /^-{2,}$/.test(body) ? DIVIDER : tidy(unescapeLabel(body));
       if (member !== '') card.node.members.push(member);
       return;
@@ -212,7 +220,7 @@ export function parse(text: string): ParseResult {
       }
       const found: DiagramNode = { id, label: unescapeLabel(node[2] ?? ''), parent, group: false };
       if (shape !== undefined) found.shape = shape;
-      if (shape === 'class') found.members = [];
+      if (hasRows(shape)) found.members = [];
       else if ((shape === 'requirement') !== Boolean(node[4])) {
         fail(line, indent, body.length, t().requirementBody);
         return;
@@ -235,7 +243,12 @@ export function parse(text: string): ParseResult {
 
   if (card) {
     const { node, line, start } = card;
-    fail(line, start, node.id.length, node.members ? t().classBody : t().requirementBody);
+    fail(
+      line,
+      start,
+      node.id.length,
+      node.members ? t().rowsBody(node.shape as string) : t().requirementBody,
+    );
   }
   for (const g of open) {
     fail(g.line, g.start, g.id.length, t().unclosedGroup(g.id));
@@ -270,7 +283,7 @@ function contains(nodes: Map<string, DiagramNode>, outer: string, inner: string)
   return false;
 }
 
-/** 行ごとに、要求かクラスの { と } の間かどうか。 */
+/** 行ごとに、要求・クラス・表の { と } の間かどうか。 */
 export function insideCards(lines: string[]): boolean[] {
   let isInside = false;
   return lines.map((raw) => {

@@ -4,7 +4,7 @@ import type { DiagramEdge, DiagramNode, Shape } from './model';
 import { EDGE, FIELD, GROUP, NODE, parse, REF, unescapeLabel } from './parser';
 import { isCard } from './sysml';
 
-/** テキストの 1 行。グループ・要求・クラスなら、中の行と閉じる行も持つ。 */
+/** テキストの 1 行。グループ・要求・クラス・表なら、中の行と閉じる行も持つ。 */
 export interface Item {
   kind: 'node' | 'group' | 'ref' | 'edge' | 'other';
   text: string;
@@ -117,8 +117,8 @@ export class Outline {
     if (range) this.splice(item, range, escapeLabel(value));
   }
 
-  /** クラスの行を書き換える。変わらない行と空行は、書いたまま残す。 */
-  // @trace SPEC-PUL-013
+  /** クラスの行か表の列を書き換える。変わらない行・空行・コメントは、書いたまま残す。 */
+  // @trace SPEC-PUL-013 SPEC-PUL-015
   setMembers(node: DiagramNode): void {
     const item = this.definitions.get(node.id) as Item;
     if (!item.children) {
@@ -127,9 +127,11 @@ export class Outline {
     }
     const { children } = item;
     const { nodes } = parse(
-      ['a [] @class {', ...children.map((c) => c.text), '}'].join('\n'),
+      [`a [] @${this.shapeOf(item)} {`, ...children.map((c) => c.text), '}'].join('\n'),
     ).diagram;
-    const written = children.filter((c) => unescapeLabel(c.text).trim() !== '');
+    const isTable = this.shapeOf(item) === 'table';
+    const isRow = (text: string) => text !== '' && !(isTable && text.startsWith('#'));
+    const written = children.filter((c) => isRow(unescapeLabel(c.text).trim()));
     // 行がないときも行数が合うよう、先頭に空の行を置く
     const lines = (members: string[] = []) => ['', ...members.map(escapeLabel)].join('\n');
     const edits = lineEdits(lines(nodes[0]?.members), lines(node.members));
@@ -143,7 +145,7 @@ export class Outline {
       for (const gone of old) children.splice(children.indexOf(gone), 1);
       children.splice(at, 0, ...added);
     }
-    if (edits.length > 0 && node.members?.length === 0) {
+    if (edits.length > 0 && node.members?.length === 0 && children.every((c) => !c.text.trim())) {
       item.text = item.text.replace(/\s*\{\s*$/, '');
       delete item.children;
       delete item.close;

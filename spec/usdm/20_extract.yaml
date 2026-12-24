@@ -53,6 +53,9 @@ requirements:
       - id: SPEC-EXT-015
         text: "ER 図の線の両端の形を、多重度として読む。多重度でない矢じりと組になっていれば、ふつうの矢印として読む"
         text_en: "Read the ends of ER lines as multiplicities. If one end is another kind of arrowhead, read the line as an ordinary arrow"
+      - id: SPEC-EXT-016
+        text: "ER のパレットから置いた表を、列ごと 1 つのノードとして読む。1 行 1 列で書けない表は、グループとして読む。列につながる線は、表につながる矢印として読む"
+        text_en: "Read a table placed from the ER palette as one node together with its columns. If it cannot be written with one column per line, read it as a group. Read lines attached to a column as arrows attached to the table"
       - id: SPEC-EXT-009
         text: 図にある AWS と Azure のアイコンを、その名前で読む
         text_en: "Read AWS and Azure icons in a diagram by name"

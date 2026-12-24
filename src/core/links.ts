@@ -11,7 +11,7 @@ import { writtenGroups } from './sysml';
 /** テキストの行と、図の図形か線の対応。行は 0 から。 */
 export interface Link {
   line: number;
-  /** 要求とクラスなら、閉じる行。 */
+  /** 要求・クラス・表なら、閉じる行。 */
   lastLine: number;
   /** 図の何番目のページか（0 から）。 */
   page: number;

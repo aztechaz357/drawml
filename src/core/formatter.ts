@@ -36,7 +36,7 @@ function formatLevel(nodes: DiagramNode[], parent: string | null, indent: string
   return lines;
 }
 
-/** 要求の欄か、クラスの行。中に書くものがなければ undefined。 */
+/** 要求の欄か、クラスの行か、表の列。中に書くものがなければ undefined。 */
 export function bodyOf(
   { requirement, members }: DiagramNode,
   indent: string,

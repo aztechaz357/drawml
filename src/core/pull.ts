@@ -256,13 +256,17 @@ class Merger {
     }
   }
 
-  /** クラスの行を合わせる。テキストと図で別の行を変えていれば、両方を残す。 */
-  // @trace SPEC-PUL-013
+  /** クラスの行と表の列を合わせる。テキストと図で別の行を変えていれば、両方を残す。 */
+  // @trace SPEC-PUL-013 SPEC-PUL-015
   private mergeMembers(before: DiagramNode, mine: DiagramNode, after: DiagramNode): void {
     if (!before.members || !mine.members || !after.members) return;
+    if (before.shape !== mine.shape || before.shape !== after.shape) return;
     const merged = mergeMembers(before.members, mine.members, after.members);
     if (merged) this.outline.setMembers({ ...mine, members: merged });
-    else this.conflicts.push(t().bothChanged(after.id, 'members'));
+    else {
+      const part = after.shape === 'table' ? 'columns' : 'members';
+      this.conflicts.push(t().bothChanged(after.id, part));
+    }
   }
 
   // @trace SPEC-PUL-002
