@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.27.0 (2026-12-25)
+
+- When rows added to a class or a table would make it overlap the shapes below, those shapes now move down to make room, and a group is enlarged if needed. Shapes that do not overlap stay where they are
+- "Undo" in the notification restores the positions. To never move shapes, clear the `drawml.makeRoom` setting
+
 ## 0.26.0 (2026-12-25)
 
 - Six more shapes can be written by name: `@start`, `@end`, `@package`, `@component`, `@subprocess` (predefined process) and `@parallelogram`. State machines and flowcharts can now be started from text alone

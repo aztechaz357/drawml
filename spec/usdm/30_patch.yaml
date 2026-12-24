@@ -135,6 +135,9 @@ requirements:
       - id: SPEC-PAT-038
         text: "足した矢印が、同じ 2 つの図形をつなぐほかの矢印と重なるときは、文字が読めるように離して引く。今ある矢印は動かさない"
         text_en: "When an added arrow would overlap another arrow between the same two shapes, draw them apart so that both labels can be read. Do not move existing arrows"
+      - id: SPEC-PAT-039
+        text: "行を足したクラスや表が伸びて、下の図形に重なるようになったら、その図形だけを重ならないところまで下にずらす。グループからはみ出せば枠を広げる。もともと重なっていた図形、重ならない図形、鍵をかけた図形は動かさない。そのために図形の上を通るようになった矢印は、避けて引き直す"
+        text_en: "When a class or a table grows and starts to overlap shapes below it, move only those shapes down until they are clear. Enlarge a group when its contents no longer fit. Do not move shapes that already overlapped, that do not overlap, or that are locked. Reroute arrows that cross a shape as a result"
       - id: SPEC-PAT-034
         text: "頼まれたときは、図形の上を通っている矢印だけを、避けて通るように引き直す。図形の位置、ほかの矢印、矢印の見た目とラベルは変えない。避けて通れない矢印と、曲線など引き直せない種類の矢印は、元のまま残して知らせる。鍵をかけた線には触らない"
         text_en: "On request, reroute only the arrows that cross a shape. Do not change the position of shapes, other arrows, or the look and labels of arrows. Leave arrows with no way around, and types that cannot be rerouted such as curves, as they are and tell the user. Do not touch locked lines"

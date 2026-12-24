@@ -300,6 +300,10 @@ async function writeText(uri: vscode.Uri, text: string): Promise<void> {
   if (!(await rewrite(doc, doc.version, text))) throw new Error(cannotWrite(uri));
 }
 
+/** クラスや表が伸びて重なる図形を、下にずらすか。 */
+// @trace SPEC-VSC-022
+const isPushing = () => vscode.workspace.getConfiguration().get('drawml.makeRoom', true);
+
 const cannotWrite = (uri: vscode.Uri) => t().cannotWrite(vscode.workspace.asRelativePath(uri));
 
 /**
@@ -475,8 +479,8 @@ class Sync {
         ? { text, xml: source, base: undefined, conflicts: [] }
         : pullBook(source, text, this.base(uri), isDraft);
     const patched = isDraft
-      ? { xml: pulled.xml, changed: false, warnings: [] }
-      : patchBook(pulled.xml, pulled.text, pulled.base);
+      ? { xml: pulled.xml, changed: false, warnings: [], pushed: 0 }
+      : patchBook(pulled.xml, pulled.text, pulled.base, isPushing());
 
     this.isWriting = true;
     try {
@@ -505,6 +509,11 @@ class Sync {
     else if (isSavedByUser && !isQuiet) status(`$(check) drawml: ${t().noChanges}`);
     const warnings = [...pulled.conflicts, ...patched.warnings];
     if (warnings.length > 0) vscode.window.showWarningMessage(`drawml: ${warnings.join(' / ')}`);
+    // @trace SPEC-VSC-022
+    if (patched.pushed > 0) {
+      const unpushed = patchBook(pulled.xml, pulled.text, pulled.base).xml;
+      this.offerUndo(target, t().pushedDown(patched.pushed), patched.xml, unpushed);
+    }
     return true;
   }
 
@@ -562,13 +571,18 @@ class Sync {
       if (!warning) vscode.window.showInformationMessage(`drawml: ${t().nothingToReroute}`);
       return;
     }
+    this.offerUndo(uri, t().rerouted(moved), xml, before);
+  }
+
+  /** 図を after にしたことを知らせ、ボタンで before に戻せるようにする。その後に変わっていれば、戻さない。 */
+  private offerUndo(uri: vscode.Uri, message: string, after: string, before: string): void {
     // 図の画面を開いていなくても戻せるように、ボタンを出す。押されるまで、ほかの処理は待たせない
-    const answer = vscode.window.showInformationMessage(`drawml: ${t().rerouted(moved)}`, t().undo);
+    const answer = vscode.window.showInformationMessage(`drawml: ${message}`, t().undo);
     void answer.then((button) => {
       if (button !== t().undo) return;
       return report(() =>
         this.change(uri, (now) => {
-          if (plain(now) === plain(xml)) return before;
+          if (plain(now) === plain(after)) return before;
           throw new Error(t().cannotUndo(vscode.workspace.asRelativePath(uri)));
         }),
       );

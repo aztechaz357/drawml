@@ -18,6 +18,7 @@ import {
   isJoint,
   sameEnds,
 } from './model';
+import { pushDown } from './push';
 import {
   arrowOf,
   colorsOf,
@@ -43,12 +44,14 @@ import {
   writtenGroups,
 } from './sysml';
 import { updateTable } from './tables';
-import { drawnLines, wire } from './wiring';
+import { crossingEdges, drawnLines, reroute, wire } from './wiring';
 
 export interface PatchResult {
   xml: string;
   changed: boolean;
   warnings: string[];
+  /** 伸びたクラスや表に重なるため、下にずらした図形の数。 */
+  pushed: number;
 }
 
 /**
@@ -56,10 +59,16 @@ export interface PatchResult {
  *
  * base は前回反映したテキスト。base と next の違いを、人がテキストで変えたところとみなす。
  * base がなければ、図の今の内容を base とみなし、削除だけを止める。
+ * isPushing なら、伸びたクラスや表に重なるようになった図形を下にずらす。
  */
 // @trace SPEC-PAT-001 SPEC-PAT-002
-export function patch(source: string, next: Diagram, base?: Diagram): PatchResult {
-  return new Patcher(source, next, source.trim() === '' ? undefined : base).run();
+export function patch(
+  source: string,
+  next: Diagram,
+  base?: Diagram,
+  isPushing = false,
+): PatchResult {
+  return new Patcher(source, next, source.trim() === '' ? undefined : base).run(isPushing);
 }
 
 class Patcher {
@@ -108,13 +117,16 @@ class Patcher {
     this.nextNodes = index(next);
   }
 
-  run(): PatchResult {
+  run(isPushing: boolean): PatchResult {
     const drawn = drawnLines(this.file);
     const nodes = this.parentsFirst();
     for (const node of nodes) this.create(node);
     for (const node of nodes) this.update(node);
     const staleEdges = this.updateEdges();
     this.removeStale(staleEdges);
+    const old = isPushing && this.changed ? DrawioFile.parse(this.source) : undefined;
+    const waiting = new Set([...this.pending, ...this.anchors.keys()]);
+    const pushed = old ? pushDown({ old, now: this.file, pending: waiting }) : 0;
     place(this.file, this.next.edges, {
       pending: this.pending,
       freshGroups: this.freshGroups,
@@ -128,6 +140,10 @@ class Patcher {
       this.labelJoint(joint, edge.label, edge.source);
       for (const half of loose) this.looseEdges.add(half);
     }
+    if (old && pushed > 0) {
+      const loose = [...this.looseEdges].map((edge) => edge.id);
+      reroute(this.file, new Set([...crossingEdges(old), ...loose]));
+    }
     wire(this.file, this.looseEdges);
     alignEnds(
       this.file,
@@ -138,6 +154,7 @@ class Patcher {
       xml: this.changed ? this.file.serialize() : this.source,
       changed: this.changed,
       warnings: this.warnings,
+      pushed,
     };
   }
 

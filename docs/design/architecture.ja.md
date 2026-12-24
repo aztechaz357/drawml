@@ -28,6 +28,7 @@ flowchart TD
 | `core/router.ts`                  | 図形を避ける線の道を探す（座標だけを扱う）                                          |
 | `core/path.ts`                    | Draw.io が今の図で引く線の道筋を見積もる                                            |
 | `core/wiring.ts`                  | 図の中の線に道を付ける。どの線を対象にし、何を避けるかを決める                      |
+| `core/push.ts`                    | 伸びたクラスや表に重なる図形を下にずらし、グループを広げる                          |
 | `core/pull.ts`                    | 図の変更をテキストに戻す                                                            |
 | `core/outline.ts` / `lines.ts`    | 書き方を崩さずに、テキストを行ごとに変える                                          |
 | `core/match.ts`                   | 2 つの版の間で、矢印どうしを対応づける                                              |

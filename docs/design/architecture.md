@@ -28,6 +28,7 @@ flowchart TD
 | `core/router.ts`                  | Finds paths for lines around shapes (coordinates only)                                                    |
 | `core/path.ts`                    | Estimates the path Draw.io draws for a line                                                               |
 | `core/wiring.ts`                  | Gives paths to lines in the diagram. Decides which lines to route and what to avoid                       |
+| `core/push.ts`                    | Moves shapes down when a class or a table grows over them, and enlarges groups                            |
 | `core/pull.ts`                    | Brings diagram changes back into the text                                                                 |
 | `core/outline.ts` / `lines.ts`    | Edits the text line by line without disturbing how it is written                                          |
 | `core/match.ts`                   | Pairs up arrows between two versions                                                                      |

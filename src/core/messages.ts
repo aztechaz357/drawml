@@ -136,6 +136,7 @@ const en = {
   notRerouted: (n: number) =>
     `${count(n, 'arrow')} still ${n === 1 ? 'crosses' : 'cross'} a shape: there is no way around, or the line is curved or of a type that cannot be rerouted`,
   nothingToReroute: 'No arrows cross a shape',
+  pushedDown: (n: number) => `Moved ${count(n, 'shape')} down to make room`,
   undo: 'Undo',
   cannotUndo: (file: string) => `Not undone, because ${file} has changed since then`,
   hiddenShapes: (n: number) =>
@@ -219,6 +220,7 @@ const ja: typeof en = {
   notRerouted: (n) =>
     `図形の上を通る矢印が ${n} 本残っています。避けて通れるところがないか、曲線など引き直せない種類の線です`,
   nothingToReroute: '図形の上を通っている矢印はありません',
+  pushedDown: (n) => `重ならないように、図形 ${n} 個を下にずらしました`,
   undo: '元に戻す',
   cannotUndo: (file) => `${file} がその後に変わっているため、元に戻しませんでした`,
   hiddenShapes: (n) =>
