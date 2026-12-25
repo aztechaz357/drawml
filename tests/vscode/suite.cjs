@@ -1333,6 +1333,36 @@ if (process.env.DRAWIO_EXTENSION) {
     await until(() => figure.getText() === messy, '図も元に戻る');
     screen.close();
   };
+
+  // @verifies SPEC-PAT-041
+  tests['SIT-35 ラベルを変えても、一部だけの太字や色が Draw.io の画面に残る'] = async () => {
+    await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+    await vscode.commands.executeCommand('notifications.clearAll');
+    writeFileSync(path('rich.drawml'), 'a [A]\n');
+    const doc = await open('rich.drawml');
+    await replace(doc, 'a [A]', 'a [Order due today]');
+    await doc.save();
+    await until(() => existsSync(path('rich.drawio')), '図ができる');
+    const figure = await vscode.workspace.openTextDocument(path('rich.drawio'));
+    const label = (due) =>
+      `&lt;b&gt;Order&lt;/b&gt; due &lt;font color=&quot;#ff0000&quot;&gt;${due}&lt;/font&gt;`;
+    await replace(figure, 'Order due today', label('today'));
+    await figure.save();
+    const [type, beside] = ['hediet.vscode-drawio-text', vscode.ViewColumn.Beside];
+    await vscode.commands.executeCommand('vscode.openWith', figure.uri, type, beside);
+    await new Promise((r) => setTimeout(r, 6000)); // 画面の読み込みを待つ
+    const screen = await openedDrawio();
+    assert.ok(await screen.find('today', 'svg font'));
+    await replace(doc, 'Order due today', 'Order is due tomorrow');
+    await doc.save();
+    await untilAsync(() => screen.find('tomorrow', 'svg font'), '新しい文字に色が続く');
+    assert.ok(await screen.find('Order', 'svg b'));
+    await screenshot('rich.png');
+    await new Promise((r) => setTimeout(r, 1500));
+    assert.ok(figure.getText().includes(label('tomorrow').replace(' due', ' is due')));
+    assert.equal(doc.getText(), 'a [Order is due tomorrow]\n');
+    screen.close();
+  };
 }
 
 exports.run = async () => {

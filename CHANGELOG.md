@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.29.0 (2026-12-25)
+
+- Editing a label in the text keeps bold, color, underline and other formatting on the parts that did not change. Text added inside formatting takes it on, and text added at its edge does not. Until now, formatting on part of a label was removed
+- Dividing lines inside a label, as in UML shapes drawn as one box, stay when you edit the text around them
+- Where the formatting to use is unclear, only that part loses it, and you are told
+
 ## 0.28.0 (2026-12-25)
 
 - The new command "Rearrange Shapes on This Page" lays out the open page by the same rules as a new diagram and reroutes its arrows. Sizes, colors, labels and other pages do not change, except that groups are fitted to their contents. "Undo" in the notification brings everything back

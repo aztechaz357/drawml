@@ -32,6 +32,14 @@ UT-LBL-01: { en: Converts HTML labels to plain text, ja: HTML のラベルを文
 UT-LBL-02: Reads non-HTML labels as they are
 UT-LBL-03: Escapes new labels correctly as HTML
 UT-LBL-04: Keeps formatting of the whole label, and reports formatting lost on part of it
+UT-LBL-05:
+  {
+    en: "Formatting stays on the parts that did not change, and continues in text added inside it",
+    ja: 変えていないところの装飾が残り、途中に足した文字にも続く,
+  }
+UT-LBL-06: "Where the formatting to use is unclear, only that part loses it, and this is reported"
+UT-LBL-07: Keeps the dividing lines inside a label
+UT-LBL-08: "Whatever the edit, the label reads exactly as written"
 UT-LIN-01: { en: Replaces only the lines that changed, ja: 変わった行だけを置き換える }
 UT-STY-01: { en: Reads the shape from a style, ja: スタイルから形を読む }
 UT-STY-02:
@@ -327,3 +335,4 @@ SIT-31: "Shapes below a class make room on save, the button undoes it, and the s
 SIT-32: "Shapes make room in an open Draw.io editor, which does not write them back"
 SIT-33: "The command rearranges the page at the cursor, or the page picked from a list, and the button undoes it"
 SIT-34: "The page in view in Draw.io is rearranged in the open editor, which does not write it back"
+SIT-35: "Bold and colored words stay in an open Draw.io editor after the label is edited in the text"
