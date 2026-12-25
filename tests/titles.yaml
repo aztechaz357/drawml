@@ -244,6 +244,16 @@ UT-TRC-03: "Reverse direction, other kinds and containment do not count"
 UT-TRC-04: "Nodes of the same name on other pages and requirements with the same number stay separate"
 UT-TRC-05: "A requirement is found in the text even after it was edited"
 UT-TRC-06: "The list shows text as written, without running it as HTML"
+UT-PKG-01: "A group with @package is read and written back as is, and other shapes on a group are mistakes"
+UT-PKG-02: "Packages with shapes inside drawn in Draw.io are read with their name and contents, and saving does not change the file"
+UT-PKG-03: "A new package has the palette style, with the shapes inside below the tab"
+UT-PKG-04: "Editing the label of a shape inside changes nothing else"
+UT-PKG-05: "Older group lines get @package, and the diagram stays as it is"
+UT-PKG-06: "A long name widens the tab, and shapes inside stay clear of it and in place on the page"
+UT-PKG-07: "Groups and single packages turn into packages with contents, keeping their colors"
+UT-PKG-08: "Putting a shape into a package in the diagram turns its line into a group with @package"
+UT-PKG-09: "Changing the frame in the diagram adds or removes only @package"
+UT-PKG-10: "Taking everything out turns the package back into a single shape"
 SIT-19: An id leads to its definition and its uses on the same page
 UT-FIX-01: A misspelled shape or relationship with a close match can be fixed by changing only that part
 UT-FIX-02: Offers no fix without a close match, or for other mistakes
@@ -355,3 +365,4 @@ SIT-36: "After F2, the label can be changed before saving, and undone or discard
 SIT-37: "Several shapes renamed and relabeled at once stay in place in an open Draw.io editor"
 SIT-38: "The list of requirements opens without changing or saving anything, and says so when the text has errors"
 SIT-39: "Selecting a requirement in the list goes to its line, and running the command again updates the list"
+SIT-40: "In Draw.io, shapes are inside a package written as text, and moving its frame moves them too"

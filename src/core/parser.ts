@@ -47,7 +47,10 @@ export interface ParseResult {
 }
 
 /** 行の形。どの部分が id・ラベルかを、桁（indices）でも取り出せる。 */
-export const GROUP = new RegExp(`^group\\s+(${ID_PATTERN})\\s*(?:\\[(.*)\\])?\\s*\\{$`, 'du');
+export const GROUP = new RegExp(
+  `^group\\s+(${ID_PATTERN})\\s*(?:\\[(.*)\\])?\\s*(?:@([^\\s{]+))?\\s*\\{$`,
+  'du',
+);
 export const NODE = new RegExp(
   `^(${ID_PATTERN})\\s*\\[(.*)\\]\\s*(?:@([^\\s{]+))?\\s*(\\{)?$`,
   'du',
@@ -177,7 +180,16 @@ export function parse(text: string): ParseResult {
     if (group) {
       const id = group[1] as string;
       const start = raw.indexOf(id, indent + 'group'.length);
-      define({ id, label: unescapeLabel(group[2] ?? id), parent, group: true }, line, start);
+      const found: DiagramNode = { id, label: unescapeLabel(group[2] ?? id), parent, group: true };
+      const written = group[3];
+      // @trace SPEC-DSL-019
+      if (written === 'package') found.shape = written;
+      else if (written !== undefined) {
+        const at = indent + (group.indices?.[3]?.[0] ?? 0) - 1;
+        const fix = closestShape(written) === 'package' ? '@package' : undefined;
+        fail(line, at, written.length + 1, t().groupShape(written), fix);
+      }
+      define(found, line, start);
       open.push({ id, line, start });
       return;
     }

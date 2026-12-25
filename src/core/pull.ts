@@ -310,7 +310,13 @@ class Merger {
         if (mine.label === before.label) this.outline.setLabel(after.id, after.label);
         else this.conflicts.push(t().bothChanged(after.id, 'label'));
       }
-      if (after.shape !== before.shape && mine.shape !== after.shape && !after.group) {
+      // @trace SPEC-PUL-017
+      const isPackage = after.shape === 'package' || (before.group && before.shape === 'package');
+      if (
+        after.shape !== before.shape &&
+        mine.shape !== after.shape &&
+        (!after.group || isPackage)
+      ) {
         if (mine.shape === before.shape) this.outline.setShape(after);
         else this.conflicts.push(t().bothChanged(after.id, 'shape'));
       }

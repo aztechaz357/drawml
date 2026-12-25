@@ -18,6 +18,7 @@ describe('書き間違いの直し方', () => {
     for (const [wrong, right] of [
       ['  a   [@cylindr A]   @cylindr', '  a   [@cylindr A]   @cylinder'],
       ['a [A] @lambda', 'a [A] @aws.lambda'],
+      ['group g [G] @pakage {\n}', 'group g [G] @package {\n}'],
       ['a [A] @aws.lamda', 'a [A] @aws.lambda'],
       ['a [A] @cylin@der', 'a [A] @cylinder'],
       ['a [A]\nb [B]\n  a   -satisfi->   b', 'a [A]\nb [B]\n  a   -satisfy->   b'],

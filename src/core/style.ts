@@ -351,6 +351,42 @@ export function colorsOf(style: string): Record<string, string> {
 
 export const DEFAULT_GROUP_STYLE = 'swimlane;whiteSpace=wrap;html=1;startSize=30;rounded=1;';
 
+/** 名前をタブに出し、中に図形を入れられるパッケージ。Draw.io の UML 2.5 のパレットと同じ。 */
+const PACKAGE_GROUP: Record<string, string> = {
+  shape: 'folder',
+  fontStyle: '1',
+  tabWidth: '110',
+  tabHeight: '30',
+  tabPosition: 'left',
+  html: '1',
+  boundedLbl: '1',
+  labelInHeader: '1',
+  container: '1',
+  collapsible: '0',
+  recursiveResize: '0',
+  whiteSpace: 'wrap',
+};
+
+export const isPackage = (style: string) => shapeOf(style) === 'package';
+/** パッケージの名前を、タブの中に出しているか。 */
+export const isTabNamed = (style: string) =>
+  isPackage(style) &&
+  styleValue(style, 'labelInHeader') === '1' &&
+  styleValue(style, 'boundedLbl') === '1';
+
+/** 図形やグループを、中に図形を入れられるパッケージにする。色などは残す。 */
+// @trace SPEC-PAT-043
+export function asPackageGroup(style: string): string {
+  if (isTabNamed(style)) return withStyles(style, { container: '1', collapsible: '0' });
+  const plain = isPackage(style) ? style : withShape(style, 'package');
+  // 見出しや文字の位置は、タブの中に合わない
+  const rest = withoutStyles(plain, [
+    ...['swimlane', 'startSize', 'horizontal', 'spacingTop', 'spacingLeft'],
+    ...['align', 'verticalAlign', 'verticalLabelPosition', 'labelPosition'],
+  ]);
+  return withStyles(rest, PACKAGE_GROUP);
+}
+
 export function newNodeStyle(shape: Shape | undefined): string {
   return withShape('whiteSpace=wrap;html=1;', shape ?? 'rect');
 }

@@ -1,4 +1,4 @@
-import { bodyOf, escapeLabel, formatEdge, quoteLabel } from './formatter';
+import { bodyOf, escapeLabel, formatEdge, groupHead, quoteLabel } from './formatter';
 import { lineEdits } from './lines';
 import type { DiagramEdge, DiagramNode, EndLabel, Shape } from './model';
 import { EDGE, EDGE_PARTS, FIELD, GROUP, NODE, parse, REF, unescapeLabel } from './parser';
@@ -95,7 +95,14 @@ export class Outline {
   setShape(node: DiagramNode): void {
     const { id, shape } = node;
     const item = this.definitions.get(id) as Item;
-    if (item.kind === 'group') return;
+    if (item.kind === 'group') {
+      const range = this.range(item, GROUP, 3);
+      if (range && shape) this.splice(item, range, shape);
+      else if (range) this.splice(item, [range[0] - 1, range[1]], '');
+      else if (shape) item.text = item.text.replace(/\s*\{\s*$/, ` @${shape} {`);
+      if (range && !shape) item.text = item.text.replace(/\s*\{\s*$/, ' {');
+      return;
+    }
     if (item.children) {
       item.text = item.text.trimEnd().slice(0, -1).trimEnd();
       delete item.children;
@@ -211,10 +218,9 @@ export class Outline {
 
   addNode(node: DiagramNode, parent: string | null): void {
     const shape = node.shape ? `  @${node.shape}` : '';
-    const body = `${node.id} [${escapeLabel(node.label)}]`;
     const item: Item = node.group
-      ? { kind: 'group', id: node.id, text: `group ${body} {`, children: [], close: '}' }
-      : { kind: 'node', id: node.id, text: `${body}${shape}` };
+      ? { kind: 'group', id: node.id, text: groupHead(node), children: [], close: '}' }
+      : { kind: 'node', id: node.id, text: `${node.id} [${escapeLabel(node.label)}]${shape}` };
     addBody(item, node);
     this.definitions.set(node.id, item);
     this.insert(item, parent);
@@ -282,7 +288,8 @@ export class Outline {
     if (item.kind === 'group') return;
     const range = this.range(item, NODE, 2) ?? [0, 0];
     const indent = indentOf(item.text);
-    item.text = `${indent}group ${id} [${item.text.slice(...range)}] {`;
+    const shape = this.shapeOf(item) === 'package' ? ' @package' : '';
+    item.text = `${indent}group ${id} [${item.text.slice(...range)}]${shape} {`;
     item.kind = 'group';
     item.children = [];
     item.close = `${indent}}`;

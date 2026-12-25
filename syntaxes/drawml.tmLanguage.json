@@ -49,7 +49,7 @@
       "name": "comment.line.number-sign.drawml"
     },
     {
-      "match": "^\\s*(group)\\s+([\\p{L}\\p{N}_]+(?:-[\\p{L}\\p{N}_]+)*)\\s*(?:(\\[.*\\])\\s*)?\\{",
+      "match": "^\\s*(group)\\s+([\\p{L}\\p{N}_]+(?:-[\\p{L}\\p{N}_]+)*)\\s*(?:(\\[.*\\])\\s*)?(@[^\\s{]+)?\\s*\\{",
       "captures": {
         "1": {
           "name": "keyword.control.drawml"
@@ -59,6 +59,9 @@
         },
         "3": {
           "name": "string.unquoted.drawml"
+        },
+        "4": {
+          "name": "support.type.drawml"
         }
       }
     },

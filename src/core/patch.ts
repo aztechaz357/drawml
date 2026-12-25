@@ -5,7 +5,7 @@ import { readDiagram } from './extract';
 import { iconOf } from './icons';
 import { addJoint, alignJoints, findJoints, Joint, writtenBalls } from './joint';
 import { labelToText, replaceLabel } from './label';
-import { defaultSize, header, place } from './layout';
+import { defaultSize, fitTab, header, place } from './layout';
 import { matchEdges, samePair } from './match';
 import { t } from './messages';
 import {
@@ -21,16 +21,19 @@ import {
 import { pushDown } from './push';
 import {
   arrowOf,
+  asPackageGroup,
   colorsOf,
   DEFAULT_GROUP_STYLE,
   hasFlag,
   isDot,
+  isPackage,
   lineOf,
   newEdgeStyle,
   newNodeStyle,
   shapeOf,
   styleValue,
   withArrow,
+  withoutStyles,
   withShape,
   withStyles,
 } from './style';
@@ -192,7 +195,9 @@ class Patcher {
       return;
     }
     const style = node.group
-      ? DEFAULT_GROUP_STYLE
+      ? node.shape === 'package'
+        ? asPackageGroup('')
+        : DEFAULT_GROUP_STYLE
       : isCard(node.shape)
         ? ''
         : newNodeStyle(node.shape);
@@ -203,6 +208,7 @@ class Patcher {
       y: 0,
       ...size,
     });
+    if (node.group) fitTab(this.file, cell, this.pending);
     if (isCard(node.shape)) buildCard(this.file, cell, node, this.nextNodes);
     this.pending.add(node.id);
     if (node.group) this.freshGroups.add(node.id);
@@ -236,8 +242,12 @@ class Patcher {
       if (node.parent !== (before?.parent ?? null)) this.move(cell, this.parentId(node));
       return;
     }
-    if (node.label !== before?.label) this.setLabel(cell, node.label, `${node.id}`);
+    if (node.label !== before?.label && this.setLabel(cell, node.label, `${node.id}`)) {
+      fitTab(this.file, cell, this.pending);
+    }
+    this.updatePackage(cell, node, before);
     if (
+      !node.group &&
       node.shape &&
       node.shape !== before?.shape &&
       (shapeOf(cell.style) ?? 'rect') !== node.shape
@@ -248,13 +258,36 @@ class Patcher {
       if (isResized) this.resize(cell, defaultSize(node));
       this.changed = true;
     }
-    if (node.group && !before?.group && !hasFlag(cell.style, 'swimlane')) {
+    if (
+      node.group &&
+      !before?.group &&
+      !hasFlag(cell.style, 'swimlane') &&
+      !isPackage(cell.style)
+    ) {
       if (styleValue(cell.style, 'container') !== '1') {
         cell.style = `${cell.style.replace(/;?$/, ';')}container=1;collapsible=0;verticalAlign=top;`;
         this.changed = true;
       }
     }
     if (node.parent !== (before?.parent ?? null)) this.move(cell, this.parentId(node));
+  }
+
+  /** 中に図形を入れたパッケージと、ほかの図形・グループとの間で変える。 */
+  // @trace SPEC-PAT-043
+  private updatePackage(cell: Cell, node: DiagramNode, before: DiagramNode | undefined): void {
+    const isBecoming = node.group && (!before?.group || node.shape !== before.shape);
+    const isContainer = styleValue(cell.style, 'container') === '1';
+    if (isBecoming && (node.shape === 'package' || isPackage(cell.style))) {
+      // 図ですでに中身を持つパッケージは、人が決めた見た目のままにする
+      const isReady = isPackage(cell.style) && (isContainer || this.nowNodes.get(node.id)?.group);
+      if (isReady) return;
+      cell.style = asPackageGroup(cell.style);
+      fitTab(this.file, cell, this.pending);
+      this.changed = true;
+    } else if (!node.group && before?.group && isPackage(cell.style) && isContainer) {
+      cell.style = withoutStyles(cell.style, ['container', 'collapsible', 'recursiveResize']);
+      this.changed = true;
+    }
   }
 
   /** 部品につながっている線。 */

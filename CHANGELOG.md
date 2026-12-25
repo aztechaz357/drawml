@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.32.0 (2026-12-26)
+
+- UML packages with shapes inside can be written as `group sales [Sales] @package { … }`. New ones look like the package in the UML 2.5 palette of Draw.io, with the name in the tab, and the shapes inside move with the frame
+- Packages with shapes inside drawn in Draw.io are read in this form. Existing `group` lines for them get `@package` on the next save, and the diagram does not change
+
 ## 0.31.0 (2026-12-26)
 
 - The new command "List Requirements" shows what satisfies and verifies each SysML requirement in the text, including unsaved changes. Requirements without a partner are marked, and selecting one goes to its line

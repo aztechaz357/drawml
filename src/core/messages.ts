@@ -58,6 +58,8 @@ const en = {
     `Unknown relationship "-${kind}->". ${close ? `Did you mean -${close}->?` : `Use one of: ${all}`}`,
   unknownCount: (written: string, close: string | undefined, all: string) =>
     `Cannot read the multiplicity in "${written}". ${close ? `Did you mean ${close}?` : `Write one of these at each end: ${all}`}`,
+  groupShape: (shape: string) =>
+    `A group cannot be "@${shape}". Only @package can be used for a group`,
   changeTo: (fix: string) => `Change to ${fix}`,
   relationLabel: 'A relationship such as -satisfy-> cannot have a label',
   jointEndLabel: 'An interface connection (-(o-) cannot have labels at its ends',
@@ -170,6 +172,7 @@ const ja: typeof en = {
     `「-${kind}->」という関係はありません。${close ? `「-${close}->」のことですか？` : `使える種類: ${all}`}`,
   unknownCount: (written, close, all) =>
     `「${written}」の多重度を読み取れません。${close ? `「${close}」のことですか？` : `端に書けるもの: ${all}`}`,
+  groupShape: (shape) => `グループに「@${shape}」は付けられません。使えるのは @package だけです`,
   changeTo: (fix) => `${fix} に直す`,
   relationLabel: '「-satisfy->」などの関係には、ラベルを付けられません',
   jointEndLabel: '「-(o-」の接続には、端のラベルを付けられません',
