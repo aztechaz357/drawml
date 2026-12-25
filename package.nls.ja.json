@@ -4,6 +4,7 @@
   "command.openDiagram": "図を横に開く",
   "command.reroute": "図形の上を通る矢印を引き直す",
   "command.rearrange": "ページの図形を並べ直す",
+  "command.listRequirements": "要求の一覧を開く",
   "config.linkSelection": "テキストと、開いている Draw.io の図とで、選んでいるところを連動させる。切っている間に開いた図は、入れた後に開き直すと連動する。",
   "config.makeRoom": "クラスや表に行を足して下の図形に重なるとき、その図形を下にずらす。切ると、動かさない。"
 }

@@ -20,6 +20,7 @@ import { type Mention, mentions, mentionsAt } from '../core/rename';
 import { type SymbolItem, symbols } from '../core/symbols';
 import { DIAGRAM, sibling } from './files';
 import { SelectionLink } from './link';
+import { RequirementList } from './requirements';
 
 const LANGUAGE = 'drawml';
 
@@ -36,6 +37,7 @@ export function activate(context: vscode.ExtensionContext): Api {
   const sync = new Sync(context.workspaceState);
   const link = new SelectionLink();
   const { renames } = sync;
+  const requirements = new RequirementList(report);
   // Draw.io のアプリなど、VS Code の外での保存も拾う
   const figures = vscode.workspace.createFileSystemWatcher('**/*.{drawio,dio}', true, false, true);
   const check = (doc: vscode.TextDocument) => {
@@ -51,6 +53,7 @@ export function activate(context: vscode.ExtensionContext): Api {
   context.subscriptions.push(
     problems,
     link,
+    requirements,
     vscode.workspace.onDidOpenTextDocument(opened),
     vscode.workspace.onDidChangeTextDocument((e) => {
       check(e.document);
@@ -109,6 +112,15 @@ export function activate(context: vscode.ExtensionContext): Api {
     ),
     vscode.commands.registerCommand('drawml.rearrange', () =>
       report(() => sync.rearrange(activeUri(), (figure) => link.pageOf(figure))),
+    ),
+    vscode.commands.registerCommand('drawml.listRequirements', () =>
+      report(async () => {
+        const editor = vscode.window.activeTextEditor?.document;
+        const uri =
+          requirements.activeUri ?? (editor?.languageId === LANGUAGE ? editor.uri : undefined);
+        if (!uri) throw new Error(t().openTextFirst);
+        await requirements.show(uri);
+      }),
     ),
   );
   vscode.workspace.textDocuments.forEach(opened);
