@@ -144,6 +144,17 @@ const en = {
   cannotUndo: (file: string) => `Not undone, because ${file} has changed since then`,
   hiddenShapes: (n: number) =>
     `${count(n, 'item')} not shown in the text, such as unconnected lines, empty table cells or extra arrow labels`,
+  errorsNoTrace: 'The requirements cannot be listed because the text has errors',
+  noRequirements: 'There are no requirements (@requirement) in the text',
+  requirementGone: (name: string) =>
+    `"${name}" is no longer in the text. Run List Requirements again`,
+  listTitle: 'Requirements',
+  listPage: 'Page',
+  listNumber: 'Requirement id',
+  listName: 'Name',
+  listNone: 'None',
+  listNote:
+    'Only relationships written directly in the diagram are listed. After editing the text, run the command again to update this list.',
 };
 
 const ja: typeof en = {
@@ -231,6 +242,17 @@ const ja: typeof en = {
   cannotUndo: (file) => `${file} がその後に変わっているため、元に戻しませんでした`,
   hiddenShapes: (n) =>
     `つながっていない線、表の空のセル、書ききれない矢印のラベルなど ${n} 個は、テキストに出していません`,
+  errorsNoTrace: '書き間違いがあるため、要求を一覧にできません',
+  noRequirements: 'テキストに要求（@requirement）がありません',
+  requirementGone: (name) =>
+    `「${name}」はもうテキストにありません。「要求の一覧を開く」をもう一度実行してください`,
+  listTitle: '要求の一覧',
+  listPage: 'ページ',
+  listNumber: '要求番号',
+  listName: '要求名',
+  listNone: 'なし',
+  listNote:
+    '図に直接書いた関係だけを出しています。テキストを変えた後は、もう一度コマンドを実行すると新しくなります。',
 };
 
 export const messages = { en, ja };

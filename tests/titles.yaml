@@ -238,6 +238,12 @@ UT-REN-16: "Undoing after a save keeps the shape, and a node of the same name wr
 UT-REN-17: "Renames are kept for each page, and follow changes to the headings"
 UT-REN-18: "Renames can be saved and restored, and one that was cancelled is not remembered"
 UT-REN-19: "Reusing a freed id for another shape does not mix the shapes up"
+UT-TRC-01: "Satisfy and verify partners are listed for each requirement, and requirements without any stay"
+UT-TRC-02: "Relationships written as labels count, and the same partner counts once"
+UT-TRC-03: "Reverse direction, other kinds and containment do not count"
+UT-TRC-04: "Nodes of the same name on other pages and requirements with the same number stay separate"
+UT-TRC-05: "A requirement is found in the text even after it was edited"
+UT-TRC-06: "The list shows text as written, without running it as HTML"
 SIT-19: An id leads to its definition and its uses on the same page
 UT-FIX-01: A misspelled shape or relationship with a close match can be fixed by changing only that part
 UT-FIX-02: Offers no fix without a close match, or for other mistakes
@@ -347,3 +353,5 @@ SIT-34: "The page in view in Draw.io is rearranged in the open editor, which doe
 SIT-35: "Bold and colored words stay in an open Draw.io editor after the label is edited in the text"
 SIT-36: "After F2, the label can be changed before saving, and undone or discarded renames are not applied"
 SIT-37: "Several shapes renamed and relabeled at once stay in place in an open Draw.io editor"
+SIT-38: "The list of requirements opens without changing or saving anything, and says so when the text has errors"
+SIT-39: "Selecting a requirement in the list goes to its line, and running the command again updates the list"

@@ -160,6 +160,17 @@ T1    -verify->  R1
 
 A relationship with a kind cannot have a label. `a --> b : <<satisfy>>`, written as a label, is treated as the same relationship.
 
+**Find requirements with nothing satisfying or verifying them**: open the `.drawml` file and run "List Requirements" from the "…" menu at the top right or the Command Palette. A list opens to the side with what satisfies and verifies each requirement, including unsaved changes.
+
+| Page  | Requirement id | Name            | satisfy   | verify                      |
+| ----- | -------------- | --------------- | --------- | --------------------------- |
+| Drive | REQ-001        | Hold speed      | M1 Motor  | T1 Speed test, T2 Load test |
+| Drive | REQ-002        | Detect overheat | S1 Sensor | None                        |
+
+Here, the diagram has no test for REQ-002 yet. Select a requirement id or name to go to the line where it is written. After adding an arrow, run the command again to update the list.
+
+The list shows only relationships written directly in the diagram. `T1 -verify-> R1` appears for R1, but the reverse `R1 -verify-> T1`, other kinds such as `trace`, containment (`+--`) and relationships that go through another requirement do not. "None" means that the diagram has no such arrow.
+
 Requirements and test cases placed from the SysML palette of Draw.io are read in this form too. If parts were added or removed in the diagram, the shape appears as a group that lists its parts.
 
 ### UML classes

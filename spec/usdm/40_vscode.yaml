@@ -74,6 +74,12 @@ requirements:
       - id: SPEC-VSC-024
         text: "「シンボルの名前変更」で変えた id を、図とそろえるまでページごとに覚える。続けて変えた名前はつなげ、元に戻した変更と、保存せずに捨てた変更は使わない"
         text_en: "Remember ids changed with Rename Symbol for each page until the diagram is synced. Join successive renames, and do not use renames that were undone or discarded without saving"
+      - id: SPEC-VSC-025
+        text: "要求ごとに、その要求へ直接向かう satisfy と verify の相手を集める。ラベルで書いた関係も含め、同じ相手は 1 度だけ数える。逆向き・ほかの種類・包含は数えず、相手のない要求も残す。ページが違えば別のものとする"
+        text_en: "For each requirement, collect what is directly connected to it with satisfy and verify, including relationships written as labels. Count the same partner once. Do not count the reverse direction, other kinds or containment. Keep requirements without partners, and keep pages separate"
+      - id: SPEC-VSC-026
+        text: "コマンドで、要求の一覧をテキストの横に開く。保存前の変更も含め、選ぶと要求を定義した行に移る。書き間違いがあれば、一覧にできないことを知らせる。テキストと図は書き換えず、保存もしない"
+        text_en: "A command opens the list of requirements beside the text, including unsaved changes. Selecting one goes to the line that defines it. If the text has errors, say that the list cannot be made. Do not change or save the text or the diagram"
       - id: SPEC-VSC-009
         text: "@ を打つと、使える形とアイコンの名前を候補に出す"
         text_en: "Typing @ lists the shapes and icons that can be used"

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.31.0 (2026-12-26)
+
+- The new command "List Requirements" shows what satisfies and verifies each SysML requirement in the text, including unsaved changes. Requirements without a partner are marked, and selecting one goes to its line
+
 ## 0.30.0 (2026-12-25)
 
 - After changing an id with F2 (Rename Symbol), you can also change its label or group before saving, and the shape keeps its position, size, colors and arrows. Until now, you had to save in between

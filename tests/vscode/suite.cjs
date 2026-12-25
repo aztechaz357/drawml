@@ -829,6 +829,47 @@ tests['SIT-36 F2 の後にラベルも変えて保存でき、取り消した名
   await until(() => read('f2.drawio') === before.replace('"API"', '"API2"'), '元に戻る');
 };
 
+/** 開いている、要求の一覧のタブ。 */
+const requirementTabs = () =>
+  vscode.window.tabGroups.all
+    .flatMap((g) => g.tabs)
+    .filter(({ input }) => input?.viewType?.includes('drawml.requirements'));
+const requirement = (id, number, name) =>
+  `${id} [${name}] @requirement {\n  id: ${number}\n  text: x\n}\n`;
+
+// @verifies SPEC-VSC-026
+tests['SIT-38 要求の一覧を開いても何も書き換えず、書き間違いがあれば知らせる'] = async () => {
+  await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+  const shown = [];
+  const original = vscode.window.showErrorMessage;
+  vscode.window.showErrorMessage = async (message) => void shown.push(message);
+  try {
+    const text = `${requirement('R1', 'REQ-1', 'Speed')}M [Motor] @block\n`;
+    writeFileSync(path('list.drawml'), text);
+    const doc = await open('list.drawml');
+    await replace(doc, '@block\n', '@block\nM -satisfy-> R1\n');
+    const edited = doc.getText();
+    await vscode.commands.executeCommand('drawml.listRequirements');
+    await until(() => requirementTabs().length === 1, '一覧が開く');
+    assert.deepEqual(shown, []);
+    // もう一度実行しても、増えない
+    await vscode.window.showTextDocument(doc, vscode.ViewColumn.One);
+    await vscode.commands.executeCommand('drawml.listRequirements');
+    assert.equal(requirementTabs().length, 1);
+    assert.equal(doc.getText(), edited);
+    assert.ok(doc.isDirty);
+    assert.equal(read('list.drawml'), text);
+    assert.ok(!existsSync(path('list.drawio')));
+
+    await replace(doc, '-> R1', '-> zzz');
+    await vscode.commands.executeCommand('drawml.listRequirements');
+    assert.match(shown[0], /cannot be listed because the text has errors/);
+    await vscode.commands.executeCommand('workbench.action.files.revert');
+  } finally {
+    vscode.window.showErrorMessage = original;
+  }
+};
+
 // @verifies SPEC-VSC-020
 tests['SIT-24 コマンドで矢印を引き直し、通知のボタンで元に戻せる'] = async () => {
   const reroute = () => vscode.commands.executeCommand('drawml.reroute');
@@ -1457,6 +1498,40 @@ if (process.env.DRAWIO_EXTENSION) {
     for (const name of names) assert.ok(written.includes(`id="${name}"`));
     assert.ok(!written.includes('id="a"'));
     screen.close();
+  };
+
+  // @verifies SPEC-VSC-026
+  tests['SIT-39 一覧で選んだ要求の行に移り、線を足して実行し直すと新しくなる'] = async () => {
+    await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+    const names = Array.from({ length: 10 }, (_, i) => `Req${i}`);
+    const text = [
+      ...names.map((name, i) => requirement(`R${i}`, `REQ-${i}`, name)),
+      'T [Test] @testCase\nM [Motor] @block\n',
+      ...names.map((_, i) => `M -satisfy-> R${i}\n${i === 7 ? '' : `T -verify-> R${i}\n`}`),
+    ].join('');
+    writeFileSync(path('trace.drawml'), text);
+    const doc = await open('trace.drawml');
+    await vscode.commands.executeCommand('drawml.listRequirements');
+    await until(() => requirementTabs().length === 1, '一覧が開く');
+    await new Promise((r) => setTimeout(r, 1500)); // 画面の読み込みを待つ
+    const screen = await openedDrawio();
+    await untilAsync(() => screen.find('None', 'td'), '試験のない要求が分かる');
+    await screenshot('requirements.png');
+    await screen.click(await screen.find('REQ-7', 'button'));
+    const line = doc.getText().split('\n').indexOf('R7 [Req7] @requirement {');
+    const editor = () => vscode.window.activeTextEditor;
+    await until(
+      () => editor()?.document === doc && editor().selection.active.line === line,
+      '移る',
+    );
+    assert.equal(editor().viewColumn, vscode.ViewColumn.One);
+    await replace(doc, 'M -satisfy-> R7\n', 'M -satisfy-> R7\nT -verify-> R7\n');
+    await vscode.commands.executeCommand('drawml.listRequirements');
+    await untilAsync(async () => !(await screen.find('None', 'td')), '一覧が新しくなる');
+    assert.ok(await screen.find('REQ-7', 'button'));
+    assert.ok(doc.isDirty);
+    screen.close();
+    await vscode.commands.executeCommand('workbench.action.files.revert');
   };
 }
 
