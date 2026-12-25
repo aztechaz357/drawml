@@ -277,7 +277,7 @@ You cannot create those shapes from text yet. Draw them in Draw.io, then edit th
 | Circuit                           | Partly          | Connections are shown, but not which terminal of a part a wire is attached to                                                                                     |
 | Class                             | Works well      | See [classes](#uml-classes) and [relationships](#uml-class-relationships). Classes drawn as a single shape with lines inside are sections (see below)             |
 | ER (tables)                       | Works well      | See [tables](#er-diagrams-tables) and [multiplicity](#er-diagrams-multiplicity). With three or more cells in a row, the text is long because every row is a group |
-| Blocks with sections (SysML, UML) | Partly          | If a shape is divided by lines inside its label, editing that label removes the lines. drawml warns you                                                           |
+| Blocks with sections (SysML, UML) | Partly          | Shapes divided by lines inside a label can be edited. An edit that runs across a line removes the lines, and drawml warns you                                     |
 | Sequence                          | Not suited      | Only lifelines appear. Messages not attached to a shape stay in the diagram but are not shown                                                                     |
 
 ## How it differs from Draw.io Integration
@@ -304,6 +304,7 @@ For details, see the [documentation site](https://aztechaz357.github.io/drawml/)
 
 - Text can set only 17 basic shapes, 3 shapes for SysML requirement diagrams, UML classes, ER tables, and the AWS and Azure icons. See [Other shapes](#other-shapes-uml-electrical-and-more)
 - Moving shapes does not reroute arrows automatically. Use the command "Reroute Arrows That Cross Shapes". Curved lines cannot be rerouted
+- Bold and colors on part of a label stay on the parts you did not change. An edit that runs across different formatting removes it there, and drawml warns you
 - Deleting rows from a class or a table does not move the shapes below back up. Move them in Draw.io, or rearrange the page
 - Rearranging a page resets the waypoints and fixed connection points of its arrows. Lines with an unattached end do not move
 - Linking the selection between the text and the diagram is meant for local use. It may not work over remote connections (SSH, WSL and so on) or when Draw.io Integration is set to use the online editor

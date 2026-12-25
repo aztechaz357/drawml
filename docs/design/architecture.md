@@ -21,6 +21,8 @@ flowchart TD
 | `core/parser.ts` / `formatter.ts` | Text ⇔ structure                                                                                          |
 | `core/icons.ts` / `icons.data.ts` | Names of AWS and Azure icons. `scripts/icons.ts` generates the data                                       |
 | `core/style.ts` / `label.ts`      | Converts Draw.io styles and HTML labels                                                                   |
+| `core/html.ts` / `rich.ts`        | Reads HTML labels, and replaces only the characters that changed to keep the formatting                   |
+| `core/differ.ts`                  | Finds what changed between two texts                                                                      |
 | `core/drawio.ts`                  | Reads and writes `.drawio` XML, including decompression                                                   |
 | `core/extract.ts`                 | Diagram → structure, and replacing ids                                                                    |
 | `core/patch.ts`                   | Applies structure changes to the diagram                                                                  |
@@ -113,7 +115,7 @@ Rules:
 ## 5. Current limitations
 
 - Text without headings covers only the first page
-- Formatting on part of a label (bold, color) is lost when that label changes in the text, and the user is told. Formatting of the whole label is kept
+- When an edit to a label runs across different formatting, that part loses its formatting, and the user is told. An edit across a dividing line removes all formatting and lines inside the label
 - Only 17 basic shapes, 3 shapes for SysML requirement diagrams, UML classes, ER tables, and the AWS and Azure icons have a name in the text. Other shapes (other UML, electrical) keep their style, but cannot be created from text
 - Which column of a table an arrow is attached to is kept in the diagram but not shown in the text. Tables with three or more cells in a row appear as groups
 - An arrow shows one label in the middle and one at each end. Others stay in the diagram, and their number is reported when text is created

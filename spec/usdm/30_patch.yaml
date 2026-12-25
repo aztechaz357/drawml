@@ -29,6 +29,9 @@ requirements:
       - id: SPEC-PAT-017
         text: ラベルの全体にかかる装飾は残す。一部だけにかかる装飾が消えるときは知らせる
         text_en: "Keep formatting that covers a whole label. Tell the user when formatting on part of a label is lost"
+      - id: SPEC-PAT-041
+        text: "ラベルの一部だけにかかる太字・色・下線などは、変えていないところに残す。装飾の途中に足した文字と、1 つの装飾の中で書き換えた文字には、その装飾を続ける。装飾の境目に足した文字は、単語の続きでなければ装飾の外に置く。ラベルの中の区切り線も、線をまたいで書き換えない限り残す。どの装飾を付けるか決められないところは、装飾を外して知らせる"
+        text_en: "Keep bold, color, underline and other formatting on the parts of a label that did not change. Continue it in text added inside it, and in text rewritten within one formatting. Place text added at the edge of formatting outside it, unless it continues a word. Keep dividing lines inside a label unless the edit crosses them. Where the formatting to use is unclear, remove it and tell the user"
       - id: SPEC-PAT-019
         text: 形の名前がない図形（UML・電気など）も、ラベルやつながりを変えたときに、元の形のまま残す
         text_en: "Shapes without a name in the text (UML, electrical and so on) keep their look when their labels or connections change"
