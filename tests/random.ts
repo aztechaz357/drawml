@@ -44,6 +44,7 @@ export function mutate(d: Diagram, rnd: (n: number) => number, serial: () => num
           parent,
           group: rnd(3) === 0,
         };
+        if (made.group && rnd(2)) made.shape = 'package';
         if (!made.group) {
           const shape = (
             [undefined, 'cylinder', 'requirement', 'block', 'class', 'start', 'package'] as const

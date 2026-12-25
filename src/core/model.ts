@@ -98,7 +98,7 @@ export interface DiagramNode {
   /** 入っているグループの id。どこにも入っていなければ null。 */
   parent: string | null;
   group: boolean;
-  /** 書いていないときは undefined（図の形を変えない）。 */
+  /** 書いていないときは undefined（図の形を変えない）。グループなら package だけ。 */
   shape?: Shape;
   /** 要求の id は、矢印で使うノードの id とは別。 */
   requirement?: { id: string; text: string };

@@ -24,6 +24,10 @@ export function textWidth(text: string): number {
   );
 }
 
+/** グループの、開く行。 */
+export const groupHead = ({ id, label, shape }: DiagramNode) =>
+  `group ${id} [${escapeLabel(label)}]${shape ? ` @${shape}` : ''} {`;
+
 function formatLevel(nodes: DiagramNode[], parent: string | null, indent: string): string[] {
   const here = nodes.filter((n) => n.parent === parent);
   const idWidth = Math.max(0, ...here.filter((n) => !n.group).map((n) => textWidth(n.id)));
@@ -32,7 +36,7 @@ function formatLevel(nodes: DiagramNode[], parent: string | null, indent: string
     const prev = here[i - 1];
     if (parent === null && prev && (node.group || prev.group)) lines.push('');
     if (node.group) {
-      lines.push(`${indent}group ${node.id} [${escapeLabel(node.label)}] {`);
+      lines.push(`${indent}${groupHead(node)}`);
       lines.push(...formatLevel(nodes, node.id, `${indent}  `));
       lines.push(`${indent}}`);
     } else {

@@ -59,6 +59,9 @@ requirements:
       - id: SPEC-DSL-018
         text: "矢印の両端のラベルを、引用符で囲んで矢印の両側に書く。片方だけでもよく、中央のラベルと一緒に書ける。インターフェースの接続には付けられない"
         text_en: "Write labels at the ends of an arrow in double quotes on either side of it. Each end can be left out, and they can be combined with the label in the middle. Interface connections cannot have them"
+      - id: SPEC-DSL-019
+        text: "中に図形を入れた UML のパッケージを「group sales [販売] @package { … }」で書く。group に付けられる形は package だけで、ほかの形は書き間違いとして知らせる"
+        text_en: "Write a UML package with shapes inside as group sales [Sales] @package { … }. A group can have no other shape, and one is reported as a mistake"
       - id: SPEC-DSL-013
         text: "ページを「=== 名前」の見出しで分ける。id はページごとに独立する。見出しのないテキストは、最初のページだけを表す"
         text_en: "Separate pages with headings written as === Name. Ids are independent on each page. Text without headings stands for the first page only"

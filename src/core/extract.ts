@@ -134,8 +134,9 @@ export function readDiagram(
         parent: parent !== null && isVertex.has(parent) ? parent : null,
         group,
       };
-      const shape = group ? undefined : shapeOf(c.style);
-      if (shape) node.shape = shape;
+      const shape = shapeOf(c.style);
+      // @trace SPEC-EXT-019
+      if (shape && (!group || shape === 'package')) node.shape = shape;
       return node;
     });
   // 接続 1 つは、線 2 本でできている

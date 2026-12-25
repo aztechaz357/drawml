@@ -59,6 +59,9 @@ requirements:
       - id: SPEC-EXT-017
         text: "線の上のラベルのうち、中央よりも端に近いものを、端のラベルとして読む。中央と両端に 1 つずつより多いラベルは、出していない数に含める"
         text_en: "Read a label on a line as an end label if it is closer to an end than to the middle. Count labels beyond one in the middle and one at each end as not shown"
+      - id: SPEC-EXT-019
+        text: "中に図形を入れたパッケージを、種類・名前・中の図形の所属をまとめて、@package の付いたグループとして読む"
+        text_en: "Read a package with shapes inside as a group with @package, together with its name and the shapes that belong to it"
       - id: SPEC-EXT-018
         text: "開始点・終了点・パッケージ・コンポーネント・定義済み処理・平行四辺形を、その名前で読む。コンポーネントの右上に付く小さな印には、名前を付けない"
         text_en: "Read start and end points, packages, components, predefined processes and parallelograms by name. The small symbol at the top right of a component gets no name"

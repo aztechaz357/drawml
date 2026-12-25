@@ -4,7 +4,7 @@ import { iconOf } from './icons';
 import { labelToText } from './label';
 import type { DiagramEdge, DiagramNode } from './model';
 import { grow, hits, type Line } from './router';
-import { hasFlag, isDot, styleValue } from './style';
+import { hasFlag, isDot, isPackage, isTabNamed, styleValue, withStyles } from './style';
 
 const GAP_X = 100;
 export const GAP_Y = 40;
@@ -114,7 +114,7 @@ export function place(file: DrawioFile, edges: DiagramEdge[], todo: Placement): 
       const frame = {
         x: bounds.x - PADDING,
         y: bounds.y - top,
-        width: bounds.width + PADDING * 2,
+        width: Math.max(minWidth(container), bounds.width + PADDING * 2),
         height: bounds.height + top + PADDING,
       };
       for (const c of anchored) moveTo(c, anchors.get(c.id) as Rect, frame);
@@ -378,7 +378,7 @@ function resize(container: Cell, kids: Cell[], shrink: boolean): void {
   const now = container.rect;
   const overflows = bounds.x + bounds.width > now.width || bounds.y + bounds.height > now.height;
   if (shrink) {
-    container.rect = { ...now, width: Math.max(160, width), height };
+    container.rect = { ...now, width: Math.max(160, minWidth(container), width), height };
   } else if (overflows) {
     container.rect = {
       ...now,
@@ -396,7 +396,57 @@ export function header(cell: Cell): number {
   if (!cell.isVertex) return 0;
   if (hasFlag(cell.style, 'swimlane') || styleValue(cell.style, 'shape') === 'table')
     return Number(styleValue(cell.style, 'startSize') ?? 23);
-  return cell.label === '' ? 0 : 20;
+  const title = cell.label === '' ? 0 : 20;
+  if (!isPackage(cell.style)) return title;
+  return tabOf(cell).height + (isTabNamed(cell.style) ? 0 : title);
+}
+
+/** パッケージのタブの大きさ。書いていないときの値は、Draw.io と同じ。 */
+const tabOf = ({ style }: Cell) => ({
+  width: Number(styleValue(style, 'tabWidth') ?? 60),
+  height: Number(styleValue(style, 'tabHeight') ?? 20),
+});
+
+/** タブの右に、タブと分かるだけの段を残す幅。 */
+const minWidth = (cell: Cell) => (isTabNamed(cell.style) ? tabOf(cell).width + 40 : 0);
+
+/**
+ * パッケージの名前がタブに収まるように、タブを広げる。縮めはしない。
+ * 中の図形にかかるときは、枠を上に広げて、中の図形をページの上で動かさない。
+ * pending は、置き場所をこれから決める図形。
+ */
+// @trace SPEC-PAT-043
+export function fitTab(file: DrawioFile, cell: Cell, pending: ReadonlySet<string>): void {
+  if (!isTabNamed(cell.style)) return;
+  const lines = labelToText(cell.label, cell.isHtml).split('\n').map(textWidth);
+  const now = tabOf(cell);
+  // 見出しは太字なので、ふつうの文字より広く見積もる
+  const width = Math.max(
+    now.width,
+    Math.min(260, Math.ceil((Math.max(...lines) * 8 + 24) / 10) * 10),
+  );
+  const rows = lines.reduce((n, w) => n + Math.max(1, Math.ceil((w * 8) / (width - 16))), 0);
+  const height = Math.max(now.height, rows * 16 + 14);
+  if (width !== now.width || height !== now.height) {
+    cell.style = withStyles(cell.style, { tabWidth: String(width), tabHeight: String(height) });
+  }
+  const { rect } = cell;
+  const kids = file.children(cell.id);
+  const placed = kids.filter((c) => c.isVertex && !c.isRelative && !pending.has(c.id));
+  const tops = placed.map((c) => c.rect.y);
+  const more = Math.max(0, height + 10 - Math.min(Number.POSITIVE_INFINITY, ...tops));
+  if (more === 0 && rect.width >= minWidth(cell)) return;
+  cell.rect = {
+    ...rect,
+    y: rect.y - more,
+    width: Math.max(rect.width, minWidth(cell)),
+    height: rect.height + more,
+  };
+  if (more === 0) return;
+  for (const kid of kids) {
+    if (kid.isEdge) kid.shiftPoints(0, more);
+    else if (placed.includes(kid)) kid.rect = { ...kid.rect, y: kid.rect.y + more };
+  }
 }
 
 function moveTo(cell: Cell, absolute: Rect, origin: { x: number; y: number }): void {

@@ -1533,6 +1533,52 @@ if (process.env.DRAWIO_EXTENSION) {
     screen.close();
     await vscode.commands.executeCommand('workbench.action.files.revert');
   };
+
+  // @verifies SPEC-PAT-043 SPEC-EXT-019
+  tests['SIT-40 Draw.io でパッケージの中に図形が収まり、外枠を動かすと一緒に動く'] = async () => {
+    await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+    const text = [
+      'group sales [Sales] @package {\n  Order [Order]\n  Item [Item]\n}\n',
+      'group stock [Stock management] @package {\n  Product [Product]\n}\n',
+      '\nOrder -> Item\nItem -> Product\n',
+    ].join('');
+    writeFileSync(path('package.drawml'), 'a [A]\n');
+    const doc = await open('package.drawml');
+    await replace(doc, 'a [A]\n', text);
+    await doc.save();
+    await until(() => existsSync(path('package.drawio')), '図ができる');
+    const uri = vscode.Uri.file(path('package.drawio'));
+    const [type, beside] = ['hediet.vscode-drawio-text', vscode.ViewColumn.Beside];
+    await vscode.commands.executeCommand('vscode.openWith', uri, type, beside);
+    await new Promise((r) => setTimeout(r, 6000)); // 画面の読み込みを待つ
+    const screen = await openedDrawio();
+    const at = (label) => screen.find(label);
+    const [tab, order, item] = [await at('Sales'), await at('Order'), await at('Item')];
+    assert.ok(tab && order && item);
+    assert.ok(tab.y < order.y - 20 && tab.y < item.y - 20, '名前と中身が重ならない');
+    await screenshot('package.png');
+
+    const figure = await vscode.workspace.openTextDocument(uri);
+    const parentOf = (id) =>
+      new RegExp(`<mxCell id="${id}"[^>]*? parent="([^"]+)"`).exec(figure.getText())?.[1];
+    await screen.click(tab);
+    for (let i = 0; i < 8; i++) await screen.key('ArrowDown', 40);
+    await until(() => figure.isDirty, '画面での移動が図に入る');
+    const moved = [await at('Sales'), await at('Order'), await at('Item')];
+    const shift = moved[0].y - tab.y;
+    assert.ok(shift > 1, `${shift}`);
+    for (const [was, now] of [
+      [order, moved[1]],
+      [item, moved[2]],
+    ]) {
+      assert.ok(Math.abs(now.y - was.y - shift) < 1, '中の図形も同じだけ動く');
+    }
+    assert.deepEqual([parentOf('Order'), parentOf('Item')], ['sales', 'sales']);
+    await figure.save();
+    await new Promise((r) => setTimeout(r, 1500));
+    assert.equal(doc.getText(), text);
+    screen.close();
+  };
 }
 
 exports.run = async () => {

@@ -71,7 +71,7 @@ Unreadable ids such as `sXNEu…-1` are replaced with ids based on the labels. T
 | Element           | How to write it                                                                                                              |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | Node              | `id [Label]`, or `id [Label] @cylinder` to set a shape                                                                       |
-| Group             | `group id [Label] { … }` (groups can be nested)                                                                              |
+| Group             | `group id [Label] { … }` (groups can be nested). For a UML package, `group id [Label] @package { … }`                        |
 | Arrow             | `a -> b : Label`. Also `<-`, `<->` and `--` (no arrowhead). Add one more dash for a dashed line: `-->`, `<--`, `<-->`, `---` |
 | Interface         | `a -(o- b : Label`: `a` requires (half circle) and `b` provides (circle). The reverse is `a -o)- b`                          |
 | Multiplicity (ER) | `a 1--0..* b`. See [ER diagrams](#er-diagrams-multiplicity)                                                                  |
@@ -98,6 +98,23 @@ idle -> running : start
 running -> idle : pause
 running -> done : finish
 ```
+
+A UML package with shapes inside is a `group` with `@package`. Its name appears in the tab, and moving the frame in Draw.io moves the shapes inside with it. For a package with nothing inside, one line such as `sales [Sales] @package` is enough.
+
+```text
+group sales [Sales] @package {
+  Order [Order]
+  Item  [Order item]
+}
+group stock [Stock] @package {
+  Product [Product]
+}
+
+Order -> Item
+Item  -> Product
+```
+
+Packages with shapes inside drawn in Draw.io are read in this form too. Lines from earlier versions such as `group sales [Sales] {` get `@package` the next time you save, and the diagram does not change. `@package` is the only shape a `group` can have.
 
 ### Pages
 
@@ -279,17 +296,17 @@ Draw.io has many more shapes, and **drawml keeps the ones it does not know as th
 
 You cannot create those shapes from text yet. Draw them in Draw.io, then edit the labels and arrows as text.
 
-| Diagram                           | Editing as text | What to expect                                                                                                                                                    |
-| --------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| System structure, flowchart, DFD  | Works well      |                                                                                                                                                                   |
-| AWS, Azure                        | Works well      | Frames such as VPC are kept, but groups added in text are plain frames                                                                                            |
-| State machine, component, package | Works well      | Start and end points are `@start` and `@end`, and the others are `@component` and `@package`. Those with shapes inside appear as ordinary groups                  |
-| SysML requirements                | Works well      | See [how to write them](#sysml-requirement-diagrams). Callout notes appear as ordinary shapes                                                                     |
-| Circuit                           | Partly          | Connections are shown, but not which terminal of a part a wire is attached to                                                                                     |
-| Class                             | Works well      | See [classes](#uml-classes) and [relationships](#uml-class-relationships). Classes drawn as a single shape with lines inside are sections (see below)             |
-| ER (tables)                       | Works well      | See [tables](#er-diagrams-tables) and [multiplicity](#er-diagrams-multiplicity). With three or more cells in a row, the text is long because every row is a group |
-| Blocks with sections (SysML, UML) | Partly          | Shapes divided by lines inside a label can be edited. An edit that runs across a line removes the lines, and drawml warns you                                     |
-| Sequence                          | Not suited      | Only lifelines appear. Messages not attached to a shape stay in the diagram but are not shown                                                                     |
+| Diagram                           | Editing as text | What to expect                                                                                                                                                                                                      |
+| --------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| System structure, flowchart, DFD  | Works well      |                                                                                                                                                                                                                     |
+| AWS, Azure                        | Works well      | Frames such as VPC are kept, but groups added in text are plain frames                                                                                                                                              |
+| State machine, component, package | Works well      | Start and end points are `@start` and `@end`, and the others are `@component` and `@package`. A package with shapes inside is `group … @package { … }`. A component with shapes inside appears as an ordinary group |
+| SysML requirements                | Works well      | See [how to write them](#sysml-requirement-diagrams). Callout notes appear as ordinary shapes                                                                                                                       |
+| Circuit                           | Partly          | Connections are shown, but not which terminal of a part a wire is attached to                                                                                                                                       |
+| Class                             | Works well      | See [classes](#uml-classes) and [relationships](#uml-class-relationships). Classes drawn as a single shape with lines inside are sections (see below)                                                               |
+| ER (tables)                       | Works well      | See [tables](#er-diagrams-tables) and [multiplicity](#er-diagrams-multiplicity). With three or more cells in a row, the text is long because every row is a group                                                   |
+| Blocks with sections (SysML, UML) | Partly          | Shapes divided by lines inside a label can be edited. An edit that runs across a line removes the lines, and drawml warns you                                                                                       |
+| Sequence                          | Not suited      | Only lifelines appear. Messages not attached to a shape stay in the diagram but are not shown                                                                                                                       |
 
 ## How it differs from Draw.io Integration
 

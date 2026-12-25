@@ -143,6 +143,8 @@ function suggestShapes(
     found.insertText = `@${name}`;
     return found;
   };
+  // グループに付けられるのはパッケージだけ
+  if (/^\s*group\s+[^\s[]/.test(before)) return [item('package', '')];
   return [
     ...SHAPES.map((name) => {
       const found = item(name, '');

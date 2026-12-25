@@ -38,6 +38,9 @@ requirements:
       - id: SPEC-PAT-022
         text: id を書き換えても、ラベルと所属が同じなら同じ図形とみなし（ラベルがなければ形も比べる）、位置・見た目・つながる線を残す。図の id は新しい名前に付け替える
         text_en: "If an id is changed but the label and parent stay the same, treat it as the same shape (without a label, the shape must match too). Keep its position, look and connected lines, and give the diagram the new id"
+      - id: SPEC-PAT-043
+        text: "@package の付いたグループを、Draw.io の UML 2.5 のパレットと同じ、名前をタブに出すパッケージで作る。名前が収まるようにタブを広げ、中の図形と重ねない。ほかのグループや図形から変えても、色と中の図形のページ上の位置を残す。図ですでに中身のあるパッケージの見た目は変えない"
+        text_en: "Create a group with @package as the package in the UML 2.5 palette of Draw.io, with its name in the tab. Widen the tab to fit the name, and keep it clear of the shapes inside. When changing another group or shape into one, keep its colors and the place of the shapes inside on the page. Do not change the look of a package that already has shapes inside in the diagram"
       - id: SPEC-PAT-042
         text: "「シンボルの名前変更」で変えた id は、ラベルや所属も変わっていても同じ図形とみなし、位置・見た目・つながる線を残す。新しい id が図でほかの図形に使われていれば、そちらを空いている id に付け替え、上書きしない"
         text_en: "Treat a shape whose id was changed with Rename Symbol as the same shape even if its label or parent also changed, and keep its position, look and connected lines. If the new id is used by another shape in the diagram, give that one a free id instead of overwriting it"
