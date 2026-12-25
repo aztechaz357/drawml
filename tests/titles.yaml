@@ -115,6 +115,7 @@ UT-RRT-02: "Judges diagonal lines and lines with waypoints by where they are rea
 UT-RRT-03: "Leaves arrows with no way around, curves and other types as they are, and counts them. Locked lines are not touched"
 UT-RRT-04: Changes only pages with an arrow that crosses a shape
 UT-RRT-05: Estimated paths match the lines drawn by Draw.io
+UT-RRT-06: "Arrows with fixed connection points are judged by the way Draw.io goes around"
 SA-01: core does not touch VS Code, files or the extension
 SA-02: Spec ids are unique
 SA-03: Every spec has a test that verifies it

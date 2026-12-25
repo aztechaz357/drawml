@@ -92,40 +92,6 @@ export function autoLine(source: Rect, target: Rect): Line {
   return [from, { x: t.x, y: s.y }, { x: t.x, y: s.y <= t.y ? target.y : bottom(target) }];
 }
 
-/** つなぐ位置が決まっていて、折れ点のない線を Draw.io が引くときの形。すき間があれば、その真ん中を通る。 */
-// @trace SPEC-PAT-034
-export function pinnedLine(source: Rect, target: Rect, exit?: Point, entry?: Point): Line {
-  const space = { region: undefined, obstacles: [], segments: [], soft: [] };
-  const pins = {
-    exit: exit ?? facing(source, target, 'x'),
-    entry: entry ?? facing(target, source, 'y'),
-  };
-  const line = findPath(source, target, space, pins, NARROW);
-  if (!line) return autoLine(source, target);
-  for (let i = 1; i + 2 < line.length; i++) {
-    const [a, b, c, d] = line.slice(i - 1, i + 3) as [Point, Point, Point, Point];
-    const [key, size] = b.x === c.x ? (['x', 'width'] as const) : (['y', 'height'] as const);
-    // 同じ向きに進む 2 本をつなぐところだけが、すき間を横切る
-    if (Math.sign(b[key] - a[key]) !== Math.sign(d[key] - c[key])) continue;
-    const [low, high] = source[key] < target[key] ? [source, target] : [target, source];
-    const [from, to] = [low[key] + low[size], high[key]];
-    if (from >= to) continue;
-    line[i] = { ...b, [key]: (from + to) / 2 };
-    line[i + 1] = { ...c, [key]: (from + to) / 2 };
-  }
-  return line;
-}
-
-/** 相手に向いた辺の中央（0〜1）。縦にも横にも離れていれば、first の向きの辺を選ぶ。 */
-function facing(r: Rect, other: Rect, first: 'x' | 'y'): Point {
-  const isApart = {
-    x: right(r) < other.x || right(other) < r.x,
-    y: bottom(r) < other.y || bottom(other) < r.y,
-  };
-  const key = isApart[first] ? first : first === 'x' ? 'y' : 'x';
-  return key === 'x' ? { x: r.x < other.x ? 1 : 0, y: 0.5 } : { x: 0.5, y: r.y < other.y ? 1 : 0 };
-}
-
 /** 図形を避けて、縦と横だけでつなぐ。通れるところがなければ undefined。 */
 // @trace SPEC-PAT-013 SPEC-PAT-014
 export function routeLine(
@@ -311,7 +277,7 @@ function trace(end: State, at: (s: State) => Point): Line {
 }
 
 /** 重なった点と、まっすぐな途中の点を除く。 */
-function tidy(line: Line): Line {
+export function tidy(line: Line): Line {
   const result: Line = [];
   for (const p of line) {
     const [a, b] = [result.at(-2), result.at(-1)];

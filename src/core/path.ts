@@ -1,5 +1,6 @@
 import type { Point, Rect } from './drawio';
-import { autoLine, type Line, pinnedLine } from './router';
+import { pinnedLine } from './pinned';
+import { autoLine, type Line } from './router';
 import { styleValue } from './style';
 
 /** 線の両端の図形と、折れ点。位置はすべてページの左上が基準。 */

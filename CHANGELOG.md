@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.33.1 (2026-12-26)
+
+- "Reroute Arrows That Cross Shapes" now judges arrows with fixed connection points correctly even when they take a long way around. Before, it missed a few that crossed a shape and rerouted a few that did not
+
 ## 0.33.0 (2026-12-26)
 
 - "Format Document" lines up the indentation and labels. Only spaces change, so the diagram stays the same, and lines with mistakes are left as they are

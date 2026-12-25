@@ -29,6 +29,7 @@ flowchart TD
 | `core/layout.ts`                  | Decides where new shapes go                                                                               |
 | `core/router.ts`                  | Finds paths for lines around shapes (coordinates only)                                                    |
 | `core/path.ts`                    | Estimates the path Draw.io draws for a line                                                               |
+| `core/pinned.ts`                  | Works out the path of a line with fixed connection points, by the same rules as Draw.io                   |
 | `core/wiring.ts`                  | Gives paths to lines in the diagram. Decides which lines to route and what to avoid                       |
 | `core/push.ts`                    | Moves shapes down when a class or a table grows over them, and enlarges groups                            |
 | `core/arrange.ts`                 | Rearranges the shapes on a page by the same rules as a new diagram                                        |
@@ -124,7 +125,7 @@ Rules:
 - Which column of a table an arrow is attached to is kept in the diagram but not shown in the text. Tables with three or more cells in a row appear as groups
 - An arrow shows one label in the middle and one at each end. Others stay in the diagram, and their number is reported when text is created
 - Arrowhead types other than UML relationships, ER multiplicities and containment, and terminals of a part are kept in the diagram but not shown in the text
-- Moving shapes does not reroute arrows automatically; there is a command for it. Whether an arrow crosses a shape is, in rare cases, misjudged when its connection points are fixed and it takes a long way around
+- Moving shapes does not reroute arrows automatically; there is a command for it. Whether an arrow crosses a shape can be misjudged when its connection points are fixed and the two shapes it connects overlap each other
 - Rearranging does not move lines with an unattached end, and it releases fixed connection points of arrows
 - Arrows enclosed on all sides, and arrows whose path cannot be set with waypoints such as curves, are left to Draw.io's automatic routing
 - Changing an id together with the label or the group, without Rename Symbol, makes it a different node
