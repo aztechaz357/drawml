@@ -7,10 +7,10 @@ import { grow, hits, type Line } from './router';
 import { hasFlag, isDot, styleValue } from './style';
 
 const GAP_X = 100;
-const GAP_Y = 40;
+export const GAP_Y = 40;
 export const PADDING = 30;
 export const MARGIN = 20;
-const PAGE_ORIGIN = 40;
+export const PAGE_ORIGIN = 40;
 /** 列をまたぐ矢印のために空けておく高さ。ラベルが 1 行入る。 */
 const LANE = 30;
 
@@ -145,7 +145,7 @@ export function place(file: DrawioFile, edges: DiagramEdge[], todo: Placement): 
 }
 
 /** 同じ親の子どうしに直した矢印。親の外につながる端は null。 */
-interface Link {
+export interface Link {
   source: string | null;
   target: string | null;
 }
@@ -174,7 +174,7 @@ interface Item {
 
 /** 矢印の流れに沿って、左から右へ列に並べる。矢印がなければ格子に並べる。 */
 // @trace SPEC-PAT-011
-function arrange(cells: Cell[], links: Link[], left: number, top: number): void {
+export function arrange(cells: Cell[], links: Link[], left: number, top: number): void {
   const columns = intoColumns(cells, links);
   const positions = columns.map((column) => {
     const height = column.reduce((h, i) => h + i.height, 0) + GAP_Y * (column.length - 1);
@@ -387,6 +387,9 @@ function resize(container: Cell, kids: Cell[], shrink: boolean): void {
     };
   }
 }
+
+/** グループを、中身がちょうど収まる大きさにする。 */
+export const fitGroup = (group: Cell, kids: Cell[]) => resize(group, kids, true);
 
 /** グループの見出しの高さ。 */
 export function header(cell: Cell): number {

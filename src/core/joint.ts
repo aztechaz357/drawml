@@ -3,7 +3,16 @@ import { labelToText } from './label';
 import { canonical, type Diagram, type DiagramEdge, isJoint } from './model';
 import { border, center } from './path';
 import { grow, hits, isCrossing } from './router';
-import { arrowOf, headOf, type Side, shapeOf, swapHeads, withStyles } from './style';
+import {
+  arrowOf,
+  headOf,
+  type Side,
+  shapeOf,
+  styleValue,
+  swapHeads,
+  withoutStyles,
+  withStyles,
+} from './style';
 import { drawnLines } from './wiring';
 
 /** Draw.io のパレットの「Lollipop Notation」と同じ形。 */
@@ -18,6 +27,15 @@ const MAX_BALL_SIZE = 20;
 const SPACE = 10;
 /** 丸の場所を探すとき、2 つの図形を結ぶ線から横にずらす幅。近いほうから試す。 */
 const OFFSETS = [0, ...[30, 60, 90, 120, 160, 200].flatMap((d) => [d, -d])];
+
+/** ラベルを丸の外に出す指定。 */
+const LABEL_OUTSIDE = [
+  'verticalLabelPosition',
+  'verticalAlign',
+  'labelPosition',
+  'align',
+  'spacingLeft',
+];
 
 /** 要求インターフェースと提供インターフェースの接続。丸の図形 1 つと、そこへ向かう線 2 本からなる。 */
 export class Joint {
@@ -67,6 +85,31 @@ export class Joint {
     half.setRef(far(half, this.ball), id);
     half.clearPoints();
     return half;
+  }
+
+  /** 両端の図形が動いた後で、丸を置き直す。waiting は、まだ置き直していない接続。まっすぐ引けるかを返す。 */
+  // @trace SPEC-PAT-040
+  replace(waiting: ReadonlySet<Joint>): boolean {
+    const { file, ball } = this;
+    const ignored = new Set([...waiting].flatMap((j) => j.cells));
+    const { spot, isClear } = findSpot(file, this.source, this.target, ignored);
+    const { width, height } = ball.rect;
+    const parent = file.cells.get(ball.ref('parent') ?? '');
+    const origin = parent?.isVertex ? file.absolute(parent) : { x: 0, y: 0 };
+    ball.rect = {
+      x: Math.round(spot.x - width / 2) - origin.x,
+      y: Math.round(spot.y - height / 2) - origin.y,
+      width,
+      height,
+    };
+    // 自分で外に出したラベルだけを、線の新しい向きに合わせる
+    const isBeside = styleValue(ball.style, 'spacingLeft') === '6';
+    const isBelow = styleValue(ball.style, 'verticalLabelPosition') === 'bottom';
+    if (textOf(ball) !== '' && (isBeside || isBelow)) {
+      ball.style = withoutStyles(ball.style, LABEL_OUTSIDE);
+      this.placeLabelOutside();
+    }
+    return isClear;
   }
 
   /** 小さな丸の中には入らないので、ラベルを線と重なりにくい側の外に出す。 */
@@ -240,10 +283,12 @@ export function addJoint(
   return { joint, loose: isClear ? [] : [required, provided] };
 }
 
+/** ignored は、ないものとして探す図形と線。 */
 function findSpot(
   file: DrawioFile,
   source: string,
   target: string,
+  ignored: ReadonlySet<Cell> = new Set(),
 ): { spot: Point; isClear: boolean } {
   const [from, to] = [source, target].map((id) => file.absolute(file.cells.get(id) as Cell)) as [
     Rect,
@@ -251,7 +296,7 @@ function findSpot(
   ];
   // 端を囲むグループや背景は、避けない
   const obstacles = [...file.cells.values()]
-    .filter((c) => c.isVertex && !file.isOnEdge(c))
+    .filter((c) => c.isVertex && !file.isOnEdge(c) && !ignored.has(c))
     .map((cell) => ({ cell, rect: file.absolute(cell) }))
     .filter(({ rect }) => !isInside(center(from), rect) && !isInside(center(to), rect));
   const shapes = obstacles.map((o) => o.rect);
@@ -259,7 +304,7 @@ function findSpot(
   const walls = obstacles
     .filter(({ cell }) => !file.children(cell.id).some((c) => c.isVertex))
     .map((o) => o.rect);
-  const lines = [...drawnLines(file).values()];
+  const lines = [...drawnLines(file)].flatMap(([edge, line]) => (ignored.has(edge) ? [] : [line]));
   const [a, b] = [border(from, center(to)), border(to, center(from))];
   const length = Math.hypot(b.x - a.x, b.y - a.y);
   const along = length > 0 ? { x: (b.x - a.x) / length, y: (b.y - a.y) / length } : { x: 1, y: 0 };

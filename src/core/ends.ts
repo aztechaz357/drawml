@@ -61,6 +61,18 @@ export function alignEnds(file: DrawioFile, labels: Iterable<Cell>): void {
   }
 }
 
+/** 道筋の変わった線で、寄せ方を人が変えていない端のラベルだけを、置き直す。 */
+// @trace SPEC-PAT-040
+export function realignEnds(file: DrawioFile, edges: Iterable<Cell>): void {
+  const isOwn = ({ style }: Cell) =>
+    style.startsWith(STYLE) &&
+    /^align=(left|right);verticalAlign=(top|bottom);$/.test(style.slice(STYLE.length));
+  alignEnds(
+    file,
+    [...edges].flatMap((edge) => file.children(edge.id).filter(isOwn)),
+  );
+}
+
 /** 図形から出ていく向きに合わせた、文字の寄せ方。 */
 function sideOf(line: Line | undefined, isSource: boolean): string {
   const [from, to] = (isSource ? line?.slice(0, 2) : line?.slice(-2).reverse()) ?? [];

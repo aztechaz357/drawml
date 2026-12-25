@@ -172,6 +172,14 @@ export function withStyles(style: string, values: Record<string, string>): strin
   return write(map);
 }
 
+/** 指定を取り除く。ほかの指定は変えない。 */
+export function withoutStyles(style: string, keys: string[]): string {
+  const map = read(style);
+  if (!keys.some((key) => map.has(key))) return style;
+  for (const key of keys) map.delete(key);
+  return write(map);
+}
+
 /** 包含の、親の側に付く ⊕。 */
 const CONTAINMENT = 'sysMLPackCont';
 

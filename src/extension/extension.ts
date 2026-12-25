@@ -4,7 +4,16 @@ import { ICONS } from '../core/icons';
 import { type LineEdit, lineEdits } from '../core/lines';
 import { t, useLanguage } from '../core/messages';
 import { ID_PATTERN, SHAPES } from '../core/model';
-import { checkBook, extractBook, patchBook, pullBook, rerouteBook } from '../core/pages';
+import {
+  checkBook,
+  extractBook,
+  pageAt,
+  pageNames,
+  patchBook,
+  pullBook,
+  rearrangeBook,
+  rerouteBook,
+} from '../core/pages';
 import type { ParseError } from '../core/parser';
 import { type Mention, mentions, mentionsAt } from '../core/rename';
 import { type SymbolItem, symbols } from '../core/symbols';
@@ -88,6 +97,9 @@ export function activate(context: vscode.ExtensionContext): Api {
     vscode.commands.registerCommand('drawml.openDiagram', () => report(() => openDiagram(sync))),
     vscode.commands.registerCommand('drawml.reroute', () =>
       report(() => sync.reroute(activeUri())),
+    ),
+    vscode.commands.registerCommand('drawml.rearrange', () =>
+      report(() => sync.rearrange(activeUri(), (figure) => link.pageOf(figure))),
     ),
   );
   vscode.workspace.textDocuments.forEach(opened);
@@ -272,6 +284,15 @@ async function diagramOf(text: vscode.Uri): Promise<vscode.Uri> {
   const dio = sibling(text, '.dio');
   const drawio = sibling(text, '.drawio');
   return !(await exists(drawio)) && (await exists(dio)) ? dio : drawio;
+}
+
+/** テキストか図を開いているとき、その図。 */
+async function existingDiagram(active: vscode.Uri | undefined): Promise<vscode.Uri> {
+  const isText = active?.path.endsWith('.drawml');
+  if (!active || !(isText || DIAGRAM.test(active.path))) throw new Error(t().openEitherFirst);
+  const uri = isText ? await diagramOf(active) : active;
+  if (!(await exists(uri))) throw new Error(t().noDiagramYet);
+  return uri;
 }
 
 /** 図を横に開く。まだなければ、保存してあるテキストから作る。 */
@@ -552,10 +573,7 @@ class Sync {
   /** 図形の上を通っている矢印を引き直す。図が保存前なら、保存しない。 */
   // @trace SPEC-VSC-020
   async reroute(active: vscode.Uri | undefined): Promise<void> {
-    const isText = active?.path.endsWith('.drawml');
-    if (!active || !(isText || DIAGRAM.test(active.path))) throw new Error(t().openEitherFirst);
-    const uri = isText ? await diagramOf(active) : active;
-    if (!(await exists(uri))) throw new Error(t().noDiagramYet);
+    const uri = await existingDiagram(active);
 
     let result: ReturnType<typeof rerouteBook> | undefined;
     let before = '';
@@ -572,6 +590,42 @@ class Sync {
       return;
     }
     this.offerUndo(uri, t().rerouted(moved), xml, before);
+  }
+
+  /** 開いているページの図形を並べ直す。図が保存前なら、保存しない。 */
+  // @trace SPEC-VSC-023
+  async rearrange(
+    active: vscode.Uri | undefined,
+    shownPage: (figure: vscode.Uri) => number | undefined,
+  ): Promise<void> {
+    const uri = await existingDiagram(active);
+    const source = (await vscode.workspace.openTextDocument(uri)).getText();
+    const names = pageNames(source);
+    const editor = vscode.window.activeTextEditor;
+    const isInText = editor?.document.uri.toString() === active?.toString();
+    let page: number | undefined = names.length > 1 ? undefined : 0;
+    if (page === undefined && editor && isInText && active?.path.endsWith('.drawml')) {
+      page = pageAt(source, editor.document.getText(), editor.selection.active.line);
+    } else page ??= shownPage(uri);
+    if (page === undefined || page >= names.length) {
+      const items = names.map((label, index) => ({ label, index }));
+      const picked = await vscode.window.showQuickPick(items, { placeHolder: t().whichPage });
+      if (!picked) return;
+      page = picked.index;
+    }
+
+    const target = page;
+    let [before, after] = ['', ''];
+    await this.change(uri, (now) => {
+      before = now;
+      after = rearrangeBook(now, target);
+      return after;
+    });
+    if (after === before) {
+      vscode.window.showInformationMessage(`drawml: ${t().alreadyArranged}`);
+      return;
+    }
+    this.offerUndo(uri, t().rearranged, after, before);
   }
 
   /** 図を after にしたことを知らせ、ボタンで before に戻せるようにする。その後に変わっていれば、戻さない。 */

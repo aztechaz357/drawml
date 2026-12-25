@@ -65,20 +65,20 @@ async function openedDrawio() {
   );
   await send('Emulation.setFocusEmulationEnabled', { enabled: true });
   /** 図の中の文字の中心。画面に出ていなければ null。 */
-  const find = async (label) => {
-    const search = (w, text) => {
-      for (const e of w.document.querySelectorAll('svg div, svg text')) {
+  const find = async (label, selector = 'svg div, svg text') => {
+    const search = (w, text, selector) => {
+      for (const e of w.document.querySelectorAll(selector)) {
         if (e.children.length > 0 || e.textContent.trim() !== text) continue;
         const r = e.getBoundingClientRect();
         if (r.width > 0) return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
       }
       for (let i = 0; i < w.frames.length; i++) {
-        const found = search(w.frames[i], text);
+        const found = search(w.frames[i], text, selector);
         if (found) return found;
       }
       return null;
     };
-    const expression = `(() => { const search = ${search}; return search(window, ${JSON.stringify(label)}); })()`;
+    const expression = `(() => { const search = ${search}; return search(window, ${JSON.stringify(label)}, ${JSON.stringify(selector)}); })()`;
     return (await send('Runtime.evaluate', { expression, returnByValue: true })).result.value;
   };
   /** 図の中で、その色の線で描かれているものの数。 */
@@ -732,6 +732,51 @@ tests['SIT-31 クラスの行を足すと下の図形がよけ、ボタンで戻
   }
 };
 
+/** 2 ページとも、同じところに図形を重ねた図とテキスト。 */
+async function untidy(name) {
+  const text = '=== First\na [Ant]\nb [Bee]\na -> b\n=== Second\nc [Cat]\nd [Dog]\nc -> d\n';
+  writeFileSync(path(`${name}.drawml`), '=== First\n');
+  const doc = await open(`${name}.drawml`);
+  await replace(doc, '=== First\n', text);
+  await doc.save();
+  await until(() => existsSync(path(`${name}.drawio`)), '図ができる');
+  const figure = await vscode.workspace.openTextDocument(path(`${name}.drawio`));
+  const source = figure.getText();
+  // 右の図形を、左の図形の下に動かす
+  const messy = source.replace(/x="260" y="40"/g, 'x="80" y="240"');
+  assert.notEqual(messy, source);
+  await replace(figure, source, messy);
+  await figure.save();
+  const pages = () => figure.getText().match(/<diagram[\s\S]*?<\/diagram>/g);
+  return { doc, figure, messy, pages, old: pages() };
+}
+
+// @verifies SPEC-VSC-023 SPEC-PAT-040
+tests['SIT-33 カーソルのあるページか選んだページを並べ直し、ボタンで元に戻せる'] = async () => {
+  await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+  await vscode.commands.executeCommand('notifications.clearAll');
+  const { doc, figure, messy, pages, old } = await untidy('tidy');
+  const editor = await vscode.window.showTextDocument(doc);
+  editor.selection = new vscode.Selection(5, 0, 5, 0);
+  await vscode.commands.executeCommand('drawml.rearrange');
+  assert.equal(pages()[0], old[0]);
+  assert.match(pages()[1], /x="260" y="40"/);
+  assert.ok(!figure.isDirty && !doc.isDirty);
+  await pressButton();
+  await until(() => read('tidy.drawio') === messy, '元に戻る');
+  await vscode.commands.executeCommand('notifications.clearAll');
+
+  // 図を文字で開いていると、どのページか分からないので、選んでもらう
+  await vscode.window.showTextDocument(figure);
+  const done = vscode.commands.executeCommand('drawml.rearrange');
+  await new Promise((r) => setTimeout(r, 800));
+  await vscode.commands.executeCommand('workbench.action.acceptSelectedQuickOpenItem');
+  await done;
+  assert.match(pages()[0], /x="260" y="40"/);
+  assert.equal(pages()[1], old[1]);
+  await vscode.commands.executeCommand('notifications.clearAll');
+};
+
 // @verifies SPEC-VSC-020
 tests['SIT-24 コマンドで矢印を引き直し、通知のボタンで元に戻せる'] = async () => {
   const reroute = () => vscode.commands.executeCommand('drawml.reroute');
@@ -889,7 +934,8 @@ if (process.env.DRAWIO_EXTENSION) {
     const figure = await vscode.workspace.openTextDocument(uri);
     const screen = await openedDrawio();
     const labels = ['Alpha', 'Beta', 'Gamma', 'Area', 'link'];
-    const places = async () => JSON.stringify(await Promise.all(labels.map(screen.find)));
+    const places = async () =>
+      JSON.stringify(await Promise.all(labels.map((label) => screen.find(label))));
     const before = await places();
     assert.ok(!before.includes('null'), before);
 
@@ -932,7 +978,9 @@ if (process.env.DRAWIO_EXTENSION) {
       const figure = await vscode.workspace.openTextDocument(uri);
       const screen = await openedDrawio();
       const places = async () =>
-        JSON.stringify(await Promise.all(['Alpha', 'Beta', 'Gamma', 'IFoo'].map(screen.find)));
+        JSON.stringify(
+          await Promise.all(['Alpha', 'Beta', 'Gamma', 'IFoo'].map((label) => screen.find(label))),
+        );
       const before = await places();
       assert.ok(!before.includes('null'), before);
 
@@ -1250,6 +1298,39 @@ if (process.env.DRAWIO_EXTENSION) {
     assert.equal(figure.getText(), pushed, '画面が図を書き戻さない');
     await pressButton();
     await untilAsync(async () => Math.abs(await apart()) < 1, '画面でも元に戻る');
+    screen.close();
+  };
+
+  // @verifies SPEC-VSC-023 SPEC-PAT-040
+  tests['SIT-34 Draw.io で見ているページが画面の中で並び、書き戻されない'] = async () => {
+    await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+    await vscode.commands.executeCommand('notifications.clearAll');
+    const { figure, pages } = await untidy('live-tidy');
+    await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+    const type = 'hediet.vscode-drawio-text';
+    await vscode.commands.executeCommand('vscode.openWith', figure.uri, type);
+    await new Promise((r) => setTimeout(r, 6000)); // 画面の読み込みを待つ
+    const screen = await openedDrawio();
+    await screen.click(await screen.find('Second', 'div, a, span, td'));
+    await untilAsync(() => screen.find('Dog'), '2 ページ目が出る');
+    const isLevel = async () => {
+      const [cat, dog] = [await screen.find('Cat'), await screen.find('Dog')];
+      return Math.abs(cat.y - dog.y) < 1;
+    };
+    assert.ok(!(await isLevel()));
+    // Draw.io は、ページを切り替えると自分の書き方で書き直すので、その後の内容と比べる
+    await new Promise((r) => setTimeout(r, 1000));
+    const [messy, old] = [figure.getText(), pages()];
+    await vscode.commands.executeCommand('drawml.rearrange');
+    await untilAsync(isLevel, '画面でも横に並ぶ');
+    await screenshot('tidy.png');
+    const after = pages();
+    assert.equal(after[0], old[0]);
+    await new Promise((r) => setTimeout(r, 1500));
+    assert.deepEqual(pages(), after, '画面が図を書き戻さない');
+    await pressButton();
+    await untilAsync(async () => !(await isLevel()), '画面でも元に戻る');
+    await until(() => figure.getText() === messy, '図も元に戻る');
     screen.close();
   };
 }

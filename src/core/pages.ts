@@ -1,3 +1,4 @@
+import { rearrange } from './arrange';
 import { DrawioError, DrawioFile, EMPTY } from './drawio';
 import { extract, readDiagram } from './extract';
 import { format } from './formatter';
@@ -285,6 +286,30 @@ export function rerouteBook(source: string): { xml: string; moved: number; left:
     if (moved > 0) restore(page, file.serialize());
   }
   return { xml: total.moved > 0 ? book.toString() : source, ...total };
+}
+
+/** page 番目（0 から）のページだけを並べ直す。もう並んでいれば、元の文字列のまま。 */
+// @trace SPEC-PAT-040
+export function rearrangeBook(source: string, page: number): string {
+  const book = Book.parse(source);
+  const target = book.pages[page];
+  if (!target) return source;
+  const isAlone = book.pages.length === 1;
+  const file = DrawioFile.parse(isAlone ? source : alone(target));
+  if (!rearrange(file)) return source;
+  if (isAlone) return file.serialize();
+  restore(target, file.serialize());
+  return book.toString();
+}
+
+export const pageNames = (source: string): string[] => Book.parse(source).pages.map((p) => p.name);
+
+/** テキストのその行（0 から）のページが、図の何番目か。図にまだなければ undefined。 */
+// @trace SPEC-VSC-023
+export function pageAt(source: string, text: string, line: number): number | undefined {
+  const { sections } = splitText(text);
+  const here = isPaged(sections) ? sections.filter((s) => s.start - 1 <= line).at(-1) : sections[0];
+  return pairPages(source, text).find((p) => p.section.start === here?.start)?.page;
 }
 
 /** 図で変えたところだけを、ページごとにテキストへ取り込む。 */
