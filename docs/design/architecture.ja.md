@@ -45,6 +45,7 @@ flowchart TD
 | `core/rename.ts`                  | テキスト中の id と、その定義・参照を見つけ、id を変えたノードを対応づける           |
 | `core/history.ts`                 | 図とそろえるまで、「シンボルの名前変更」で変えた id を覚える                        |
 | `core/complete.ts`                | id を書いているところを見つけ、候補を出す                                           |
+| `core/align.ts`                   | テキストの字下げと桁をそろえる。変えるのは空白だけ                                  |
 | `core/symbols.ts`                 | ページ・グループ・図形を、書いた通りの入れ子で並べる                                |
 | `core/trace.ts`                   | 要求ごとに satisfy・verify の相手を集め、一覧の画面を作る                           |
 | `core/links.ts`                   | テキストの行と、図の図形・線を対応づける                                            |

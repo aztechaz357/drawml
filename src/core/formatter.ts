@@ -30,8 +30,16 @@ export const groupHead = ({ id, label, shape }: DiagramNode) =>
 
 function formatLevel(nodes: DiagramNode[], parent: string | null, indent: string): string[] {
   const here = nodes.filter((n) => n.parent === parent);
-  const idWidth = Math.max(0, ...here.filter((n) => !n.group).map((n) => textWidth(n.id)));
   const lines: string[] = [];
+  // 空行までのまとまりごとに桁をそろえる。整形しても変わらないように、align.ts と合わせる
+  const blocks = new Map<DiagramNode, { width: number }>();
+  let block = { width: 0 };
+  for (const node of here) {
+    if (parent === null && node.group) block = { width: 0 };
+    if (node.group) continue;
+    block.width = Math.max(block.width, textWidth(node.id));
+    blocks.set(node, block);
+  }
   here.forEach((node, i) => {
     const prev = here[i - 1];
     if (parent === null && prev && (node.group || prev.group)) lines.push('');
@@ -40,7 +48,7 @@ function formatLevel(nodes: DiagramNode[], parent: string | null, indent: string
       lines.push(...formatLevel(nodes, node.id, `${indent}  `));
       lines.push(`${indent}}`);
     } else {
-      const pad = ' '.repeat(idWidth - textWidth(node.id));
+      const pad = ' '.repeat((blocks.get(node)?.width ?? 0) - textWidth(node.id));
       const shape = node.shape ? `  @${node.shape}` : '';
       const head = `${indent}${node.id}${pad} [${escapeLabel(node.label)}]${shape}`;
       const body = bodyOf(node, indent);

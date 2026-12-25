@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { alignText } from '../core/align';
 import { completeId } from '../core/complete';
 import { hashOf, RenameHistory, type Saved } from '../core/history';
 import { ICONS } from '../core/icons';
@@ -99,6 +100,15 @@ export function activate(context: vscode.ExtensionContext): Api {
         locate(doc, position).flatMap((m) =>
           m.isDefinition && !includeDeclaration ? [] : locationOf(doc, m),
         ),
+    }),
+    // @trace SPEC-VSC-027
+    vscode.languages.registerDocumentFormattingEditProvider(LANGUAGE, {
+      provideDocumentFormattingEdits: (doc) => {
+        const text = doc.getText();
+        return lineEdits(text, alignText(text)).map(
+          (e) => new vscode.TextEdit(...replacement(doc, e)),
+        );
+      },
     }),
     vscode.languages.registerDocumentSymbolProvider(LANGUAGE, {
       provideDocumentSymbols: (doc) => symbols(doc.getText()).map((s) => symbolOf(doc, s)),

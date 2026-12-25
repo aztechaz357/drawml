@@ -62,6 +62,9 @@ requirements:
       - id: SPEC-DSL-019
         text: "中に図形を入れた UML のパッケージを「group sales [販売] @package { … }」で書く。group に付けられる形は package だけで、ほかの形は書き間違いとして知らせる"
         text_en: "Write a UML package with shapes inside as group sales [Sales] @package { … }. A group can have no other shape, and one is reported as a mistake"
+      - id: SPEC-DSL-020
+        text: "頼まれたときは、字下げとラベルの桁をそろえる。形と矢印の桁は、そろえて書いてあるところだけをそろえ、ほかは詰める。桁は空行までのまとまりごとにそろえる。ラベルの外の空白だけを変え、書き間違いのある行はそのまま残す。{ と } が合わないページは、字下げを変えない。続けて整形しても結果は同じになる"
+        text_en: "On request, line up the indentation and the labels. Line up shapes and arrows only where they already were, and close up the rest. Align lines in blocks separated by blank lines. Change only spaces outside labels, and leave lines with mistakes as they are. Keep the indentation of a page whose braces do not match. Formatting again gives the same result"
       - id: SPEC-DSL-013
         text: "ページを「=== 名前」の見出しで分ける。id はページごとに独立する。見出しのないテキストは、最初のページだけを表す"
         text_en: "Separate pages with headings written as === Name. Ids are independent on each page. Text without headings stands for the first page only"

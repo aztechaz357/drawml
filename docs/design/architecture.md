@@ -45,6 +45,7 @@ flowchart TD
 | `core/rename.ts`                  | Finds ids in text with their definitions and uses, and pairs up nodes whose id changed                    |
 | `core/history.ts`                 | Remembers ids changed with Rename Symbol until the diagram is synced                                      |
 | `core/complete.ts`                | Finds where an id is being written, and the ids to suggest                                                |
+| `core/align.ts`                   | Lines up the indentation and columns of the text, changing only spaces                                    |
 | `core/symbols.ts`                 | Lists pages, groups and shapes, nested as written                                                         |
 | `core/trace.ts`                   | Collects the satisfy and verify partners of each requirement and builds the list                          |
 | `core/links.ts`                   | Matches lines of the text with shapes and connectors in the diagram                                       |

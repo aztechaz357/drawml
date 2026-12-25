@@ -254,6 +254,14 @@ UT-PKG-07: "Groups and single packages turn into packages with contents, keeping
 UT-PKG-08: "Putting a shape into a package in the diagram turns its line into a group with @package"
 UT-PKG-09: "Changing the frame in the diagram adds or removes only @package"
 UT-PKG-10: "Taking everything out turns the package back into a single shape"
+UT-FMT-01: "Indentation and labels line up, and comments, blank lines and the order of lines stay"
+UT-FMT-02: "Shapes and arrows line up only where they already did"
+UT-FMT-03: "Adding a line changes only lines in the same block"
+UT-FMT-04: "Lines with mistakes stay as they are, and indentation stays when braces do not match"
+UT-FMT-05: "Spaces inside labels and rows do not change"
+UT-FMT-06: "Pages are formatted one by one, and line endings stay"
+UT-FMT-07: "However the spaces are, formatting changes neither the content nor the diagram, and formatting again changes nothing"
+UT-FMT-08: "Text created from a diagram and the examples in the README are already formatted"
 SIT-19: An id leads to its definition and its uses on the same page
 UT-FIX-01: A misspelled shape or relationship with a close match can be fixed by changing only that part
 UT-FIX-02: Offers no fix without a close match, or for other mistakes
@@ -366,3 +374,4 @@ SIT-37: "Several shapes renamed and relabeled at once stay in place in an open D
 SIT-38: "The list of requirements opens without changing or saving anything, and says so when the text has errors"
 SIT-39: "Selecting a requirement in the list goes to its line, and running the command again updates the list"
 SIT-40: "In Draw.io, shapes are inside a package written as text, and moving its frame moves them too"
+SIT-41: "Format Document lines up the text, and the diagram does not change when it is saved"

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.33.0 (2026-12-26)
+
+- "Format Document" lines up the indentation and labels. Only spaces change, so the diagram stays the same, and lines with mistakes are left as they are
+- `@shape` and arrows are lined up only where they already were. Lines are aligned in blocks separated by blank lines, and text created from a diagram now follows the same rule
+
 ## 0.32.0 (2026-12-26)
 
 - UML packages with shapes inside can be written as `group sales [Sales] @package { … }`. New ones look like the package in the UML 2.5 palette of Draw.io, with the name in the tab, and the shapes inside move with the frame

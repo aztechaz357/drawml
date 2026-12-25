@@ -80,6 +80,9 @@ requirements:
       - id: SPEC-VSC-026
         text: "コマンドで、要求の一覧をテキストの横に開く。保存前の変更も含め、選ぶと要求を定義した行に移る。書き間違いがあれば、一覧にできないことを知らせる。テキストと図は書き換えず、保存もしない"
         text_en: "A command opens the list of requirements beside the text, including unsaved changes. Selecting one goes to the line that defines it. If the text has errors, say that the list cannot be made. Do not change or save the text or the diagram"
+      - id: SPEC-VSC-027
+        text: "VS Code の「ドキュメントのフォーマット」で、テキストの字下げと桁をそろえる。変わった行だけを書き換え、図は変えない"
+        text_en: "Format Document in VS Code lines up the indentation and columns of the text. Only the lines that change are rewritten, and the diagram does not change"
       - id: SPEC-VSC-009
         text: "@ を打つと、使える形とアイコンの名前を候補に出す"
         text_en: "Typing @ lists the shapes and icons that can be used"

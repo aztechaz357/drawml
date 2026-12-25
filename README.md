@@ -21,7 +21,7 @@ group backend [Backend Cluster] {
 
 client -> api  : HTTPS
 api    -> auth : Verify JWT
-api   --> db   : SQL queries
+api    --> db  : SQL queries
 ```
 
 The diagram created from [examples/web-service.drawml](examples/web-service.drawml):
@@ -64,6 +64,8 @@ Unreadable ids such as `sXNEu…-1` are replaced with ids based on the labels. T
 
 **See what an id is**: press F12 on an id in an arrow or a group to go to the line that defines it. Hold Ctrl (Cmd on Mac) and hover over the id to peek at it without moving. Press Shift+F12 to list everywhere the id is used.
 
+**Tidy the text**: press Shift+Alt+F (Shift+Option+F on Mac), or right-click and choose "Format Document", to line up the indentation and the labels. `@shape` and arrows are lined up only where you had already done so. Lines are aligned in blocks separated by blank lines, so distant lines do not change. Only spaces change, and the diagram stays the same. Lines with mistakes are left as they are. To do this on every save, turn on `editor.formatOnSave` in the VS Code settings.
+
 **Fix a misspelling**: if a shape or relationship name has a close match, press Ctrl+. (Cmd+. on Mac) on the underline to change it to that name.
 
 ## Syntax
@@ -88,10 +90,10 @@ Shapes: `rect` `rounded` `ellipse` `diamond` `hexagon` `cylinder` `cloud` `actor
 `start` and `end` are the start and end points, with the label shown below. `subprocess` is a predefined process, a box with double lines at the sides. A state machine looks like this:
 
 ```text
-begin   []  @start
+begin   []         @start
 idle    [Idle]     @rounded
 running [Running]  @rounded
-done    []  @end
+done    []         @end
 
 begin -> idle
 idle -> running : start
@@ -129,7 +131,7 @@ web -> api
 
 === Inside the API
 api   [API Server]
-cache [Cache]       @cylinder
+cache [Cache]  @cylinder
 
 api -> cache
 ```
@@ -145,8 +147,8 @@ Write `@aws.` or `@azure.` and the service name. About 1,000 icons are available
 
 ```text
 group vpc [VPC] {
-  fn [Order Function] @aws.lambda
-  db [Orders]         @aws.dynamodb
+  fn [Order Function]  @aws.lambda
+  db [Orders]          @aws.dynamodb
 }
 
 fn -> db
@@ -159,12 +161,12 @@ Draw.io draws the icons. drawml only writes their names into the diagram, so an 
 Inside a requirement, write one `id:` line and one `text:` line. `R1` is the name used by arrows, and `id:` is the requirement number shown in the diagram. Write a line break as `\n`.
 
 ```text
-R1 [Hold speed] @requirement {
+R1    [Hold speed]  @requirement {
   id: REQ-001
   text: Hold 3000 rpm at rated load
 }
-T1    [Speed Test] @testCase
-Motor [Motor]      @block
+T1    [Speed Test]  @testCase
+Motor [Motor]       @block
 
 Motor -satisfy-> R1
 T1    -verify->  R1
@@ -195,13 +197,13 @@ Requirements and test cases placed from the SysML palette of Draw.io are read in
 Write one attribute or operation per line. A line with only `--` is a dividing line.
 
 ```text
-Dog [Dog] @class {
+Dog    [Dog]  @class {
   + name: String
   # age: int
   --
   + bark(): void
 }
-Animal [<<interface>>\nAnimal] @class
+Animal [<<interface>>\nAnimal]  @class
 ```
 
 Everything between `{` and `}` is a row of the class, so a line starting with `#` is a protected member, not a comment. Leave out the braces when there are no rows.
@@ -213,12 +215,12 @@ Adding, deleting or reordering lines does the same to the rows in the diagram, a
 Read them from left to right: `Dog -inherit-> Animal` means that Dog inherits from Animal.
 
 ```text
-Animal [Animal] @class
-Dog    [Dog]    @class
-Tail   [Tail]   @class
+Animal [Animal]  @class
+Dog    [Dog]     @class
+Tail   [Tail]    @class
 
 Dog -inherit-> Animal
-Dog -compose-> Tail   : 1
+Dog -compose-> Tail : 1
 ```
 
 | Relationship | How to write it              | In the diagram                    |
@@ -235,7 +237,7 @@ They can also be written the other way round, as in `part <-compose- whole`. Lin
 Write one column per line. A key such as `PK`, `FK1` or `PK,FK1` at the start goes into the left cell of the row.
 
 ```text
-Order [Order] @table {
+Order [Order]  @table {
   PK  id
   FK1 customer_id
   # including tax
