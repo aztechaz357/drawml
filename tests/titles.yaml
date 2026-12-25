@@ -229,6 +229,15 @@ UT-SYM-03: Lists the parts that can be read even when there are mistakes
 SIT-18: Pages, groups and shapes appear in the VS Code outline
 UT-REN-09: Collects where the id at the cursor is written on the same page, separating the definition from its uses
 UT-REN-10: "Without a label, shapes match only if their shape is also the same"
+UT-REN-11: "After Rename Symbol, the position, look and lines stay even if the label and group change too"
+UT-REN-12: "If the new id is used in the diagram, both shapes are kept"
+UT-REN-13: "Renames that swap ids, or reuse the id of a deleted shape, reach the right shapes"
+UT-REN-14: "While the text is unsaved, the diagram keeps its ids, and the next save applies the rename"
+UT-REN-15: "Successive renames are joined, and undone renames are not used"
+UT-REN-16: "Undoing after a save keeps the shape, and a node of the same name written by hand is a different one"
+UT-REN-17: "Renames are kept for each page, and follow changes to the headings"
+UT-REN-18: "Renames can be saved and restored, and one that was cancelled is not remembered"
+UT-REN-19: "Reusing a freed id for another shape does not mix the shapes up"
 SIT-19: An id leads to its definition and its uses on the same page
 UT-FIX-01: A misspelled shape or relationship with a close match can be fixed by changing only that part
 UT-FIX-02: Offers no fix without a close match, or for other mistakes
@@ -336,3 +345,5 @@ SIT-32: "Shapes make room in an open Draw.io editor, which does not write them b
 SIT-33: "The command rearranges the page at the cursor, or the page picked from a list, and the button undoes it"
 SIT-34: "The page in view in Draw.io is rearranged in the open editor, which does not write it back"
 SIT-35: "Bold and colored words stay in an open Draw.io editor after the label is edited in the text"
+SIT-36: "After F2, the label can be changed before saving, and undone or discarded renames are not applied"
+SIT-37: "Several shapes renamed and relabeled at once stay in place in an open Draw.io editor"

@@ -40,14 +40,27 @@ export interface PullResult {
  * base がなければ、今のテキストを base とみなし、削除だけを止める。
  * text に書き間違いがあってはならない。
  * isDraft なら、テキストで変えた id を図に付け替えない。保存したときに付け替える。
+ * asked は、人が「シンボルの名前変更」で変えた id。
  */
 // @trace SPEC-PUL-006 SPEC-PUL-007
-export function pull(source: string, text: string, base?: string, isDraft = false): PullResult {
+export function pull(
+  source: string,
+  text: string,
+  base?: string,
+  isDraft = false,
+  asked: ReadonlyMap<string, string> = new Map(),
+): PullResult {
   const current = parse(text).diagram;
   const written = base === undefined ? current : parse(base).diagram;
   const file = DrawioFile.parse(source);
   // 図の側を先に新しい id にそろえると、後は id が変わっていないのと同じに扱える
-  const moved = new Map([...findRenames(written, current)].filter(([, id]) => !file.cells.has(id)));
+  const { known: certain, aside } = trusted(file, written, current, asked);
+  const moved = new Map(
+    [...findRenames(written, current, certain)].filter(
+      ([from, id]) => certain.has(from) || !file.cells.has(id),
+    ),
+  );
+  if (aside.size > 0) file.rename(aside);
   const isMoved = [...moved.keys()].some((id) => file.cells.has(id));
   if (isMoved) file.rename(moved);
   const balls = writtenBalls(file, current);
@@ -67,7 +80,7 @@ export function pull(source: string, text: string, base?: string, isDraft = fals
   const broken = parse(merged.text).errors.length > 0;
   return {
     text: broken ? text : merged.text,
-    xml: renamed.size > 0 || (isMoved && !isDraft) ? file.serialize() : source,
+    xml: renamed.size + aside.size > 0 || (isMoved && !isDraft) ? file.serialize() : source,
     base: format(
       isDraft
         ? readDiagram(
@@ -80,6 +93,39 @@ export function pull(source: string, text: string, base?: string, isDraft = fals
     ),
     conflicts: broken ? [t().cannotExpress] : merged.conflicts,
   };
+}
+
+/**
+ * 人が変えた id のうち、確かに使えるもの（known）。
+ *
+ * 新しい id が図でほかのものに使われていれば、そちらを空いている id に移して、上書きを防ぐ。
+ * テキストで消したものは known に、図で足したものは aside に入れる。
+ */
+// @trace SPEC-PAT-042
+function trusted(
+  file: DrawioFile,
+  written: Diagram,
+  current: Diagram,
+  asked: ReadonlyMap<string, string>,
+): { known: Map<string, string>; aside: Map<string, string> } {
+  const [old, now] = [index(written), index(current)];
+  const isUsable = ([from, to]: [string, string]) => {
+    const [cell, other] = [file.cells.get(from), file.cells.get(to)];
+    const isFree = !other || other.isVertex || other.isEdge;
+    return old.has(from) && now.has(to) && (!cell || cell.isVertex) && isFree;
+  };
+  const pairs = [...asked].filter(isUsable);
+  const known = new Map(pairs);
+  const aside = new Map<string, string>();
+  const used = new Set([...file.cells.keys(), ...old.keys(), ...now.keys()]);
+  for (const [, to] of pairs) {
+    if (known.has(to) || !(file.cells.has(to) || old.has(to))) continue;
+    let n = 2;
+    while (used.has(`${to}_${n}`)) n++;
+    used.add(`${to}_${n}`);
+    (old.has(to) ? known : aside).set(to, `${to}_${n}`);
+  }
+  return { known, aside };
 }
 
 const index = (d: Diagram) => new Map(d.nodes.map((n) => [n.id, n]));

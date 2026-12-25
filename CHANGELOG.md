@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.30.0 (2026-12-25)
+
+- After changing an id with F2 (Rename Symbol), you can also change its label or group before saving, and the shape keeps its position, size, colors and arrows. Until now, you had to save in between
+- If the new id is already used by a shape added in the diagram, both shapes are kept, and the one added in the diagram gets another id
+- Undoing or discarding the rename also undoes this
+
 ## 0.29.0 (2026-12-25)
 
 - Editing a label in the text keeps bold, color, underline and other formatting on the parts that did not change. Text added inside formatting takes it on, and text added at its edge does not. Until now, formatting on part of a label was removed

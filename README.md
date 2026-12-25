@@ -308,7 +308,7 @@ For details, see the [documentation site](https://aztechaz357.github.io/drawml/)
 - Deleting rows from a class or a table does not move the shapes below back up. Move them in Draw.io, or rearrange the page
 - Rearranging a page resets the waypoints and fixed connection points of its arrows. Lines with an unattached end do not move
 - Linking the selection between the text and the diagram is meant for local use. It may not work over remote connections (SSH, WSL and so on) or when Draw.io Integration is set to use the online editor
-- Changing an id keeps the shape only if its label and group stay the same. If you change them together, save once in between
+- If you change an id with F2 (Rename Symbol), you can go on to change the label or the group, and the shape keeps its position and look. There is no need to save in between. If you retype an id by hand, the shape is kept only if its label and group stay the same. To change them together that way, save once in between
 
 ## Display language
 
