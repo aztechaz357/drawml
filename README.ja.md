@@ -21,7 +21,7 @@ group backend [Backend Cluster] {
 
 client -> api  : HTTPS
 api    -> auth : JWT 検証
-api   --> db   : SQL クエリ
+api    --> db  : SQL クエリ
 ```
 
 [examples/web-service.ja.drawml](examples/web-service.ja.drawml) から作った図:
@@ -63,6 +63,8 @@ Draw.io で図を編集して保存すると、`foo.drawml` に入ります。
 **目的の場所を探す**: エクスプローラーの「アウトライン」とパンくずに、ページ・グループ・図形が入れ子で出ます。選ぶと、定義した行に移ります。エディターで Ctrl+Shift+O（Mac は Cmd+Shift+O）を押すと、名前で絞り込めます。
 
 **id が何かを確かめる**: 矢印やグループの中の id で F12 を押すと、定義した行に移ります。Ctrl（Mac は Cmd）を押しながら id にカーソルを重ねると、移らずに中身を見られます。Shift+F12 で、その id を使っている場所を一覧できます。
+
+**テキストを整える**: Shift+Alt+F（Mac は Shift+Option+F）を押すか、右クリックの「ドキュメントのフォーマット」を選ぶと、字下げとラベルの桁がそろいます。`@形` と矢印の桁は、そろえて書いてあるところだけをそろえ直します。桁は空行までのまとまりごとにそろえるので、離れた行は変わりません。変わるのは空白だけで、図も変わりません。書き間違いのある行はそのまま残ります。保存のたびに整えるには、VS Code の設定で `editor.formatOnSave` を入れます。
 
 **書き間違いを直す**: 形や関係の名前に近い候補があれば、波線の上で Ctrl+.（Mac は Cmd+.）を押すと、その名前に直せます。
 
@@ -145,8 +147,8 @@ api -> cache
 
 ```text
 group vpc [VPC] {
-  fn [注文処理] @aws.lambda
-  db [注文]     @aws.dynamodb
+  fn [注文処理]  @aws.lambda
+  db [注文]      @aws.dynamodb
 }
 
 fn -> db
@@ -159,12 +161,12 @@ fn -> db
 要求は、中に `id:` と `text:` を 1 行ずつ書きます。`R1` は矢印で使う名前、`id:` は図に出る要求の番号です。改行は `\n` と書きます。
 
 ```text
-R1 [回転数を保つ] @requirement {
+R1    [回転数を保つ]  @requirement {
   id: REQ-001
   text: 定格負荷で 3000 rpm を保つ
 }
-T1    [回転数試験] @testCase
-Motor [モーター]   @block
+T1    [回転数試験]    @testCase
+Motor [モーター]      @block
 
 Motor -satisfy-> R1
 T1    -verify->  R1
@@ -195,13 +197,13 @@ Draw.io の SysML パレットから置いた要求とテストケースも、�
 属性と操作を 1 行ずつ書きます。`--` だけの行は区切り線です。
 
 ```text
-Dog [Dog] @class {
+Dog    [Dog]  @class {
   + name: String
   # age: int
   --
   + bark(): void
 }
-Animal [<<interface>>\nAnimal] @class
+Animal [<<interface>>\nAnimal]  @class
 ```
 
 `{` と `}` の間は、すべてクラスの行です。`#` で始まる行も、コメントではなく protected の属性や操作になります。行がなければ `{ }` は要りません。
@@ -213,12 +215,12 @@ Animal [<<interface>>\nAnimal] @class
 左から右へ読みます。`Dog -inherit-> Animal` は「Dog は Animal を継承する」です。
 
 ```text
-Animal [Animal] @class
-Dog    [Dog]    @class
-Tail   [Tail]   @class
+Animal [Animal]  @class
+Dog    [Dog]     @class
+Tail   [Tail]    @class
 
 Dog -inherit-> Animal
-Dog -compose-> Tail   : 1
+Dog -compose-> Tail : 1
 ```
 
 | 関係           | 書き方                               | 図での形             |
@@ -235,7 +237,7 @@ Dog -compose-> Tail   : 1
 列を 1 行ずつ書きます。先頭に `PK`・`FK1`・`PK,FK1` のような印を付けると、図の左の欄に入ります。
 
 ```text
-Order [注文] @table {
+Order [注文]  @table {
   PK  id
   FK1 customer_id
   # 税込み

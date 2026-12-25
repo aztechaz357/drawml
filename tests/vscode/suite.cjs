@@ -300,6 +300,38 @@ const tests = {
     assert.equal(doc.getText(), 'a [A]  @cylinder\nb [B] @xyzxyzxyz\na -satisfy-> b\n');
   },
 
+  // @verifies SPEC-VSC-027
+  async 'SIT-41 「ドキュメントのフォーマット」で桁がそろい、保存しても図は変わらない'() {
+    writeFileSync(path('format.drawml'), 'x [X]\n');
+    const doc = await open('format.drawml');
+    const messy = '# memo\na[Alpha]@cylinder\n\n  longer   [L]\n b [B]\n\na->b\n';
+    await replace(doc, 'x [X]\n', messy);
+    await doc.save();
+    await until(() => existsSync(path('format.drawio')), '図ができる');
+    const before = read('format.drawio');
+    const tidy = '# memo\na [Alpha]  @cylinder\n\nlonger [L]\nb      [B]\n\na -> b\n';
+    await vscode.commands.executeCommand('editor.action.formatDocument');
+    await until(() => doc.getText() === tidy, '桁がそろう');
+    await doc.save();
+    await new Promise((r) => setTimeout(r, 1000));
+    assert.equal(read('format.drawio'), before);
+    assert.equal(doc.getText(), tidy);
+
+    // 保存時に整えるかどうかは、VS Code の設定に任せる
+    const settings = vscode.workspace.getConfiguration('editor');
+    await settings.update('formatOnSave', true, vscode.ConfigurationTarget.Global);
+    try {
+      await replace(doc, 'a -> b\n', 'a   ->  longer\n');
+      await doc.save();
+      const saved = tidy.replace('a -> b', 'a -> longer');
+      await until(() => read('format.drawml') === saved, '整えて保存する');
+      await until(() => read('format.drawio').includes('target="longer"'), '図に入る');
+      assert.equal(doc.getText(), saved);
+    } finally {
+      await settings.update('formatOnSave', undefined, vscode.ConfigurationTarget.Global);
+    }
+  },
+
   // @verifies SPEC-VSC-005
   async 'SIT-06 図を保存すると、コメントを残したまま .drawml に入る'() {
     const doc = await open('web-service.drawml');
