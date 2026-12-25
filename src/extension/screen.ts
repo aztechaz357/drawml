@@ -10,6 +10,8 @@ export interface ScreenConfig {
   marks: string;
   /** 選んだものを送るアドレス。 */
   picked: string;
+  /** 見ているページを送るアドレス。 */
+  page: string;
 }
 
 /** 画面の中にあるもののうち、使うところだけ。 */
@@ -40,7 +42,7 @@ declare const EventSource: new (
 ) => { onmessage: ((event: { data: string }) => void) | null };
 
 /** Draw.io の画面の中で動く。文字列にして渡すので、外にあるものは使えない。 */
-function plugin({ marks, picked }: ScreenConfig): void {
+function plugin({ marks, picked, page }: ScreenConfig): void {
   Draw.loadPlugin((ui) => {
     const { graph } = ui.editor;
     let wanted: Marks = [];
@@ -48,8 +50,19 @@ function plugin({ marks, picked }: ScreenConfig): void {
     let isWaiting = false;
     const pageNow = () => Math.max(0, (ui.pages ?? []).indexOf(ui.currentPage));
 
+    let told = -1;
+    const tellPage = () => {
+      const now = pageNow();
+      if (now === told) return;
+      told = now;
+      fetch(page, { method: 'POST', body: JSON.stringify(now) }).catch(() => {
+        told = -1;
+      });
+    };
+
     const draw = () => {
       isWaiting = false;
+      tellPage();
       for (const mark of shown) mark.destroy();
       shown = [];
       for (const id of wanted.find((m) => m.page === pageNow())?.ids ?? []) {

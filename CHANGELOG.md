@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.28.0 (2026-12-25)
+
+- The new command "Rearrange Shapes on This Page" lays out the open page by the same rules as a new diagram and reroutes its arrows. Sizes, colors, labels and other pages do not change, except that groups are fitted to their contents. "Undo" in the notification brings everything back
+- Locked shapes stay where they are. Shapes placed on another shape, and shapes grouped in Draw.io, move together
+
 ## 0.27.0 (2026-12-25)
 
 - When rows added to a class or a table would make it overlap the shapes below, those shapes now move down to make room, and a group is enlarged if needed. Shapes that do not overlap stay where they are

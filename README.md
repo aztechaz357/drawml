@@ -51,6 +51,8 @@ Use "Open Diagram to the Side" at the top right to see both at once. If there is
 
 **Reroute arrows**: when moving shapes has left arrows running across other shapes, run "Reroute Arrows That Cross Shapes" from the "…" menu at the top right or the Command Palette. Only those arrows change, to go around the shapes. "Undo" in the notification brings them back.
 
+**Rearrange a page**: when additions have left the layout untidy, run "Rearrange Shapes on This Page" from the "…" menu at the top right or the Command Palette. The shapes on the open page are laid out by the same rules as a new diagram, and the arrows are rerouted. Positions set in Draw.io change, but sizes, colors and labels do not, except that groups are fitted to their contents. "Undo" in the notification brings everything back. To keep a shape in place, lock it in Draw.io.
+
 **Start from an existing diagram**: right-click a `.drawio` file in the Explorer and choose "Create Text (.drawml) from Diagram".
 Unreadable ids such as `sXNEu…-1` are replaced with ids based on the labels. This also changes the `.drawio` file. Shapes without a label appear too, as in `cylinder []  @cylinder`, with an id based on the shape.
 
@@ -302,7 +304,8 @@ For details, see the [documentation site](https://aztechaz357.github.io/drawml/)
 
 - Text can set only 17 basic shapes, 3 shapes for SysML requirement diagrams, UML classes, ER tables, and the AWS and Azure icons. See [Other shapes](#other-shapes-uml-electrical-and-more)
 - Moving shapes does not reroute arrows automatically. Use the command "Reroute Arrows That Cross Shapes". Curved lines cannot be rerouted
-- Deleting rows from a class or a table does not move the shapes below back up. Move them in Draw.io
+- Deleting rows from a class or a table does not move the shapes below back up. Move them in Draw.io, or rearrange the page
+- Rearranging a page resets the waypoints and fixed connection points of its arrows. Lines with an unattached end do not move
 - Linking the selection between the text and the diagram is meant for local use. It may not work over remote connections (SSH, WSL and so on) or when Draw.io Integration is set to use the online editor
 - Changing an id keeps the shape only if its label and group stay the same. If you change them together, save once in between
 

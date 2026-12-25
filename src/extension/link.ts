@@ -25,6 +25,8 @@ export class SelectionLink implements vscode.Disposable {
   private address: Promise<string> | undefined;
   /** 図ごとの、つながっている画面。 */
   private readonly screens = new Map<string, Set<ServerResponse>>();
+  /** 図ごとの、画面で見ているページ（0 から）。 */
+  private readonly pages = new Map<string, number>();
   /** 最後にカーソルのあったテキスト。 */
   private editor: vscode.TextEditor | undefined;
   /** 最後に選んだのが図なら、テキストからの印は出さない。 */
@@ -69,12 +71,20 @@ export class SelectionLink implements vscode.Disposable {
       const address = await this.address;
       const query = `token=${this.token}&figure=${encodeURIComponent(uri.toString())}`;
       const to = (path: string) => `${address}/${path}?${query}`;
-      return [{ jsCode: pluginCode({ marks: to('marks'), picked: to('picked') }) }];
+      return [
+        { jsCode: pluginCode({ marks: to('marks'), picked: to('picked'), page: to('page') }) },
+      ];
     } catch (e) {
       console.error('drawml:', e);
       this.address = undefined;
       return [];
     }
+  }
+
+  /** 開いている画面で見ているページ（0 から）。分からなければ undefined。 */
+  // @trace SPEC-VSC-023
+  pageOf(figure: vscode.Uri): number | undefined {
+    return this.pages.get(figure.toString());
   }
 
   dispose(): void {
@@ -108,8 +118,11 @@ export class SelectionLink implements vscode.Disposable {
     // 画面のアドレスは開くたびに変わる。知らない相手は、合言葉で断っている
     res.setHeader('Access-Control-Allow-Origin', '*');
     if (req.method === 'GET' && pathname === '/marks') this.connect(figure, res);
-    else if (req.method === 'POST' && pathname === '/picked') this.receive(figure, req, res);
-    else res.writeHead(404).end();
+    else if (req.method === 'POST' && pathname === '/picked') {
+      this.receive(req, res, (body) => this.picked(vscode.Uri.parse(figure), body as Picked));
+    } else if (req.method === 'POST' && pathname === '/page') {
+      this.receive(req, res, (body) => this.pages.set(figure, Number(body)));
+    } else res.writeHead(404).end();
   }
 
   private connect(figure: string, res: ServerResponse): void {
@@ -119,6 +132,7 @@ export class SelectionLink implements vscode.Disposable {
       screens.delete(res);
       if (screens.size > 0) return;
       this.screens.delete(figure);
+      this.pages.delete(figure);
       // 画面を閉じたら、そこで選んでいたものの印も消す
       this.showLines(vscode.Uri.parse(figure), []);
     });
@@ -127,7 +141,11 @@ export class SelectionLink implements vscode.Disposable {
     this.refresh();
   }
 
-  private receive(figure: string, req: IncomingMessage, res: ServerResponse): void {
+  private receive(
+    req: IncomingMessage,
+    res: ServerResponse,
+    accept: (body: unknown) => void,
+  ): void {
     const chunks: Buffer[] = [];
     let size = 0;
     req.on('data', (chunk: Buffer) => {
@@ -137,7 +155,7 @@ export class SelectionLink implements vscode.Disposable {
     });
     req.on('end', () => {
       try {
-        this.picked(vscode.Uri.parse(figure), JSON.parse(Buffer.concat(chunks).toString()));
+        accept(JSON.parse(Buffer.concat(chunks).toString()));
         res.end();
       } catch (e) {
         console.error('drawml:', e);

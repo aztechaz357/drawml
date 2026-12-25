@@ -138,6 +138,9 @@ requirements:
       - id: SPEC-PAT-039
         text: "行を足したクラスや表が伸びて、下の図形に重なるようになったら、その図形だけを重ならないところまで下にずらす。グループからはみ出せば枠を広げる。もともと重なっていた図形、重ならない図形、鍵をかけた図形は動かさない。そのために図形の上を通るようになった矢印は、避けて引き直す"
         text_en: "When a class or a table grows and starts to overlap shapes below it, move only those shapes down until they are clear. Enlarge a group when its contents no longer fit. Do not move shapes that already overlapped, that do not overlap, or that are locked. Reroute arrows that cross a shape as a result"
+      - id: SPEC-PAT-040
+        text: "頼まれたときは、1 つのページの図形を、新しく作ったときと同じ規則で並べ直し、矢印を図形を避けて引き直す。ほかのページと、図形の大きさ・色・ラベル、矢印の見た目は変えない。グループは中身に合わせた大きさにする。鍵をかけた図形は動かさない。ほかの図形に載せた図形と、Draw.io でまとめた図形は、並びを保つ。もう並んでいれば、何も変えない"
+        text_en: "On request, lay out the shapes of one page by the same rules as a new diagram, and reroute arrows around the shapes. Do not change other pages, the size, color and label of shapes, or the look of arrows. Fit groups to their contents. Do not move locked shapes. Keep shapes placed on another shape, and shapes grouped in Draw.io, together. Change nothing if the page is already arranged"
       - id: SPEC-PAT-034
         text: "頼まれたときは、図形の上を通っている矢印だけを、避けて通るように引き直す。図形の位置、ほかの矢印、矢印の見た目とラベルは変えない。避けて通れない矢印と、曲線など引き直せない種類の矢印は、元のまま残して知らせる。鍵をかけた線には触らない"
         text_en: "On request, reroute only the arrows that cross a shape. Do not change the position of shapes, other arrows, or the look and labels of arrows. Leave arrows with no way around, and types that cannot be rerouted such as curves, as they are and tell the user. Do not touch locked lines"
