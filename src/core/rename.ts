@@ -56,14 +56,20 @@ function mentionsIn(lines: string[], first: number, page: number): Mention[] {
  *
  * 消えたノードと増えたノードのうち、ラベルと所属が同じものを、同じノードとみなす。ラベルがなければ、形も比べる。
  * 候補が複数あれば書いてある順に対応させ、数が合わなければ決められないので、別のものとする。
+ * known は、すでに分かっている付け替え。
  */
 // @trace SPEC-PAT-022
-export function findRenames(before: Diagram, after: Diagram): Map<string, string> {
-  const renames = new Map<string, string>();
+export function findRenames(
+  before: Diagram,
+  after: Diagram,
+  known: ReadonlyMap<string, string> = new Map(),
+): Map<string, string> {
+  const renames = new Map(known);
+  const taken = new Set(known.values());
   const ids = (d: Diagram) => new Set(d.nodes.map((n) => n.id));
   const [old, now] = [ids(before), ids(after)];
-  let removed = before.nodes.filter((n) => !now.has(n.id));
-  let added = after.nodes.filter((n) => !old.has(n.id));
+  let removed = before.nodes.filter((n) => !now.has(n.id) && !known.has(n.id));
+  let added = after.nodes.filter((n) => !old.has(n.id) && !taken.has(n.id));
   const keyOf = ({ group, label, shape, parent }: DiagramNode, isOld: boolean) =>
     JSON.stringify([
       group,

@@ -2,6 +2,7 @@ import { rearrange } from './arrange';
 import { DrawioError, DrawioFile, EMPTY } from './drawio';
 import { extract, readDiagram } from './extract';
 import { format } from './formatter';
+import type { Renames } from './history';
 import { t } from './messages';
 import type { Diagram } from './model';
 import { parse } from './parser';
@@ -312,13 +313,19 @@ export function pageAt(source: string, text: string, line: number): number | und
   return pairPages(source, text).find((p) => p.section.start === here?.start)?.page;
 }
 
-/** 図で変えたところだけを、ページごとにテキストへ取り込む。 */
+/** 図で変えたところだけを、ページごとにテキストへ取り込む。renames は、人が「シンボルの名前変更」で変えた id。 */
 // @trace SPEC-PUL-010
-export function pullBook(source: string, text: string, base?: string, isDraft = false): PullResult {
+export function pullBook(
+  source: string,
+  text: string,
+  base?: string,
+  isDraft = false,
+  renames: Renames = new Map(),
+): PullResult {
   const { preamble, sections } = splitText(text);
   if (!isPaged(sections)) {
     const old = base === undefined ? undefined : firstPageOf(source, base);
-    return onFirstPage(source, (file) => pull(file, text, old, isDraft));
+    return onFirstPage(source, (file) => pull(file, text, old, isDraft, renames.get(0)));
   }
   const book = Book.parse(source);
   const figure = book.pages.map(entryOfPage);
@@ -397,7 +404,7 @@ export function pullBook(source: string, text: string, base?: string, isDraft = 
       return;
     }
     const body = bodyOf(mine);
-    const pulled = pull(alone(page), body, was && bodyOf(was), isDraft);
+    const pulled = pull(alone(page), body, was && bodyOf(was), isDraft, renames.get(c as number));
     restore(page, pulled.xml);
     if (pulled.text !== body) mine.lines = pulled.text.split(/\r?\n/);
     conflicts.push(...pulled.conflicts.map((m) => `${page.name}: ${m}`));

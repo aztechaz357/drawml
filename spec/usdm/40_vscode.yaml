@@ -71,6 +71,9 @@ requirements:
       - id: SPEC-VSC-023
         text: "テキストか図を開いて実行するコマンドで、開いているページを並べ直す。テキストではカーソルのあるページ、図では画面で見ているページとし、分からなければ選んでもらう。通知のボタンで元に戻せるようにする。その後に図が変わっていれば、戻さずに知らせる。図が保存前なら、並べ直しても保存しない"
         text_en: "A command that runs with the text or the diagram open rearranges the open page: the one at the cursor in the text, or the one in view in the diagram. Ask if it is unknown. Provide a button to undo it. If the diagram has changed since then, do not undo it and say so. If the diagram had unsaved changes, do not save it"
+      - id: SPEC-VSC-024
+        text: "「シンボルの名前変更」で変えた id を、図とそろえるまでページごとに覚える。続けて変えた名前はつなげ、元に戻した変更と、保存せずに捨てた変更は使わない"
+        text_en: "Remember ids changed with Rename Symbol for each page until the diagram is synced. Join successive renames, and do not use renames that were undone or discarded without saving"
       - id: SPEC-VSC-009
         text: "@ を打つと、使える形とアイコンの名前を候補に出す"
         text_en: "Typing @ lists the shapes and icons that can be used"

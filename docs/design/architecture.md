@@ -43,6 +43,7 @@ flowchart TD
 | `core/sections.ts`                | Splits the text into pages at `===` headings                                                              |
 | `core/pages.ts`                   | Cuts the diagram into pages, runs extract, patch and pull on one page at a time, and puts the result back |
 | `core/rename.ts`                  | Finds ids in text with their definitions and uses, and pairs up nodes whose id changed                    |
+| `core/history.ts`                 | Remembers ids changed with Rename Symbol until the diagram is synced                                      |
 | `core/complete.ts`                | Finds where an id is being written, and the ids to suggest                                                |
 | `core/symbols.ts`                 | Lists pages, groups and shapes, nested as written                                                         |
 | `core/links.ts`                   | Matches lines of the text with shapes and connectors in the diagram                                       |
@@ -123,5 +124,5 @@ Rules:
 - Moving shapes does not reroute arrows automatically; there is a command for it. Whether an arrow crosses a shape is, in rare cases, misjudged when its connection points are fixed and it takes a long way around
 - Rearranging does not move lines with an unattached end, and it releases fixed connection points of arrows
 - Arrows enclosed on all sides, and arrows whose path cannot be set with waypoints such as curves, are left to Draw.io's automatic routing
-- Changing an id together with the label or the group makes it a different node
+- Changing an id together with the label or the group, without Rename Symbol, makes it a different node
 - Linking the selection relies on a mechanism that Draw.io Integration does not document (`isDrawioExtension`). If it stops working, only the linking stops. It has not been checked over remote connections, and is not expected to work with the online editor

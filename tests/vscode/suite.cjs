@@ -777,6 +777,58 @@ tests['SIT-33 カーソルのあるページか選んだページを並べ直し
   await vscode.commands.executeCommand('notifications.clearAll');
 };
 
+/** F2 で名前を変える。 */
+async function renameAt(doc, line, column, name) {
+  const at = new vscode.Position(line, column);
+  const command = 'vscode.executeDocumentRenameProvider';
+  await vscode.workspace.applyEdit(
+    await vscode.commands.executeCommand(command, doc.uri, at, name),
+  );
+}
+
+// @verifies SPEC-VSC-024 SPEC-PAT-042
+tests['SIT-36 F2 の後にラベルも変えて保存でき、取り消した名前は反映しない'] = async () => {
+  await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+  writeFileSync(path('f2.drawml'), 'b [B]\n');
+  const doc = await open('f2.drawml');
+  await replace(doc, 'b [B]\n', 'api [API]\nb [B]\napi -> b\n');
+  await doc.save();
+  await until(() => existsSync(path('f2.drawio')), '図ができる');
+  const figure = await vscode.workspace.openTextDocument(path('f2.drawio'));
+  await replace(figure, 'x="40" y="40"', 'x="70" y="310"');
+  await figure.save();
+  const before = read('f2.drawio');
+
+  // 元に戻してから、ラベルだけを変える
+  await vscode.window.showTextDocument(doc);
+  await renameAt(doc, 0, 0, 'gone');
+  await vscode.commands.executeCommand('undo');
+  assert.match(doc.getText(), /^api \[API\]/);
+  await replace(doc, '[API]', '[API2]');
+  await doc.save();
+  await until(() => read('f2.drawio') === before.replace('"API"', '"API2"'), 'ラベルだけが変わる');
+
+  // 変えたことを捨てて、開いたときの内容に戻す
+  await renameAt(doc, 0, 0, 'gone');
+  await vscode.commands.executeCommand('workbench.action.files.revert');
+  await until(() => !doc.isDirty && doc.getText().startsWith('api '), '捨てる');
+
+  // 続けて変えて、ラベルも変えてから、1 度だけ保存する
+  await renameAt(doc, 0, 0, 'service');
+  await renameAt(doc, 2, 0, 'orders');
+  await replace(doc, '[API2]', '[注文 API]');
+  await doc.save();
+  const after = before.replace('value="API"', 'value="注文 API"').replaceAll('="api"', '="orders"');
+  await until(() => read('f2.drawio') === after, 'id とラベルだけが変わる');
+  assert.equal(doc.getText(), 'orders [注文 API]\nb [B]\norders -> b\n');
+
+  // 保存した後で元に戻しても、位置が残る
+  for (let i = 0; i < 3; i++) await vscode.commands.executeCommand('undo');
+  assert.match(doc.getText(), /^api \[API2\]/);
+  await doc.save();
+  await until(() => read('f2.drawio') === before.replace('"API"', '"API2"'), '元に戻る');
+};
+
 // @verifies SPEC-VSC-020
 tests['SIT-24 コマンドで矢印を引き直し、通知のボタンで元に戻せる'] = async () => {
   const reroute = () => vscode.commands.executeCommand('drawml.reroute');
@@ -1361,6 +1413,49 @@ if (process.env.DRAWIO_EXTENSION) {
     await new Promise((r) => setTimeout(r, 1500));
     assert.ok(figure.getText().includes(label('tomorrow').replace(' due', ' is due')));
     assert.equal(doc.getText(), 'a [Order is due tomorrow]\n');
+    screen.close();
+  };
+
+  // @verifies SPEC-VSC-024 SPEC-PAT-042
+  tests['SIT-37 まとめて名前とラベルを変えても、Draw.io の画面で図形が動かない'] = async () => {
+    await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+    writeFileSync(path('names.drawml'), 'a [A]\n');
+    const doc = await open('names.drawml');
+    await replace(doc, 'a [A]\n', 'a [Aaa]\nb [Bbb]\nc [Ccc]\na -> b\nb -> c\n');
+    await doc.save();
+    await until(() => existsSync(path('names.drawio')), '図ができる');
+    const figure = await vscode.workspace.openTextDocument(path('names.drawio'));
+    const source = figure.getText();
+    await replace(figure, source, source.replace('x="40" y="40"', 'x="100" y="250"'));
+    await figure.save();
+    const [type, beside] = ['hediet.vscode-drawio-text', vscode.ViewColumn.Beside];
+    await vscode.commands.executeCommand('vscode.openWith', figure.uri, type, beside);
+    await new Promise((r) => setTimeout(r, 6000)); // 画面の読み込みを待つ
+    const screen = await openedDrawio();
+    const places = async (labels) =>
+      Promise.all(
+        labels.map(async (label) => {
+          const at = await screen.find(label);
+          return at && [Math.round(at.x), Math.round(at.y)];
+        }),
+      );
+    const old = await places(['Aaa', 'Bbb', 'Ccc']);
+    assert.ok(old.every(Boolean));
+    const [names, labels] = [
+      ['web', 'orders', 'db'],
+      ['Xxx', 'Yyy', 'Zzz'],
+    ];
+    for (const [i, name] of names.entries()) await renameAt(doc, i, 0, name);
+    for (const [i, was] of ['Aaa', 'Bbb', 'Ccc'].entries()) await replace(doc, was, labels[i]);
+    await doc.save();
+    await untilAsync(() => screen.find('Zzz'), '画面に新しいラベルが出る');
+    assert.deepEqual(await places(labels), old);
+    await screenshot('names.png');
+    const written = figure.getText();
+    await new Promise((r) => setTimeout(r, 1500));
+    assert.equal(figure.getText(), written, '画面が図を書き戻さない');
+    for (const name of names) assert.ok(written.includes(`id="${name}"`));
+    assert.ok(!written.includes('id="a"'));
     screen.close();
   };
 }

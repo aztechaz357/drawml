@@ -38,6 +38,9 @@ requirements:
       - id: SPEC-PAT-022
         text: id を書き換えても、ラベルと所属が同じなら同じ図形とみなし（ラベルがなければ形も比べる）、位置・見た目・つながる線を残す。図の id は新しい名前に付け替える
         text_en: "If an id is changed but the label and parent stay the same, treat it as the same shape (without a label, the shape must match too). Keep its position, look and connected lines, and give the diagram the new id"
+      - id: SPEC-PAT-042
+        text: "「シンボルの名前変更」で変えた id は、ラベルや所属も変わっていても同じ図形とみなし、位置・見た目・つながる線を残す。新しい id が図でほかの図形に使われていれば、そちらを空いている id に付け替え、上書きしない"
+        text_en: "Treat a shape whose id was changed with Rename Symbol as the same shape even if its label or parent also changed, and keep its position, look and connected lines. If the new id is used by another shape in the diagram, give that one a free id instead of overwriting it"
       - id: SPEC-PAT-023
         text: -(o- と -o)- を書き換えると、丸の位置と線の道筋を残して、要求と提供を入れ替える。つなぐ相手とラベルも、同じ丸のまま変える
         text_en: "Changing between -(o- and -o)- swaps the required and provided sides, keeping the circle and the lines in place. The connected shapes and the label can also be changed on the same circle"

@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { completeId } from '../core/complete';
+import { hashOf, RenameHistory, type Saved } from '../core/history';
 import { ICONS } from '../core/icons';
 import { type LineEdit, lineEdits } from '../core/lines';
 import { t, useLanguage } from '../core/messages';
@@ -34,6 +35,7 @@ export function activate(context: vscode.ExtensionContext): Api {
   const problems = vscode.languages.createDiagnosticCollection(LANGUAGE);
   const sync = new Sync(context.workspaceState);
   const link = new SelectionLink();
+  const { renames } = sync;
   // Draw.io のアプリなど、VS Code の外での保存も拾う
   const figures = vscode.workspace.createFileSystemWatcher('**/*.{drawio,dio}', true, false, true);
   const check = (doc: vscode.TextDocument) => {
@@ -42,6 +44,7 @@ export function activate(context: vscode.ExtensionContext): Api {
   const opened = (doc: vscode.TextDocument) => {
     if (doc.languageId !== LANGUAGE) return;
     sync.remember(doc);
+    renames.open(doc);
     check(doc);
   };
 
@@ -49,8 +52,14 @@ export function activate(context: vscode.ExtensionContext): Api {
     problems,
     link,
     vscode.workspace.onDidOpenTextDocument(opened),
-    vscode.workspace.onDidChangeTextDocument((e) => check(e.document)),
-    vscode.workspace.onDidCloseTextDocument((doc) => problems.delete(doc.uri)),
+    vscode.workspace.onDidChangeTextDocument((e) => {
+      check(e.document);
+      renames.changed(e);
+    }),
+    vscode.workspace.onDidCloseTextDocument((doc) => {
+      problems.delete(doc.uri);
+      renames.close(doc.uri);
+    }),
     vscode.workspace.onDidSaveTextDocument((doc) => {
       if (doc.uri.scheme !== 'file') return;
       if (doc.languageId === LANGUAGE) return report(() => sync.run(doc.uri, true));
@@ -71,7 +80,7 @@ export function activate(context: vscode.ExtensionContext): Api {
     ),
     vscode.languages.registerRenameProvider(LANGUAGE, {
       prepareRename: (doc, position) => rangeOf(mentionAt(doc, position)),
-      provideRenameEdits: renameId,
+      provideRenameEdits: (doc, position, name) => renameId(doc, position, name, renames),
     }),
     vscode.languages.registerCodeActionsProvider(
       LANGUAGE,
@@ -192,13 +201,16 @@ function renameId(
   doc: vscode.TextDocument,
   position: vscode.Position,
   name: string,
+  renames: RenameMemory,
 ): vscode.WorkspaceEdit {
   const { id, page } = mentionAt(doc, position);
   const all = mentions(doc.getText()).filter((m) => m.page === page);
   if (!new RegExp(`^${ID_PATTERN}$`, 'u').test(name)) throw new Error(t().badId(name));
   if (name !== id && all.some((m) => m.id === name)) throw new Error(t().idInUse(name));
   const edit = new vscode.WorkspaceEdit();
-  for (const m of all) if (m.id === id) edit.replace(doc.uri, rangeOf(m), name);
+  const found = all.filter((m) => m.id === id);
+  for (const m of found) edit.replace(doc.uri, rangeOf(m), name);
+  if (name !== id) renames.of(doc).ask(plain(doc.getText()), found, name);
   return edit;
 }
 
@@ -428,11 +440,60 @@ function replacement(doc: vscode.TextDocument, edit: LineEdit): [vscode.Range, s
   return [new vscode.Range(from, last), lines.map((l) => `\n${l}`).join('')];
 }
 
+/** 開いているテキストごとの、名前の変更の記録。保存前のまま VS Code を閉じても、続きから使えるようにする。 */
+// @trace SPEC-VSC-024
+class RenameMemory {
+  private readonly histories = new Map<string, RenameHistory>();
+
+  constructor(private readonly memory: vscode.Memento) {}
+
+  open(doc: vscode.TextDocument): void {
+    this.of(doc);
+  }
+
+  of(doc: vscode.TextDocument): RenameHistory {
+    const key = doc.uri.toString();
+    const known = this.histories.get(key);
+    if (known) return known;
+    const text = plain(doc.getText());
+    const saved = this.memory.get<{ hash: string; steps: Saved }>(`renames:${key}`);
+    // 変更を捨てて開き直したときは、内容が違うので使わない
+    const isSame = saved?.hash === hashOf(text);
+    const history = new RenameHistory(text, isSame ? saved?.steps : undefined);
+    if (saved && !isSame) void this.memory.update(`renames:${key}`, undefined);
+    this.histories.set(key, history);
+    return history;
+  }
+
+  changed({ document, contentChanges, reason }: vscode.TextDocumentChangeEvent): void {
+    if (contentChanges.length === 0) return;
+    this.histories
+      .get(document.uri.toString())
+      ?.changed(plain(document.getText()), reason !== undefined);
+    this.save(document);
+  }
+
+  close(uri: vscode.Uri): void {
+    this.histories.delete(uri.toString());
+  }
+
+  save(doc: vscode.TextDocument): void {
+    const key = doc.uri.toString();
+    const steps = this.histories.get(key)?.save();
+    const name = `renames:${key}`;
+    if (!steps && this.memory.get(name) === undefined) return;
+    void this.memory.update(name, steps && { hash: hashOf(plain(doc.getText())), steps });
+  }
+}
+
 class Sync {
   private queue: Promise<void> = Promise.resolve();
   private isWriting = false;
+  readonly renames: RenameMemory;
 
-  constructor(private readonly memory: vscode.Memento) {}
+  constructor(private readonly memory: vscode.Memento) {
+    this.renames = new RenameMemory(memory);
+  }
 
   /** 前回反映したテキストの記憶がなければ、開いたときの内容を使う。 */
   remember(doc: vscode.TextDocument): void {
@@ -492,13 +553,15 @@ class Sync {
       status(`$(error) drawml: ${what}`);
       return true;
     }
+    const history = this.renames.of(doc);
+    const [renames, mark] = [history.renames(), history.mark()];
     const source = figure?.getText() ?? '';
     // ほかのアプリが保存している途中は、空に見えることがある。書き終わればまた呼ばれる
     if (source.trim() === '' && !isSavedByUser) return true;
     const pulled =
       source.trim() === ''
         ? { text, xml: source, base: undefined, conflicts: [] }
-        : pullBook(source, text, this.base(uri), isDraft);
+        : pullBook(source, text, this.base(uri), isDraft, renames);
     const patched = isDraft
       ? { xml: pulled.xml, changed: false, warnings: [], pushed: 0 }
       : patchBook(pulled.xml, pulled.text, pulled.base, isPushing());
@@ -518,6 +581,10 @@ class Sync {
       }
       const synced = isDraft && pulled.base !== undefined ? pulled.base : pulled.text;
       await this.setBase(uri, synced);
+      if (!isDraft) {
+        history.sync(mark);
+        this.renames.save(doc);
+      }
     } finally {
       this.isWriting = false;
     }
