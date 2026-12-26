@@ -134,7 +134,7 @@ describe('矢印の引き直し', () => {
         if (a && Math.hypot(a.x - p.x, a.y - p.y) < 1) return false;
         return !(a && b && Math.abs((p.x - a.x) * (b.y - a.y) - (p.y - a.y) * (b.x - a.x)) < 1);
       });
-    expect(cases.length).toBeGreaterThan(40);
+    expect(cases.length).toBeGreaterThan(100);
     for (const c of cases) {
       const points = c.points.map(([x, y]) => ({ x, y }));
       const line = corners(
@@ -147,5 +147,26 @@ describe('矢印の引き直し', () => {
         expect(Math.hypot(p.x - x, p.y - y), where).toBeLessThan(2);
       });
     }
+  });
+
+  // Draw.io は、曲がる数が増えても、相手に近い側から回り込む
+  // @verifies SPEC-PAT-034
+  it('UT-RRT-06 つなぐ位置を固定した矢印を、Draw.io が回り込むところで判定する', () => {
+    const style = `${ORTHOGONAL}exitX=1;exitY=0.5;entryX=0.75;entryY=1;`;
+    const diagram = (wall: [number, number, number, number]) =>
+      wrap(
+        [
+          box('s', 'S', [0, 80, 160, 50]),
+          box('t', 'T', [140, 180, 140, 80]),
+          box('wall', 'Wall', wall),
+          arrow('e', 's', 't', [], style),
+        ].join('\n'),
+      );
+    // t の左を回るので、左にある図形の上は通り、右にある図形の上は通らない
+    const [left, right] = [diagram([100, 200, 35, 30]), diagram([285, 200, 35, 30])];
+    const r = rerouteBook(left);
+    expect(r).toMatchObject({ moved: 1, left: 0 });
+    expect(isOver(r.xml, 'e')).toBe(false);
+    expect(rerouteBook(right)).toEqual({ xml: right, moved: 0, left: 0 });
   });
 });
