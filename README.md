@@ -4,7 +4,7 @@ English | [日本語](README.ja.md)
 
 [![CI](https://github.com/aztechaz357/drawml/actions/workflows/ci.yml/badge.svg)](https://github.com/aztechaz357/drawml/actions/workflows/ci.yml)
 
-A VS Code extension for editing **just the structure and labels** of Draw.io diagrams (`.drawio`) as lightweight text (`.drawml`).
+A VS Code extension for editing **just the structure and labels** of Draw.io diagrams (`.drawio`, `.drawio.svg`, `.drawio.png`) as lightweight text (`.drawml`).
 Save the text and the diagram updates. Save the diagram and the text updates. **Only what you changed** goes across.
 Positions, colors and line routing set in Draw.io stay as they are, and so do the comments and ordering in your text.
 
@@ -55,6 +55,8 @@ Use "Open Diagram to the Side" at the top right to see both at once. If there is
 
 **Start from an existing diagram**: right-click a `.drawio` file in the Explorer and choose "Create Text (.drawml) from Diagram".
 Unreadable ids such as `sXNEu…-1` are replaced with ids based on the labels. This also changes the `.drawio` file. Shapes without a label appear too, as in `cylinder []  @cylinder`, with an id based on the shape.
+
+**Edit a diagram shown in a README**: `foo.drawio.svg` and `foo.drawio.png` can be edited as text in the same way as `.drawio` files. Saving changes both the diagram inside and the picture you see. See [Diagrams in pictures](#diagrams-in-pictures-drawiosvg-drawiopng).
 
 **Connect shapes**: type `web -> ` and the ids you have defined are listed with their labels. You can search them by id or label.
 
@@ -116,6 +118,18 @@ GitHub Actions can catch commits that changed only the diagram or only the text:
 If anything differs, it prints lines such as `docs/foo.drawml:3: The label of "web" differs: text "Web", diagram "Site"` and exits with code 1. Only structure, labels and the collapsed state are compared, not positions, colors, comments, spacing or the order of lines. Text without page headings is compared with the first page only.
 
 To fix it, run `drawml apply` on the computer where the change was made. It remembers the previous text, so changes on either side are kept. On other computers the text wins, and changes made only in the diagram are lost. If the diagram is the correct one, edit the lines it names in the text instead.
+
+## Diagrams in pictures (.drawio.svg, .drawio.png)
+
+`.drawio.svg` and `.drawio.png` files are pictures with a Draw.io diagram inside. A README shows them as they are, and Draw.io can edit them.
+
+- Creating text from them needs nothing else. Edits saved in Draw.io reach the text too
+- **Changing them from the text needs the [Draw.io desktop app](https://github.com/jgraph/drawio-desktop/releases)**, which redraws the picture. This takes a few seconds on each save. Without the app, drawml tells you why and changes nothing
+- The app is found in the usual places. If yours is elsewhere, set the path of the program in the VS Code setting `drawml.drawioPath`, or in the environment variable `DRAWML_DRAWIO` for the command
+- The picture shows the first page. A border or scale chosen when exporting is lost when the picture is redrawn. A transparent background is kept
+- Ordinary SVG and PNG files with no diagram inside cannot be used. Export them from Draw.io with "Include a copy of my diagram"
+- If several diagrams have the same name, only the first in the order `.drawio`, `.dio`, `.drawio.svg`, `.drawio.png` is synced. If there is a `foo.drawio`, `foo.drawio.svg` does not change
+- A PNG open in the Draw.io editor of VS Code is reopened after it is written. If the editor has unsaved changes, drawml waits, and combines both changes when you save the diagram
 
 ## Syntax
 

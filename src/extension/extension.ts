@@ -1,9 +1,10 @@
 import * as vscode from 'vscode';
 import { alignText } from '../core/align';
 import { completeId } from '../core/complete';
+import { DIAGRAM } from '../core/files';
 import { hashOf, RenameHistory, type Saved } from '../core/history';
 import { ICONS } from '../core/icons';
-import { type LineEdit, lineEdits } from '../core/lines';
+import { lineEdits } from '../core/lines';
 import { t, useLanguage } from '../core/messages';
 import { COLLAPSED, ID_PATTERN, LOOSE, SHAPES } from '../core/model';
 import {
@@ -20,7 +21,9 @@ import {
 import type { ParseError } from '../core/parser';
 import { type Mention, mentionAt, mentions, mentionsAt, renameColumn } from '../core/rename';
 import { type SymbolItem, symbols } from '../core/symbols';
-import { DIAGRAM, sibling } from './files';
+import { openLatest, plain, replacement, rewrite, writeText } from './documents';
+import { openFigure } from './figure';
+import { diagramOf, exists, sibling } from './files';
 import { SelectionLink } from './link';
 import { RequirementList } from './requirements';
 
@@ -41,7 +44,12 @@ export function activate(context: vscode.ExtensionContext): Api {
   const { renames } = sync;
   const requirements = new RequirementList(report);
   // Draw.io のアプリなど、VS Code の外での保存も拾う
-  const figures = vscode.workspace.createFileSystemWatcher('**/*.{drawio,dio}', true, false, true);
+  const figures = vscode.workspace.createFileSystemWatcher(
+    '**/*.{drawio,dio,drawio.svg,drawio.png}',
+    true,
+    false,
+    true,
+  );
   const check = (doc: vscode.TextDocument) => {
     if (doc.languageId === LANGUAGE) problems.set(doc.uri, diagnose(doc));
   };
@@ -342,19 +350,6 @@ function activeUri(): vscode.Uri | undefined {
   return undefined;
 }
 
-async function exists(uri: vscode.Uri): Promise<boolean> {
-  return vscode.workspace.fs.stat(uri).then(
-    () => true,
-    () => false,
-  );
-}
-
-async function diagramOf(text: vscode.Uri): Promise<vscode.Uri> {
-  const dio = sibling(text, '.dio');
-  const drawio = sibling(text, '.drawio');
-  return !(await exists(drawio)) && (await exists(dio)) ? dio : drawio;
-}
-
 /** テキストか図を開いているとき、その図。 */
 async function existingDiagram(active: vscode.Uri | undefined): Promise<vscode.Uri> {
   const isText = active?.path.endsWith('.drawml');
@@ -380,121 +375,12 @@ async function openDiagram(sync: Sync): Promise<void> {
   await vscode.commands.executeCommand('vscode.open', target, vscode.ViewColumn.Beside);
 }
 
-/** 新しい内容のファイルを作る。あれば中身を差し替える。 */
-async function writeText(uri: vscode.Uri, text: string): Promise<void> {
-  if (!(await exists(uri))) {
-    await vscode.workspace.fs.writeFile(uri, new TextEncoder().encode(text));
-    return;
-  }
-  const doc = await vscode.workspace.openTextDocument(uri);
-  if (!(await rewrite(doc, doc.version, text))) throw new Error(cannotWrite(uri));
-}
-
 /** クラスや表が伸びて重なる図形を、下にずらすか。 */
 // @trace SPEC-VSC-022
 const isPushing = () => vscode.workspace.getConfiguration().get('drawml.makeRoom', true);
 
-const cannotWrite = (uri: vscode.Uri) => t().cannotWrite(vscode.workspace.asRelativePath(uri));
-
-/**
- * 変わった行だけを書き換えて保存する。開かれていれば、その画面にも反映される。
- * version の後に誰かが変えていたら、その変更を消さないように、何もせず false を返す。
- */
-async function rewrite(
-  doc: vscode.TextDocument,
-  version: number,
-  text: string,
-  save = true,
-): Promise<boolean> {
-  if (doc.version !== version) return false;
-  const edit = new vscode.WorkspaceEdit();
-  for (const e of lineEdits(doc.getText(), text)) edit.replace(doc.uri, ...replacement(doc, e));
-  if (!(await vscode.workspace.applyEdit(edit))) return false;
-  if (save) {
-    if (!(await doc.save())) throw new Error(cannotWrite(doc.uri));
-    lastWritten.set(doc.uri.toString(), plain(text));
-  }
-  return true;
-}
-
-/** この拡張機能が最後に書いた内容。 */
-const lastWritten = new Map<string, string>();
-/** 待っても追いつかなかったときの、ディスクの内容。同じ内容を二度は待たない。 */
-const gaveUp = new Map<string, string>();
-
-const plain = (text: string) => text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
-
-/**
- * ファイルを開く。VS Code の外で保存された直後は、開いてある内容が古いので、追いつくのを待つ。
- *
- * 自分の保存と外での保存が重なると、VS Code は外での変更に気づかないままになる。
- * 開いてある内容が、自分が最後に書いたままなら、ディスクの方が新しいので読み直す。
- * isLatest が false なら、どちらが新しいか分からない。
- */
-// @trace SPEC-VSC-006
-async function openLatest(
-  uri: vscode.Uri,
-): Promise<{ doc: vscode.TextDocument; isLatest: boolean }> {
-  const key = uri.toString();
-  const doc = await vscode.workspace.openTextDocument(uri);
-  let disk = '';
-  for (let i = 0; i < 40; i++) {
-    if (doc.isDirty) return { doc, isLatest: true };
-    disk = plain(new TextDecoder().decode(await vscode.workspace.fs.readFile(uri)));
-    if (disk === plain(doc.getText())) {
-      gaveUp.delete(key);
-      return { doc, isLatest: true };
-    }
-    if (disk === gaveUp.get(key)) return { doc, isLatest: false };
-    await new Promise((r) => setTimeout(r, 50));
-  }
-  if (plain(doc.getText()) === lastWritten.get(key) && (await rewrite(doc, doc.version, disk))) {
-    return { doc, isLatest: true };
-  }
-  gaveUp.set(key, disk);
-  return { doc, isLatest: false };
-}
-
 function status(message: string): void {
   vscode.window.setStatusBarMessage(message, 5000);
-}
-
-/**
- * Draw.io の画面に、今の図を渡し直す。その間に図が変わったら false。
- *
- * 画面は、前回受け取った図との差だけを取り込む。画面での編集は「前回受け取った図」に入らないので、
- * そのままでは、画面で消した図形を足し直しても差がないとみなされ、画面に出ない。
- * 内容が同じままでは渡らないので、末尾に改行を足す。この改行は、続く書き込みで消える。
- */
-// @trace SPEC-VSC-010
-async function refreshDrawio(doc: vscode.TextDocument): Promise<boolean> {
-  const tabs = vscode.window.tabGroups.all.flatMap((g) => g.tabs);
-  const isShown = tabs.some(
-    ({ input }) =>
-      input instanceof vscode.TabInputCustom && input.uri.toString() === doc.uri.toString(),
-  );
-  // 前回書いたままなら、画面の基準も最新
-  if (!isShown || plain(doc.getText()) === lastWritten.get(doc.uri.toString())) return true;
-  const edit = new vscode.WorkspaceEdit();
-  edit.insert(doc.uri, doc.lineAt(doc.lineCount - 1).range.end, '\n');
-  if (!(await vscode.workspace.applyEdit(edit))) return false;
-  const { version } = doc;
-  // 取り込みが重なると、画面が図を書き戻してしまうので、終わるのを待つ
-  await new Promise((r) => setTimeout(r, 300));
-  return doc.version === version;
-}
-
-/** 行の置き換えを、VS Code の範囲と文字列にする。 */
-function replacement(doc: vscode.TextDocument, edit: LineEdit): [vscode.Range, string] {
-  const { start, end, lines } = edit;
-  if (end < doc.lineCount) {
-    return [new vscode.Range(start, 0, end, 0), lines.map((l) => `${l}\n`).join('')];
-  }
-  // 最後の行まで置き換えるときは、直前の行の終わりから
-  const last = doc.lineAt(doc.lineCount - 1).range.end;
-  if (start === 0) return [new vscode.Range(new vscode.Position(0, 0), last), lines.join('\n')];
-  const from = doc.lineAt(start - 1).range.end;
-  return [new vscode.Range(from, last), lines.map((l) => `\n${l}`).join('')];
 }
 
 /** 開いているテキストごとの、名前の変更の記録。保存前のまま VS Code を閉じても、続きから使えるようにする。 */
@@ -590,17 +476,16 @@ class Sync {
     const target = await diagramOf(uri);
     const hasFigure = await exists(target);
     if (!hasFigure && !isSavedByUser) return true;
-    const opened = hasFigure ? await openLatest(target) : undefined;
-    if (opened && !opened.isLatest) {
+    const figure = hasFigure ? await openFigure(target) : undefined;
+    if (figure && !figure.isLatest) {
       const name = vscode.workspace.asRelativePath(target);
       throw new Error(t().changedOutside(name));
     }
-    const figure = opened?.doc;
     const { doc, isLatest } = await openLatest(uri);
     // 図の編集の途中なら、図が保存されたときに取り込む
-    if (figure?.isDirty && !isSavedByUser) return true;
+    if (figure?.isDirty() && !isSavedByUser) return true;
 
-    const version = { text: doc.version, figure: figure?.version ?? 0 };
+    const { version } = doc;
     const text = doc.getText();
     // 保存が終わる瞬間に編集が入ると、isDirty が false のままになることがある。
     // ディスクと違えば書きかけとして扱い、勝手に保存しない
@@ -612,7 +497,8 @@ class Sync {
     }
     const history = this.renames.of(doc);
     const [renames, mark] = [history.renames(), history.mark()];
-    const source = figure?.getText() ?? '';
+    const drawn = figure?.read();
+    const source = drawn?.xml ?? '';
     // ほかのアプリが保存している途中は、空に見えることがある。書き終わればまた呼ばれる
     if (source.trim() === '' && !isSavedByUser) return true;
     const pulled =
@@ -628,14 +514,13 @@ class Sync {
     try {
       // 先に図を書く。テキストを先に書いて途中で止まると、付け替える前の id をまた取り込んでしまう
       if (patched.xml !== source) {
-        if (!figure) await writeText(target, patched.xml);
-        else {
-          if (figure.version !== version.figure || !(await refreshDrawio(figure))) return false;
-          if (!(await rewrite(figure, figure.version, patched.xml))) return false;
-        }
+        // 取り込んだだけなら、変わるのは id だけなので、絵は描き直さない
+        const isRedrawn = patched.xml !== pulled.xml;
+        if (!drawn) await writeText(target, patched.xml);
+        else if (!(await drawn.write(patched.xml, isRedrawn))) return false;
       }
       if (settled !== text) {
-        if (!(await rewrite(doc, version.text, settled, !isDraft))) return false;
+        if (!(await rewrite(doc, version, settled, !isDraft))) return false;
       }
       const synced = isDraft && pulled.base !== undefined ? pulled.base : settled;
       await this.setBase(uri, synced);
@@ -668,9 +553,16 @@ class Sync {
     if (!uri || !DIAGRAM.test(uri.path)) {
       throw new Error(t().openDiagramFirst);
     }
-    const source = (await vscode.workspace.openTextDocument(uri)).getText();
-    const result = extractBook(source);
     const target = sibling(uri, '.drawml');
+    // 作ったテキストは、先に見る方の図とそろう。違う図の中身で書き換えないように止める
+    const used = await diagramOf(target);
+    if ((await exists(used)) && used.path.toLowerCase() !== uri.path.toLowerCase()) {
+      const [name, other] = [uri, used].map((u) => vscode.workspace.asRelativePath(u));
+      throw new Error(t().otherDiagram(name as string, other as string));
+    }
+    const drawn = (await openFigure(uri)).read();
+    const source = drawn.xml;
+    const result = extractBook(source);
     if (await exists(target)) {
       const name = vscode.workspace.asRelativePath(target);
       const answer = await vscode.window.showWarningMessage(
@@ -682,7 +574,10 @@ class Sync {
     }
     this.isWriting = true;
     try {
-      if (result.xml !== source) await writeText(uri, result.xml);
+      // 変わるのは id だけなので、絵は描き直さない
+      if (result.xml !== source && !(await drawn.write(result.xml, false))) {
+        throw new Error(t().stillEditing);
+      }
       await this.setBase(target, result.text);
       await writeText(target, result.text);
     } finally {
@@ -724,7 +619,7 @@ class Sync {
     shownPage: (figure: vscode.Uri) => number | undefined,
   ): Promise<void> {
     const uri = await existingDiagram(active);
-    const source = (await vscode.workspace.openTextDocument(uri)).getText();
+    const source = (await openFigure(uri)).read().xml;
     const names = pageNames(source);
     const editor = vscode.window.activeTextEditor;
     const isInText = editor?.document.uri.toString() === active?.toString();
@@ -773,16 +668,17 @@ class Sync {
     const next = this.queue.then(async () => {
       // 書く前に編集が入ったら、読み直してやり直す
       for (let i = 0; i < 10; i++) {
-        const { doc, isLatest } = await openLatest(uri);
-        if (!isLatest) throw new Error(t().changedOutside(vscode.workspace.asRelativePath(uri)));
-        const { version, isDirty } = doc;
-        const source = doc.getText();
-        const xml = edit(source);
-        if (xml === source) return;
+        const figure = await openFigure(uri);
+        if (!figure.isLatest) {
+          throw new Error(t().changedOutside(vscode.workspace.asRelativePath(uri)));
+        }
+        const isDirty = figure.isDirty();
+        const drawn = figure.read();
+        const xml = edit(drawn.xml);
+        if (xml === drawn.xml) return;
         this.isWriting = true;
         try {
-          if (doc.version !== version || !(await refreshDrawio(doc))) continue;
-          if (await rewrite(doc, doc.version, xml, !isDirty)) return;
+          if (await drawn.write(xml, true, !isDirty)) return;
         } finally {
           this.isWriting = false;
         }

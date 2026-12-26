@@ -456,3 +456,28 @@ UT-TDY-04: "For a text, the commands work on the diagram with the same name and 
 UT-TDY-05: "Files are not written if nothing changes"
 UT-TDY-06: "undo restores the last change, but not if the diagram has changed since then"
 UT-TDY-07: "Wrong usage exits with 2, a problem with a file exits with 1, and the remaining files are still processed"
+UT-PIC-01: "Reads the diagram in an SVG and replaces only the diagram"
+UT-PIC-02: "Reads the diagram in a PNG however it was written, and replaces only the diagram"
+UT-PIC-03: "Reads a PNG that the app wrote incompletely, and writes it back in the correct form"
+UT-PIC-04: "Replacing the picture keeps the attributes and the title of an SVG and the other information in a PNG"
+UT-PIC-05: "The picture is drawn with the transparent background and the dark display support of the original"
+UT-PIC-06: "The app is found in the usual places, and nowhere else if a chosen place is wrong"
+UT-PIC-07: "If the app cannot draw the picture, the reason is given and no temporary files are left"
+UT-PIC-08:
+  {
+    en: "Text is created from a .drawio.svg, and saving the text changes both the diagram and the picture",
+    ja: ".drawio.svg からテキストを作り、テキストを保存すると、データと絵の両方が変わる",
+  }
+UT-PIC-09:
+  {
+    en: "Text is created from a .drawio.png, and saving the text changes both the diagram and the picture",
+    ja: ".drawio.png からテキストを作り、テキストを保存すると、データと絵の両方が変わる",
+  }
+UT-PIC-10: "Without the app, reading and replacing ids work, and changes to the picture are refused with nothing written"
+UT-PIC-11: "Pictures without a diagram or with another name are refused with the reason and left unchanged"
+UT-PIC-12: "If several diagrams have the same name, .drawio comes first and the others are left unchanged"
+UT-PIC-13: "A PNG diagram can be rearranged, and undo restores it byte for byte"
+UT-PIC-14: "While watching, saving either the picture or the text syncs them"
+SIT-46: "Text can be created from .drawio.svg and .drawio.png files, which are left unchanged if the app is missing"
+SIT-47: "Editing an SVG diagram as text updates the diagram, the picture and the Draw.io editor, and edits in the editor reach the text"
+SIT-48: "Editing an open PNG diagram as text reopens it, and waits if the editor has unsaved changes"

@@ -1,0 +1,31 @@
+# USDM: 図のデータを持つ画像
+group: PIC
+title: 画像の図
+title_en: "Diagrams in pictures"
+requirements:
+  - id: REQ-PIC-01
+    text: 図のデータを持つ SVG と PNG も、.drawio と同じようにテキストで直せること
+    text_en: "SVG and PNG files that contain a diagram can be edited as text in the same way as .drawio files"
+    reason: README などに貼る図は、そのまま表示できる .drawio.svg や .drawio.png で置かれることが多いため
+    reason_en: "Because diagrams shown in a README are often kept as .drawio.svg or .drawio.png files, which are displayed as they are"
+    status: implemented
+    since: 0.41.0
+    specs:
+      - id: SPEC-PIC-001
+        text: .drawio.svg と .drawio.png の中の図のデータを読み、.drawio と同じ規則で取り出し・比較・反映をする。図のデータがなければ、理由を示して断り、書き換えない
+        text_en: "Read the diagram inside .drawio.svg and .drawio.png files, and extract, compare and apply changes by the same rules as for .drawio files. A file without a diagram inside is refused with the reason and left unchanged"
+      - id: SPEC-PIC-002
+        text: 図の見た目が変わるときは、図のデータと絵の両方を書き換える。絵は Draw.io のデスクトップアプリで描き、描けなければ、理由を示して何も書かない。変わるのが id だけなら、絵はそのままにし、アプリも使わない
+        text_en: "When the look of the diagram changes, replace both the diagram and the picture. The Draw.io desktop app draws the picture. If it cannot, give the reason and write nothing. If only ids change, keep the picture and do not use the app"
+      - id: SPEC-PIC-003
+        text: 絵を描き直しても、SVG の属性と説明、PNG のほかの情報、背景の透明さ、明るい・暗い表示への対応は残す。アイコンの絵は SVG に埋め込む
+        text_en: "Redrawing keeps the other attributes and the description of an SVG, the other information in a PNG, a transparent background, and the support for light and dark display. Icons are embedded in the SVG"
+      - id: SPEC-PIC-004
+        text: アプリは、いつもの場所から探す。VS Code の設定 drawml.drawioPath か、コマンドの環境変数 DRAWML_DRAWIO で場所を決められ、そこになければ、ほかを探さずに知らせる
+        text_en: "Look for the app in the usual places. The VS Code setting drawml.drawioPath, or the environment variable DRAWML_DRAWIO for the command, sets the place. If the app is not there, report it without looking elsewhere"
+      - id: SPEC-PIC-005
+        text: 同じ名前の図がいくつもあれば、.drawio・.dio・.drawio.svg・.drawio.png の順に、最初にあるものとそろえ、ほかは書き換えない。そろえない方の図からは、テキストを作らない。図がなければ .drawio を作る
+        text_en: "If several diagrams have the same name, sync with the first one found in the order .drawio, .dio, .drawio.svg, .drawio.png, and leave the others unchanged. Do not create text from a diagram it would not be synced with. If there is no diagram, create a .drawio file"
+      - id: SPEC-PIC-006
+        text: VS Code の Draw.io の画面で PNG を開いているときは、書いた後に開き直して新しい図を見せる。画面に保存前の変更があれば書かずに知らせ、図が保存されたときに両方の変更を合わせる
+        text_en: "If a PNG is open in the Draw.io editor of VS Code, reopen it after writing to show the new diagram. If the editor has unsaved changes, write nothing and tell the user, and combine both changes when the diagram is saved"

@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/aztechaz357/drawml/actions/workflows/ci.yml/badge.svg)](https://github.com/aztechaz357/drawml/actions/workflows/ci.yml)
 
-Draw.io の図（`.drawio`）の**構造とラベルだけ**を、軽いテキスト（`.drawml`）で読み書きする VS Code 拡張機能です。
+Draw.io の図（`.drawio`・`.drawio.svg`・`.drawio.png`）の**構造とラベルだけ**を、軽いテキスト（`.drawml`）で読み書きする VS Code 拡張機能です。
 テキストを保存すれば図に、図を保存すればテキストに、**変えたところだけ**が入ります。
 Draw.io で整えた座標・色・線の曲がりも、テキストに書いたコメントや並び順も、そのまま残ります。
 
@@ -55,6 +55,8 @@ Draw.io で図を編集して保存すると、`foo.drawml` に入ります。
 
 **今ある図から始める**: エクスプローラーで `.drawio` を右クリックし、「図からテキスト（.drawml）を作る」を選びます。
 `sXNEu…-1` のような読みにくい id は、ラベルから作った id に付け替わります（`.drawio` 側も変わります）。文字のない図形も `cylinder []  @cylinder` のように出て、id には形の名前が付きます。
+
+**README に貼った図を直す**: `foo.drawio.svg` と `foo.drawio.png` も、`.drawio` と同じようにテキストで直せます。保存すると、中の図のデータと、見える絵の両方が変わります。詳しくは[画像の図](#画像の図drawiosvgdrawiopng)を見てください。
 
 **矢印を書く**: `web -> ` まで打つと、定義済みの id がラベル付きで候補に出ます。id でもラベルでも探せます。
 
@@ -116,6 +118,18 @@ npm install -g https://github.com/aztechaz357/drawml/releases/latest/download/dr
 違いがあれば、`docs/foo.drawml:3: 「web」のラベルが違います: テキスト「Web」、図「Site」` のように出し、終了コード 1 で終わります。比べるのは構造・ラベル・折りたたみだけで、位置・色・コメント・空白・書く順の違いは数えません。見出しのないテキストは、図の最初のページだけと比べます。
 
 直すときは、変更したパソコンで `drawml apply` を実行します。前回のテキストを覚えているので、どちらにした変更も残ります。覚えていないパソコンではテキストの方が使われ、図だけにした変更は消えます。図の方が正しいときは、表示された行のテキストを直してください。
+
+## 画像の図（.drawio.svg・.drawio.png）
+
+`.drawio.svg` と `.drawio.png` は、中に Draw.io の図を持つ画像です。README に貼ればそのまま表示され、Draw.io でも編集できます。
+
+- テキストを作るだけなら、ほかに何も要りません。Draw.io で編集して保存したものも、テキストに入ります
+- **テキストから書き換えるには、[Draw.io のデスクトップアプリ](https://github.com/jgraph/drawio-desktop/releases)が要ります**。絵をアプリに描かせるためで、保存のたびに数秒かかります。アプリがなければ、理由を出して何も書き換えません
+- アプリはいつもの場所から探します。ほかの場所にあるときは、VS Code の設定 `drawml.drawioPath` か、コマンドの環境変数 `DRAWML_DRAWIO` に実行ファイルの場所を書きます
+- 絵になるのは最初のページです。書き出したときに付けた余白と拡大率は、描き直すと元に戻ります。背景の透明さは残ります
+- 図が入っていない、ふつうの SVG や PNG は使えません。Draw.io で「ダイアグラムのコピーを含める」を選んで書き出してください
+- 同じ名前の図がいくつもあれば、`.drawio`・`.dio`・`.drawio.svg`・`.drawio.png` の順に、最初にあるものだけとそろえます。`foo.drawio` があれば、`foo.drawio.svg` は変わりません
+- VS Code の Draw.io の画面で PNG を開いているときは、書いた後に開き直します。画面に保存前の変更があれば書かずに待ち、図を保存したときに両方の変更を合わせます
 
 ## 書き方
 

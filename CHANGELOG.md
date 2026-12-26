@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.41.0 (2026-12-26)
+
+- Diagrams kept as `.drawio.svg` or `.drawio.png`, such as those shown in a README, can be edited as text in VS Code and with the `drawml` command. Saving the text changes both the diagram inside and the picture
+- Redrawing the picture needs the Draw.io desktop app and takes a few seconds. Without it, text can still be created and checked, and changes from the text are refused with the reason. Set `drawml.drawioPath`, or `DRAWML_DRAWIO` for the command, if the app is not in the usual place
+- If several diagrams have the same name, `.drawio` comes first and the others do not change. `drawml extract` and "Create Text from Diagram" now refuse to create text from a diagram it would not be synced with
+
 ## 0.40.0 (2026-12-26)
 
 - Tidy diagrams without VS Code: `drawml reroute` reroutes arrows that cross a shape, and `drawml arrange` lays out the shapes of one page again. Choose the page with `--page` if there are several

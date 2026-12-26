@@ -11,59 +11,68 @@ Instead of recreating the diagram from the text, drawml **writes only what a per
 flowchart TD
     E["extension<br>VS Code commands, saving, underlines"] --> C["core<br>syntax, diagram reading and writing, applying changes"]
     L["cli<br>the drawml command, watching files"] --> C
+    E --> A["app<br>drawing pictures with the Draw.io app"]
+    L --> A
+    A --> C
 ```
 
 `core` only takes strings and returns strings. It does not touch `vscode` or files.
 `tests/static/layers.test.ts` enforces this direction.
 
-| File                              | Role                                                                                                      |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `core/model.ts`                   | Types for the diagram structure (nodes and arrows)                                                        |
-| `core/parser.ts` / `formatter.ts` | Text ⇔ structure                                                                                          |
-| `core/icons.ts` / `icons.data.ts` | Names of AWS and Azure icons. `scripts/icons.ts` generates the data                                       |
-| `core/style.ts` / `label.ts`      | Converts Draw.io styles and HTML labels                                                                   |
-| `core/html.ts` / `rich.ts`        | Reads HTML labels, and replaces only the characters that changed to keep the formatting                   |
-| `core/differ.ts`                  | Finds what changed between two texts                                                                      |
-| `core/drawio.ts`                  | Reads and writes `.drawio` XML, including decompression                                                   |
-| `core/extract.ts`                 | Diagram → structure, and replacing ids                                                                    |
-| `core/patch.ts`                   | Applies structure changes to the diagram                                                                  |
-| `core/layout.ts`                  | Decides where new shapes go                                                                               |
-| `core/router.ts`                  | Finds paths for lines around shapes (coordinates only)                                                    |
-| `core/path.ts`                    | Estimates the path Draw.io draws for a line                                                               |
-| `core/pinned.ts`                  | Works out the path of a line with fixed connection points, by the same rules as Draw.io                   |
-| `core/wiring.ts`                  | Gives paths to lines in the diagram. Decides which lines to route and what to avoid                       |
-| `core/push.ts`                    | Moves shapes down when a class or a table grows over them, and enlarges groups                            |
-| `core/arrange.ts`                 | Rearranges the shapes on a page by the same rules as a new diagram                                        |
-| `core/pull.ts`                    | Brings diagram changes back into the text                                                                 |
-| `core/outline.ts` / `lines.ts`    | Edits the text line by line without disturbing how it is written                                          |
-| `core/match.ts`                   | Pairs up arrows between two versions                                                                      |
-| `core/compare.ts`                 | Finds the differences between a text and a diagram without the previous text                              |
-| `core/joint.ts`                   | Treats a circle and its two lines as one interface connection (`-(o-`)                                    |
-| `core/sysml.ts`                   | Converts SysML requirements, test cases and blocks between stacked parts and one node                     |
-| `core/classes.ts`                 | Converts UML classes between stacked rows and lines of text, and merges rows changed on both sides        |
-| `core/tables.ts`                  | Converts ER tables between rows with a key and a name, and lines of text                                  |
-| `core/columns.ts`                 | Writes and finds the column an arrow end is attached to, and follows it when columns change               |
-| `core/ends.ts`                    | Splits the labels on an arrow into the middle and the two ends, and places new ones clear of the shapes   |
-| `core/loose.ts`                   | Tells which ends of a line are unattached, and places detached and new ones                               |
-| `core/fold.ts`                    | Collapses shapes the way Draw.io does, and hides or shows what their arrows lead to                       |
-| `core/sections.ts`                | Splits the text into pages at `===` headings                                                              |
-| `core/pages.ts`                   | Cuts the diagram into pages, runs extract, patch and pull on one page at a time, and puts the result back |
-| `core/rename.ts`                  | Finds ids in text with their definitions and uses, and pairs up nodes whose id changed                    |
-| `core/history.ts`                 | Remembers ids changed with Rename Symbol until the diagram is synced                                      |
-| `core/complete.ts`                | Finds where an id is being written, and the ids to suggest                                                |
-| `core/align.ts`                   | Lines up the indentation and columns of the text, changing only spaces                                    |
-| `core/symbols.ts`                 | Lists pages, groups and shapes, nested as written                                                         |
-| `core/trace.ts`                   | Collects the satisfy and verify partners of each requirement and builds the list                          |
-| `core/links.ts`                   | Matches lines of the text with shapes and connectors in the diagram                                       |
-| `core/messages.ts`                | On-screen messages in English and Japanese. The extension picks the language at startup                   |
-| `extension/link.ts`               | Exchanges the selection and the page in view between the text and the Draw.io editor                      |
-| `extension/screen.ts`             | The program that runs inside the Draw.io editor                                                           |
-| `extension/requirements.ts`       | Opens the list of requirements to the side and goes to the line of the one selected                       |
-| `cli/run.ts` / `main.ts`          | Reads the arguments of the `drawml` command, and gives the results and the exit code                      |
-| `cli/sync.ts`                     | Reads the files and syncs them by the same steps as saving in VS Code                                     |
-| `cli/tidy.ts`                     | Reroutes arrows and rearranges pages from the command, and undoes it                                      |
-| `cli/memory.ts`                   | Keeps the last synced text, and the diagram to undo to, in the user's own folder                          |
-| `cli/watch.ts`                    | Watches files, waits until they are fully written, and syncs them                                         |
+| File                              | Role                                                                                                           |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `core/model.ts`                   | Types for the diagram structure (nodes and arrows)                                                             |
+| `core/parser.ts` / `formatter.ts` | Text ⇔ structure                                                                                               |
+| `core/icons.ts` / `icons.data.ts` | Names of AWS and Azure icons. `scripts/icons.ts` generates the data                                            |
+| `core/style.ts` / `label.ts`      | Converts Draw.io styles and HTML labels                                                                        |
+| `core/html.ts` / `rich.ts`        | Reads HTML labels, and replaces only the characters that changed to keep the formatting                        |
+| `core/differ.ts`                  | Finds what changed between two texts                                                                           |
+| `core/drawio.ts`                  | Reads and writes `.drawio` XML, including decompression                                                        |
+| `core/picture.ts`                 | Reads and writes the diagram inside SVG and PNG files, and carries the other information over to a new picture |
+| `core/files.ts`                   | File extensions of diagrams and texts, and which of several diagrams with the same name comes first            |
+| `core/extract.ts`                 | Diagram → structure, and replacing ids                                                                         |
+| `core/patch.ts`                   | Applies structure changes to the diagram                                                                       |
+| `core/layout.ts`                  | Decides where new shapes go                                                                                    |
+| `core/router.ts`                  | Finds paths for lines around shapes (coordinates only)                                                         |
+| `core/path.ts`                    | Estimates the path Draw.io draws for a line                                                                    |
+| `core/pinned.ts`                  | Works out the path of a line with fixed connection points, by the same rules as Draw.io                        |
+| `core/wiring.ts`                  | Gives paths to lines in the diagram. Decides which lines to route and what to avoid                            |
+| `core/push.ts`                    | Moves shapes down when a class or a table grows over them, and enlarges groups                                 |
+| `core/arrange.ts`                 | Rearranges the shapes on a page by the same rules as a new diagram                                             |
+| `core/pull.ts`                    | Brings diagram changes back into the text                                                                      |
+| `core/outline.ts` / `lines.ts`    | Edits the text line by line without disturbing how it is written                                               |
+| `core/match.ts`                   | Pairs up arrows between two versions                                                                           |
+| `core/compare.ts`                 | Finds the differences between a text and a diagram without the previous text                                   |
+| `core/joint.ts`                   | Treats a circle and its two lines as one interface connection (`-(o-`)                                         |
+| `core/sysml.ts`                   | Converts SysML requirements, test cases and blocks between stacked parts and one node                          |
+| `core/classes.ts`                 | Converts UML classes between stacked rows and lines of text, and merges rows changed on both sides             |
+| `core/tables.ts`                  | Converts ER tables between rows with a key and a name, and lines of text                                       |
+| `core/columns.ts`                 | Writes and finds the column an arrow end is attached to, and follows it when columns change                    |
+| `core/ends.ts`                    | Splits the labels on an arrow into the middle and the two ends, and places new ones clear of the shapes        |
+| `core/loose.ts`                   | Tells which ends of a line are unattached, and places detached and new ones                                    |
+| `core/fold.ts`                    | Collapses shapes the way Draw.io does, and hides or shows what their arrows lead to                            |
+| `core/sections.ts`                | Splits the text into pages at `===` headings                                                                   |
+| `core/pages.ts`                   | Cuts the diagram into pages, runs extract, patch and pull on one page at a time, and puts the result back      |
+| `core/rename.ts`                  | Finds ids in text with their definitions and uses, and pairs up nodes whose id changed                         |
+| `core/history.ts`                 | Remembers ids changed with Rename Symbol until the diagram is synced                                           |
+| `core/complete.ts`                | Finds where an id is being written, and the ids to suggest                                                     |
+| `core/align.ts`                   | Lines up the indentation and columns of the text, changing only spaces                                         |
+| `core/symbols.ts`                 | Lists pages, groups and shapes, nested as written                                                              |
+| `core/trace.ts`                   | Collects the satisfy and verify partners of each requirement and builds the list                               |
+| `core/links.ts`                   | Matches lines of the text with shapes and connectors in the diagram                                            |
+| `core/messages.ts`                | On-screen messages in English and Japanese. The extension picks the language at startup                        |
+| `extension/link.ts`               | Exchanges the selection and the page in view between the text and the Draw.io editor                           |
+| `extension/screen.ts`             | The program that runs inside the Draw.io editor                                                                |
+| `extension/requirements.ts`       | Opens the list of requirements to the side and goes to the line of the one selected                            |
+| `app/draw.ts`                     | Finds the Draw.io desktop app and has it draw a diagram as a picture                                           |
+| `extension/figure.ts`             | Hides the differences between kinds of diagram files, and reopens PNG editors                                  |
+| `extension/documents.ts`          | Rewrites only the changed lines of text files open in VS Code                                                  |
+| `cli/run.ts` / `main.ts`          | Reads the arguments of the `drawml` command, and gives the results and the exit code                           |
+| `cli/sync.ts`                     | Reads the files and syncs them by the same steps as saving in VS Code                                          |
+| `cli/figure.ts`                   | Takes the diagram out of a file, and redraws the picture when writing it                                       |
+| `cli/tidy.ts`                     | Reroutes arrows and rearranges pages from the command, and undoes it                                           |
+| `cli/memory.ts`                   | Keeps the last synced text, and the diagram to undo to, in the user's own folder                               |
+| `cli/watch.ts`                    | Watches files, waits until they are fully written, and syncs them                                              |
 
 ## 3. Applying changes (three-way comparison)
 
@@ -133,6 +142,8 @@ Rules:
 | `@like(id)` is a one-time instruction, removed from the text once applied                                                                                                                                                                                                | If it stayed, its meaning would be unclear after the copied shape changed or was deleted, and text created again from the diagram would differ                                                                                     |
 | Shapes are rearranged by a command, and only on the open page. Shapes placed on another shape, and shapes grouped in Draw.io, move as one picture                                                                                                                        | Because it changes every position set by hand. So that pictures made of overlapping shapes are not taken apart                                                                                                                     |
 | A compressed diagram is written back uncompressed                                                                                                                                                                                                                        | Draw.io opens it as is, and Git diffs become readable                                                                                                                                                                              |
+| For diagrams in pictures, the Draw.io desktop app draws only the picture, and drawml writes the diagram itself. Without the app, nothing is written                                                                                                                      | Writing only the diagram would leave a picture that does not match it. Letting the app write the diagram too would change untouched parts, and can produce a broken PNG                                                            |
+| If several diagrams have the same name, `.drawio` comes first                                                                                                                                                                                                            | Pictures are often exported from a `.drawio` file, and existing setups keep working as before                                                                                                                                      |
 | The selection is exchanged between a program passed to the Draw.io editor and a server on `127.0.0.1`. Requests without a token, which changes on every start, are refused                                                                                               | Draw.io Integration has no public way to exchange the selection. Calling a command from the editor cannot pass arguments, and cannot send anything from the text to the diagram                                                    |
 | Items selected in the text are only outlined in the diagram, not selected                                                                                                                                                                                                | Changing the selection there would notify the text again and loop, and a key press could delete the shapes                                                                                                                         |
 | A selection in the diagram is sent only while its editor has the focus                                                                                                                                                                                                   | The selection also changes when text changes are merged, which would scroll the text while the user is typing                                                                                                                      |
@@ -145,6 +156,7 @@ Rules:
 - An arrow shows one label in the middle and one at each end. Others stay in the diagram, and their number is reported when text is created
 - Arrowhead types other than UML relationships, ER multiplicities and containment, and terminals of a part are kept in the diagram but not shown in the text
 - Moving shapes does not reroute arrows automatically; there is a command for it. Whether an arrow crosses a shape can be misjudged when its connection points are fixed and the two shapes it connects overlap each other
+- Changing a diagram in a picture needs the Draw.io desktop app and takes a few seconds. The picture shows only the first page, and a border or scale chosen when exporting is lost. Checked only on Windows
 - Rearranging does not move lines with an unattached end, and it releases fixed connection points of arrows
 - Arrows enclosed on all sides, and arrows whose path cannot be set with waypoints such as curves, are left to Draw.io's automatic routing
 - Changing an id together with the label or the group, without Rename Symbol, makes it a different node

@@ -6,5 +6,6 @@
   "command.rearrange": "ページの図形を並べ直す",
   "command.listRequirements": "要求の一覧を開く",
   "config.linkSelection": "テキストと、開いている Draw.io の図とで、選んでいるところを連動させる。切っている間に開いた図は、入れた後に開き直すと連動する。",
-  "config.makeRoom": "クラスや表に行を足して下の図形に重なるとき、その図形を下にずらす。切ると、動かさない。"
+  "config.makeRoom": "クラスや表に行を足して下の図形に重なるとき、その図形を下にずらす。切ると、動かさない。",
+  "config.drawioPath": "Draw.io のデスクトップアプリの場所（実行ファイル）。.drawio.svg と .drawio.png の図を書き換えるとき、絵を描き直すのに使う。空なら、いつもの場所を探す。"
 }

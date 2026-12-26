@@ -1,13 +1,12 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { compareBook, type Difference } from '../core/compare';
+import { DIAGRAM, DIAGRAMS, TEXT } from '../core/files';
 import { t } from '../core/messages';
 import { checkBook, extractBook, patchBook, pullBook, settleBook } from '../core/pages';
 import type { ParseError } from '../core/parser';
 import { bodyOf, splitText } from '../core/sections';
+import { BOM, rawOf, read, withoutBom, write, xmlOf } from './figure';
 import type { Memory } from './memory';
-
-export const DIAGRAM = /\.(drawio|dio)$/i;
-export const TEXT = /\.drawml$/i;
 
 export interface Outcome {
   /** 新しく作ったファイル。 */
@@ -20,28 +19,19 @@ export interface Outcome {
   errors: ParseError[];
 }
 
-export const BOM = '\uFEFF';
-
-/** ファイルの中身。なければ undefined。 */
-export function read(file: string): string | undefined {
-  try {
-    return readFileSync(file, 'utf8');
-  } catch (e) {
-    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
-    throw e;
-  }
-}
-
 const plain = (text: string) => text.replaceAll('\r\n', '\n');
-export const withoutBom = (text: string) => (text.startsWith(BOM) ? text.slice(1) : text);
 
 /** テキストと同じ場所にある図。まだなければ、作るときの名前。 */
 export function diagramOf(text: string): string {
-  const [drawio, dio] = ['.drawio', '.dio'].map((ext) => text.replace(TEXT, ext)) as [
-    string,
-    string,
-  ];
-  return !existsSync(drawio) && existsSync(dio) ? dio : drawio;
+  const all = DIAGRAMS.map((ext) => text.replace(TEXT, ext));
+  return all.find((file) => existsSync(file)) ?? (all[0] as string);
+}
+
+/** テキストと同じ場所にある図のデータ。図がなければ undefined。 */
+function sourceOf(text: string): string | undefined {
+  const diagram = diagramOf(text);
+  const raw = read(diagram);
+  return raw === undefined ? undefined : xmlOf(diagram, raw);
 }
 
 export const textOf = (diagram: string) => diagram.replace(DIAGRAM, '.drawml');
@@ -50,20 +40,25 @@ export const textOf = (diagram: string) => diagram.replace(DIAGRAM, '.drawml');
 // @trace SPEC-CLI-001
 export function extractFile(diagram: string, memory: Memory, isForced = false): Outcome {
   if (!DIAGRAM.test(diagram)) throw new Error(t().needDiagram(diagram));
-  const source = read(diagram);
-  if (source === undefined) throw new Error(t().notFound(diagram));
+  const raw = read(diagram);
+  if (raw === undefined) throw new Error(t().notFound(diagram));
+  const source = xmlOf(diagram, raw);
   const target = textOf(diagram);
+  const used = diagramOf(target);
+  // 作ったテキストは、先に見る方の図とそろう。違う図の中身で書き換えないように止める
+  if (existsSync(used) && used.toLowerCase() !== diagram.toLowerCase()) {
+    throw new Error(t().otherDiagram(diagram, used));
+  }
   const existed = existsSync(target);
   if (existed && !isForced) throw new Error(t().textExists(target));
-  const bom = source.startsWith(BOM) ? BOM : '';
-  const result = extractBook(withoutBom(source));
+  const result = extractBook(source);
   const outcome: Outcome = { created: [], updated: [], notes: [], errors: [] };
-  const xml = bom + result.xml;
-  if (xml !== source) {
-    writeFileSync(diagram, xml);
+  if (result.xml !== source) {
+    // 変わるのは id だけなので、絵は描き直さない
+    write(diagram, rawOf(diagram, raw, result.xml, false));
     outcome.updated.push(diagram);
   }
-  writeFileSync(target, result.text);
+  write(target, result.text);
   memory.set(target, result.text);
   (existed ? outcome.updated : outcome.created).push(target);
   if (result.hidden > 0) outcome.notes.push(t().hiddenShapes(result.hidden));
@@ -98,7 +93,7 @@ function trySync(
   const [rawText, rawSource] = [read(file), read(target)];
   if (rawText === undefined) throw new Error(t().notFound(file));
   const text = withoutBom(rawText);
-  const source = withoutBom(rawSource ?? '');
+  const source = rawSource === undefined ? '' : xmlOf(target, rawSource);
   outcome.errors = checkBook(text);
   if (outcome.errors.length > 0) return outcome;
 
@@ -116,13 +111,15 @@ function trySync(
 
   // 先に図を書く。テキストを先に書いて途中で止まると、付け替える前の id をまた取り込んでしまう
   if (patched.xml !== source) {
+    // 取り込んだだけなら、変わるのは id だけ
+    const next = rawOf(target, rawSource ?? '', patched.xml, patched.xml !== pulled.xml);
     if (read(target) !== rawSource || read(file) !== rawText) return undefined;
-    writeFileSync(target, rawSource?.startsWith(BOM) ? BOM + patched.xml : patched.xml);
+    write(target, next);
     (rawSource === undefined ? outcome.created : outcome.updated).push(target);
   }
   if (settled !== text) {
     if (read(file) !== rawText) return undefined;
-    writeFileSync(file, rawText.startsWith(BOM) ? BOM + settled : settled);
+    write(file, rawText.startsWith(BOM) ? BOM + settled : settled);
     outcome.updated.push(file);
   }
   memory.set(file, settled);
@@ -141,14 +138,14 @@ export function checkFile(file: string): { errors: ParseError[]; differences: Di
   const text = withoutBom(raw);
   const errors = checkBook(text);
   if (errors.length > 0) return { errors, differences: [] };
-  const source = withoutBom(read(diagramOf(path)) ?? '');
+  const source = sourceOf(path) ?? '';
   if (source.trim() === '') throw new Error(t().noDiagram(diagramOf(path)));
   return { errors, differences: compareBook(source, text) };
 }
 
 /** 記憶がなく、図とテキストがそろっていれば、今のテキストを覚える。 */
 export function rememberFile(file: string, memory: Memory): void {
-  const [text, source] = [withoutBom(read(file) ?? ''), withoutBom(read(diagramOf(file)) ?? '')];
+  const [text, source] = [withoutBom(read(file) ?? ''), sourceOf(file) ?? ''];
   if (source.trim() === '' || memory.get(file) !== undefined) return;
   if (checkBook(text).length > 0) return;
   const pulled = pullBook(source, text);

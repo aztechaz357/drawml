@@ -1,17 +1,10 @@
 import { existsSync, type FSWatcher, readdirSync, statSync, watch } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { DIAGRAM, TEXT } from '../core/files';
 import { t } from '../core/messages';
+import { read } from './figure';
 import type { Memory } from './memory';
-import {
-  DIAGRAM,
-  diagramOf,
-  type Outcome,
-  read,
-  rememberFile,
-  syncFile,
-  TEXT,
-  textOf,
-} from './sync';
+import { diagramOf, type Outcome, rememberFile, syncFile, textOf } from './sync';
 
 const SKIPPED = /(^|[\\/])(node_modules|\.git)([\\/]|$)/;
 /** 保存が続くときに、まとめるための待ち時間（ミリ秒）。 */
