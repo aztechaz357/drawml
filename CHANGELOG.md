@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.36.1 (2026-12-26)
+
+- Pages added in Draw.io now appear in existing text when the diagram is saved, even if the text had no page headings. The headings are added at the same time, so there is no need to create the text again
+
 ## 0.36.0 (2026-12-26)
 
 - New `drawml check` command that reports errors in the text and differences between the text and the diagram without changing anything. Use it in CI to catch commits that changed only one of them

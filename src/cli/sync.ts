@@ -3,6 +3,7 @@ import { compareBook, type Difference } from '../core/compare';
 import { t } from '../core/messages';
 import { checkBook, extractBook, patchBook, pullBook } from '../core/pages';
 import type { ParseError } from '../core/parser';
+import { bodyOf, splitText } from '../core/sections';
 import type { Memory } from './memory';
 
 export const DIAGRAM = /\.(drawio|dio)$/i;
@@ -31,6 +32,7 @@ export function read(file: string): string | undefined {
   }
 }
 
+const plain = (text: string) => text.replaceAll('\r\n', '\n');
 const withoutBom = (text: string) => (text.startsWith(BOM) ? text.slice(1) : text);
 
 /** テキストと同じ場所にある図。まだなければ、作るときの名前。 */
@@ -149,6 +151,9 @@ export function rememberFile(file: string, memory: Memory): void {
   if (source.trim() === '' || memory.get(file) !== undefined) return;
   if (checkBook(text).length > 0) return;
   const pulled = pullBook(source, text);
-  const isSame = pulled.text === text && !patchBook(source, text).changed;
+  // 見出しのないテキストには、図のほかのページが足される。最初のページがそろっていればよい
+  const [first] = splitText(pulled.text).sections;
+  const isFirst = first !== undefined && bodyOf(first).trimEnd() === plain(text).trimEnd();
+  const isSame = (pulled.text === text || isFirst) && !patchBook(source, text).changed;
   if (isSame) memory.set(file, text);
 }

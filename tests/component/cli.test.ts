@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Memory, stateDir } from '../../src/cli/memory';
 import { run } from '../../src/cli/run';
 import { Watcher } from '../../src/cli/watch';
+import { box, wrap } from '../fixtures';
 
 let dir = '';
 let lines: string[] = [];
@@ -335,5 +336,30 @@ describe('見張り', () => {
     write('a.drawml', 'web [Mine 2]\n');
     await until(() => expect(read('a.drawio')).toContain('value="Mine 2"'));
     expect(read('a.drawml')).toBe('web [Mine 2]\n');
+  });
+
+  // @verifies SPEC-CLI-003 SPEC-PUL-010
+  it('UT-CLI-16 見出しのないテキストにも、図を保存するだけで、足したページが出る', async () => {
+    write('a.drawml', 'web [Web]\ndb [DB]\n');
+    await drawml('apply', 'a.drawml');
+    start('');
+    const second = wrap(box('topic', 'Sub Topic')).match(/<diagram[\s\S]*<\/diagram>/)?.[0];
+    const xml = read('a.drawio').replace(
+      '</mxfile>',
+      `${second?.replace('Page-1', 'Page-2')}</mxfile>`,
+    );
+    write('a.drawio', xml);
+    const paged = '=== Page-1\nweb [Web]\ndb [DB]\n\n=== Page-2\ntopic [Sub Topic]\n';
+    await until(() => expect(read('a.drawml')).toBe(paged));
+    expect(read('a.drawio')).toBe(xml);
+
+    // 記憶がなくても、最初のページがそろっていれば、消した図形は図からも消える
+    watcher?.close();
+    rmSync(at('state'), { recursive: true });
+    write('a.drawml', 'web [Web]\ndb [DB]\n');
+    start('');
+    write('a.drawml', 'web [Web]\n');
+    await until(() => expect(read('a.drawml')).toBe(paged.replace('db [DB]\n', '')));
+    expect(read('a.drawio')).not.toContain('value="DB"');
   });
 });

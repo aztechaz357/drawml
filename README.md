@@ -174,7 +174,7 @@ api -> cache
 - Ids are independent on each page, so the same id can be used on different pages. Arrows cannot cross pages
 - Add a heading to create a page, change it to rename the page, or remove it with its contents to delete the page. A page with shapes or lines not shown in the text is kept, and drawml tells you
 - Move a heading with its contents to reorder the pages in the diagram. Reordering them in the diagram reorders the text too. Comments directly above a heading, after a blank line, move with that page
-- Text without headings covers only the first page. To include the others, add `=== Name of the first page` at the top and save
+- Text without headings is read as the first page. If the diagram has other pages, the next save adds headings and brings every page into the text
 
 ### AWS and Azure icons
 

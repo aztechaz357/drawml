@@ -323,11 +323,17 @@ export function pullBook(
   renames: Renames = new Map(),
 ): PullResult {
   const { preamble, sections } = splitText(text);
+  const book = Book.parse(source);
   if (!isPaged(sections)) {
     const old = base === undefined ? undefined : firstPageOf(source, base);
-    return onFirstPage(source, (file) => pull(file, text, old, isDraft, renames.get(0)));
+    const [first, ...others] = book.pages;
+    if (!first || others.length === 0) return pull(source, text, old, isDraft, renames.get(0));
+    // 見出しを付けて、ほかのページも取り込む。base は最初のページだけなので、ほかは図で足したページになる
+    const header = headerOf(first.name);
+    const eol = text.includes('\r\n') ? '\r\n' : '\n';
+    const before = old === undefined ? undefined : `${header}\n${old}`;
+    return pullBook(source, header + eol + text, before, isDraft, renames);
   }
-  const book = Book.parse(source);
   const figure = book.pages.map(entryOfPage);
   const old = base === undefined ? undefined : splitText(base).sections;
   // 見出しのない前からのテキストは、最初のページのもの
