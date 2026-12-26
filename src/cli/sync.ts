@@ -20,7 +20,7 @@ export interface Outcome {
   errors: ParseError[];
 }
 
-const BOM = '\uFEFF';
+export const BOM = '\uFEFF';
 
 /** ファイルの中身。なければ undefined。 */
 export function read(file: string): string | undefined {
@@ -33,7 +33,7 @@ export function read(file: string): string | undefined {
 }
 
 const plain = (text: string) => text.replaceAll('\r\n', '\n');
-const withoutBom = (text: string) => (text.startsWith(BOM) ? text.slice(1) : text);
+export const withoutBom = (text: string) => (text.startsWith(BOM) ? text.slice(1) : text);
 
 /** テキストと同じ場所にある図。まだなければ、作るときの名前。 */
 export function diagramOf(text: string): string {

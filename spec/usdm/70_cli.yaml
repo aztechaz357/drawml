@@ -49,3 +49,20 @@ requirements:
       - id: SPEC-CLI-010
         text: drawml check は、ファイルのほかにフォルダも受け取り、中の .drawml をすべて調べる。違いが 1 つでもあるか、調べるものがなければ 1 で終わる
         text_en: "drawml check accepts folders as well as files, and checks every .drawml file inside. It exits with 1 if there is any difference or nothing to check"
+  - id: REQ-CLI-03
+    text: VS Code なしで、図の配置を整えられること
+    text_en: "The layout of a diagram can be tidied without VS Code"
+    reason: コマンドだけで図を作る人やスクリプトが、配置を整えるためだけに VS Code を開かなくて済むようにするため
+    reason_en: "So that people and scripts that create diagrams with the command do not need VS Code only to tidy the layout"
+    status: implemented
+    since: 0.40.0
+    specs:
+      - id: SPEC-CLI-011
+        text: drawml reroute は、VS Code のコマンドと同じ規則で、図形の上を通る矢印だけを引き直し、引き直した数と、引き直せなかった数を出す。変えるところがなければ、ファイルに書かない。.drawml を指定したら、同じ名前の図に働かせる
+        text_en: "drawml reroute reroutes only the arrows that cross a shape, by the same rules as the VS Code command, and reports how many were rerouted and how many could not be. It does not write the file if nothing changes. For a .drawml file, it works on the diagram with the same name"
+      - id: SPEC-CLI-012
+        text: drawml arrange は、VS Code のコマンドと同じ規則で、1 つのページだけを並べ直す。ページは --page に名前か番号で書く。ページが 2 つ以上あって 1 つに決まらなければ、ページの名前を並べて 2 で終わり、指定したどのファイルも書き換えない
+        text_en: "drawml arrange lays out one page again by the same rules as the VS Code command. --page takes the name or the number of the page. If there are two or more pages and it is unclear which one is meant, it lists their names, exits with 2 and changes none of the given files"
+      - id: SPEC-CLI-013
+        text: drawml undo は、最後の reroute か arrange の前の図に戻す。戻せるのは 1 回分で、変更前の図は利用者のフォルダに覚える。その後に図が変わっていれば、戻さずに知らせる
+        text_en: "drawml undo restores the diagram as it was before the last reroute or arrange. Only one step can be undone, and the previous diagram is kept in the user's own folder. If the diagram has changed since then, it is not restored and the user is told"
