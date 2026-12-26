@@ -1,4 +1,4 @@
-import type { Diagram, DiagramEdge, DiagramNode } from './model';
+import { COLLAPSED, type Diagram, type DiagramEdge, type DiagramNode } from './model';
 
 export function escapeLabel(label: string): string {
   return label.replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n');
@@ -24,9 +24,13 @@ export function textWidth(text: string): number {
   );
 }
 
+/** 形と、折りたたみの印。なければ空文字。 */
+export const marksOf = ({ shape, collapsed }: DiagramNode) =>
+  [shape, collapsed && COLLAPSED].flatMap((name) => (name ? `@${name}` : [])).join(' ');
+
 /** グループの、開く行。 */
-export const groupHead = ({ id, label, shape }: DiagramNode) =>
-  `group ${id} [${escapeLabel(label)}]${shape ? ` @${shape}` : ''} {`;
+export const groupHead = (node: DiagramNode) =>
+  ['group', node.id, `[${escapeLabel(node.label)}]`, marksOf(node), '{'].filter(Boolean).join(' ');
 
 function formatLevel(nodes: DiagramNode[], parent: string | null, indent: string): string[] {
   const here = nodes.filter((n) => n.parent === parent);
@@ -49,8 +53,8 @@ function formatLevel(nodes: DiagramNode[], parent: string | null, indent: string
       lines.push(`${indent}}`);
     } else {
       const pad = ' '.repeat((blocks.get(node)?.width ?? 0) - textWidth(node.id));
-      const shape = node.shape ? `  @${node.shape}` : '';
-      const head = `${indent}${node.id}${pad} [${escapeLabel(node.label)}]${shape}`;
+      const marks = marksOf(node);
+      const head = `${indent}${node.id}${pad} [${escapeLabel(node.label)}]${marks && `  ${marks}`}`;
       const body = bodyOf(node, indent);
       if (body) lines.push(`${head} {`, ...body, `${indent}}`);
       else lines.push(head);

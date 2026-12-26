@@ -29,6 +29,9 @@ export const SHAPES = [
 /** AWS と Azure のアイコン。使える名前は icons.ts にある。 */
 export type IconShape = `aws.${string}` | `azure.${string}`;
 export type Shape = (typeof SHAPES)[number] | IconShape;
+/** 折りたたんだ図形に、形の後ろに付ける印。 */
+// @trace SPEC-DSL-022
+export const COLLAPSED = 'collapsed';
 
 /** SysML の要求図の関係。図では、点線の矢印に <<satisfy>> などのラベルを付ける。 */
 // @trace SPEC-DSL-012
@@ -100,6 +103,8 @@ export interface DiagramNode {
   group: boolean;
   /** 書いていないときは undefined（図の形を変えない）。グループなら package だけ。 */
   shape?: Shape;
+  /** 図で折りたたんでいるか。開いていれば持たない。 */
+  collapsed?: true;
   /** 要求の id は、矢印で使うノードの id とは別。 */
   requirement?: { id: string; text: string };
   /** クラスの行か、表の列。図に並ぶ順で、区切り線は DIVIDER。クラスと表なら、行がなくても空の配列を持つ。 */

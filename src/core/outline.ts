@@ -1,6 +1,6 @@
-import { bodyOf, escapeLabel, formatEdge, groupHead, quoteLabel } from './formatter';
+import { bodyOf, escapeLabel, formatEdge, groupHead, marksOf, quoteLabel } from './formatter';
 import { lineEdits } from './lines';
-import type { DiagramEdge, DiagramNode, EndLabel, Shape } from './model';
+import { COLLAPSED, type DiagramEdge, type DiagramNode, type EndLabel, type Shape } from './model';
 import { EDGE, EDGE_PARTS, FIELD, GROUP, NODE, parse, REF, unescapeLabel } from './parser';
 import { isCard } from './sysml';
 
@@ -43,7 +43,7 @@ export class Outline {
       } else if (id !== undefined) {
         const isGroup = GROUP.test(body);
         const item: Item = { kind: isGroup ? 'group' : 'node', text: line, id };
-        if (isGroup || NODE.exec(body)?.[4]) {
+        if (isGroup || NODE.exec(body)?.[5]) {
           item.children = [];
           open.push(item);
         }
@@ -109,10 +109,30 @@ export class Outline {
       delete item.close;
     }
     const range = this.range(item, NODE, 3);
+    const isFolded = this.range(item, NODE, 4) !== undefined;
     if (range && shape) this.splice(item, range, shape);
+    else if (range && isFolded) this.splice(item, [range[0] - 1, range[1]], '');
     else if (range) item.text = item.text.slice(0, range[0] - 1).trimEnd();
-    else if (shape) item.text = `${item.text.trimEnd()}  @${shape}`;
+    else if (shape && isFolded) {
+      const at = (this.range(item, NODE, 4)?.[0] ?? 0) - 1;
+      this.splice(item, [at, at], `@${shape} `);
+    } else if (shape) item.text = `${item.text.trimEnd()}  @${shape}`;
     addBody(item, node);
+  }
+
+  /** 折りたたみの印を、形の後ろに付け外しする。 */
+  // @trace SPEC-PUL-019
+  setCollapsed(id: string, isCollapsed: boolean): void {
+    const item = this.definitions.get(id) as Item;
+    const range = this.range(item, item.kind === 'group' ? GROUP : NODE, 4);
+    if (Boolean(range) === isCollapsed) return;
+    const brace = item.children ? /\s*\{\s*$/.exec(item.text) : null;
+    const head = (brace ? item.text.slice(0, brace.index) : item.text).trimEnd();
+    const isAlone = item.kind === 'node' && this.range(item, NODE, 3) === undefined;
+    item.text = range
+      ? head.slice(0, range[0] - 1).trimEnd()
+      : `${head}${isAlone ? '  ' : ' '}@${COLLAPSED}`;
+    if (brace) item.text += ' {';
   }
 
   /** 要求の中の欄を書き換える。 */
@@ -217,10 +237,14 @@ export class Outline {
   }
 
   addNode(node: DiagramNode, parent: string | null): void {
-    const shape = node.shape ? `  @${node.shape}` : '';
+    const marks = marksOf(node);
     const item: Item = node.group
       ? { kind: 'group', id: node.id, text: groupHead(node), children: [], close: '}' }
-      : { kind: 'node', id: node.id, text: `${node.id} [${escapeLabel(node.label)}]${shape}` };
+      : {
+          kind: 'node',
+          id: node.id,
+          text: `${node.id} [${escapeLabel(node.label)}]${marks && `  ${marks}`}`,
+        };
     addBody(item, node);
     this.definitions.set(node.id, item);
     this.insert(item, parent);
@@ -289,7 +313,8 @@ export class Outline {
     const range = this.range(item, NODE, 2) ?? [0, 0];
     const indent = indentOf(item.text);
     const shape = this.shapeOf(item) === 'package' ? ' @package' : '';
-    item.text = `${indent}group ${id} [${item.text.slice(...range)}]${shape} {`;
+    const mark = this.range(item, NODE, 4) ? ` @${COLLAPSED}` : '';
+    item.text = `${indent}group ${id} [${item.text.slice(...range)}]${shape}${mark} {`;
     item.kind = 'group';
     item.children = [];
     item.close = `${indent}}`;

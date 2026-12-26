@@ -5,7 +5,7 @@ import { hashOf, RenameHistory, type Saved } from '../core/history';
 import { ICONS } from '../core/icons';
 import { type LineEdit, lineEdits } from '../core/lines';
 import { t, useLanguage } from '../core/messages';
-import { ID_PATTERN, LOOSE, SHAPES } from '../core/model';
+import { COLLAPSED, ID_PATTERN, LOOSE, SHAPES } from '../core/model';
 import {
   checkBook,
   extractBook,
@@ -143,7 +143,7 @@ function suggestShapes(
   position: vscode.Position,
 ): vscode.CompletionItem[] {
   const before = doc.lineAt(position).text.slice(0, position.character);
-  const at = /^\s*(?!#).*\]\s*(@\S*)$/.exec(before)?.[1];
+  const at = /^\s*(?!#).*\]\s*(?:@\S+\s+)?(@\S*)$/.exec(before)?.[1];
   if (at === undefined) return [];
   const range = new vscode.Range(position.translate(0, -at.length), position);
   const item = (label: string, detail: string, name = label) => {
@@ -153,9 +153,13 @@ function suggestShapes(
     found.insertText = `@${name}`;
     return found;
   };
-  // グループに付けられるのはパッケージだけ
-  if (/^\s*group\s+[^\s[]/.test(before)) return [item('package', '')];
+  const folded = item(COLLAPSED, t().collapsedMark);
+  // 形の後ろに書けるのは、折りたたみの印だけ
+  if (/\]\s*@\S+\s+@\S*$/.test(before)) return [folded];
+  // グループに付けられる形はパッケージだけ
+  if (/^\s*group\s+[^\s[]/.test(before)) return [item('package', ''), folded];
   return [
+    folded,
     ...SHAPES.map((name) => {
       const found = item(name, '');
       // 要求は欄がないと書き間違いになるので、欄ごと入れる。クラスと表も、中の書き方が分かるように入れる

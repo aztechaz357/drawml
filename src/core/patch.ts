@@ -2,6 +2,7 @@ import { updateClass } from './classes';
 import { type Cell, DrawioFile, type Rect } from './drawio';
 import { addEnd, alignEnds, labelsOf } from './ends';
 import { readDiagram } from './extract';
+import { hiddenByTree, isBox, setFolded, showTree } from './fold';
 import { iconOf } from './icons';
 import { addJoint, alignJoints, findJoints, Joint, writtenBalls } from './joint';
 import { labelToText, replaceLabel } from './label';
@@ -127,13 +128,16 @@ class Patcher {
 
   run(isPushing: boolean): PatchResult {
     const drawn = drawnLines(this.file);
+    const known = new Set(this.file.cells.values());
+    const hidden = hiddenByTree(this.file);
     const nodes = this.parentsFirst();
+    const opened = this.openBoxes(nodes);
     for (const node of nodes) this.create(node);
     for (const node of nodes) this.update(node);
     const staleEdges = this.updateEdges();
     this.removeStale(staleEdges);
     const old = isPushing && this.changed ? DrawioFile.parse(this.source) : undefined;
-    const waiting = new Set([...this.pending, ...this.anchors.keys()]);
+    const waiting = new Set([...this.pending, ...this.anchors.keys(), ...opened]);
     const pushed = old ? pushDown({ old, now: this.file, pending: waiting }) : 0;
     const links = this.next.edges.filter((e) => !isLoose(e));
     place(this.file, links, {
@@ -163,12 +167,64 @@ class Patcher {
       this.newEnds.filter((c) => this.file.cells.has(c.id)),
     );
     this.putGroupsUnderChildren();
+    const folded = this.fold(nodes, opened);
+    if (this.changed) showTree(this.file, hidden, folded, (cell) => !known.has(cell));
     return {
       xml: this.changed ? this.file.serialize() : this.source,
       changed: this.changed,
       warnings: this.warnings,
       pushed,
     };
+  }
+
+  /** 開くか畳むかを、テキストで変えたか。前回のテキストが分からなければ、開かない。 */
+  private isToggled({ id, collapsed }: DiagramNode): boolean {
+    const isFolded = this.baseNodes.get(id)?.collapsed;
+    return collapsed !== isFolded && (this.base !== undefined || collapsed === true);
+  }
+
+  /**
+   * 畳んだ枠のうち、開くものと、中身を変えるものを開いておく。中身を、開いたときの大きさに合わせて置くため。
+   * 開いた図形の id を返す。
+   */
+  // @trace SPEC-PAT-046
+  private openBoxes(nodes: DiagramNode[]): Set<string> {
+    const opened = new Set<string>();
+    const touched = new Set(
+      nodes.flatMap(({ id, parent }) =>
+        parent !== null && parent !== (this.baseNodes.get(id)?.parent ?? null) ? parent : [],
+      ),
+    );
+    for (const node of nodes) {
+      const cell = this.file.cells.get(node.id);
+      if (!cell?.isVertex || !cell.isCollapsed || !isBox(this.file, cell)) continue;
+      const before = this.baseNodes.get(node.id);
+      const isOpening = this.isToggled(node) && !node.collapsed;
+      const isRemade = before && (before.shape !== node.shape || before.group !== node.group);
+      if (!isOpening && !isRemade && !touched.has(node.id)) continue;
+      setFolded(this.file, cell, false);
+      opened.add(node.id);
+      if (isOpening) this.changed = true;
+    }
+    return opened;
+  }
+
+  /** 図形の位置が決まってから畳む。新しく畳んだ図形の id を返す。 */
+  // @trace SPEC-PAT-046
+  private fold(nodes: DiagramNode[], opened: Set<string>): Set<string> {
+    const folded = new Set<string>();
+    for (const node of nodes) {
+      const cell = this.file.cells.get(node.id);
+      if (!cell?.isVertex || this.skipped.has(node.id)) continue;
+      const isKept = opened.has(node.id) && (node.collapsed === true || !this.isToggled(node));
+      if (isKept) setFolded(this.file, cell, true);
+      else if (this.isToggled(node) && cell.isCollapsed !== (node.collapsed === true)) {
+        setFolded(this.file, cell, node.collapsed === true);
+        if (node.collapsed) folded.add(node.id);
+        this.changed = true;
+      }
+    }
+    return folded;
   }
 
   private parentsFirst(): DiagramNode[] {

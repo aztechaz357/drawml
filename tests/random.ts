@@ -36,7 +36,7 @@ export function mutate(d: Diagram, rnd: (n: number) => number, serial: () => num
     const node = pick(nodes);
     const group = pick(nodes.filter((n) => n.group));
     const parent = rnd(2) && group ? group.id : null;
-    switch (rnd(9)) {
+    switch (rnd(10)) {
       case 0:
       case 1: {
         const id = `n${serial()}`;
@@ -95,6 +95,11 @@ export function mutate(d: Diagram, rnd: (n: number) => number, serial: () => num
           edges = edges.filter((e) => !gone.has(e.source) && !gone.has(e.target));
         }
         break;
+      case 9:
+        // 折りたたむか開く
+        if (node?.collapsed) delete node.collapsed;
+        else if (node) node.collapsed = true;
+        break;
       case 7:
         // つながっていない端のある線
         if (node) {
@@ -125,7 +130,16 @@ export function mutate(d: Diagram, rnd: (n: number) => number, serial: () => num
 export const shape = (d: Diagram) => ({
   nodes: d.nodes
     .map((n) =>
-      JSON.stringify([n.id, n.label, n.parent, n.group, n.shape, n.requirement, n.members]),
+      JSON.stringify([
+        n.id,
+        n.label,
+        n.parent,
+        n.group,
+        n.shape,
+        n.requirement,
+        n.members,
+        n.collapsed,
+      ]),
     )
     .sort(),
   edges: d.edges

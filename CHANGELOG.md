@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.37.0 (2026-12-26)
+
+- Shapes collapsed in Draw.io now have `@collapsed` in the text, as in `plan [Plan] @rounded @collapsed` or `group backend [Backend] @collapsed { … }`. Add or remove it to collapse or expand the shape in the diagram
+- Existing text gets `@collapsed` on the next save if the diagram has collapsed shapes, and the diagram does not change
+- Shapes added to a collapsed group are now placed to fit the group when it is expanded
+
 ## 0.36.1 (2026-12-26)
 
 - Pages added in Draw.io now appear in existing text when the diagram is saved, even if the text had no page headings. The headings are added at the same time, so there is no need to create the text again

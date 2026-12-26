@@ -125,6 +125,7 @@ export function readDiagram(
         };
         if (card.requirement) node.requirement = card.requirement;
         if (card.members) node.members = card.members;
+        if (c.isCollapsed) node.collapsed = true;
         return node;
       }
       const group =
@@ -140,6 +141,8 @@ export function readDiagram(
       const shape = shapeOf(c.style);
       // @trace SPEC-EXT-019
       if (shape && (!group || shape === 'package')) node.shape = shape;
+      // @trace SPEC-EXT-021
+      if (c.isCollapsed) node.collapsed = true;
       return node;
     });
   // 接続 1 つは、線 2 本でできている
