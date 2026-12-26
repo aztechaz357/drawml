@@ -32,3 +32,20 @@ requirements:
       - id: SPEC-CLI-007
         text: Node.js だけで動く、ほかに依存しない npm のパッケージとして配る
         text_en: "Distribute it as an npm package that needs only Node.js and has no dependencies"
+  - id: REQ-CLI-02
+    text: 図とテキストがそろっているかを、書き換えずに確かめられること
+    text_en: "Whether the diagrams match the text can be checked without changing anything"
+    reason: 片方だけを直してコミットした間違いに、CI で気づけるようにするため
+    reason_en: "So that CI catches commits that changed only one of them"
+    status: implemented
+    since: 0.36.0
+    specs:
+      - id: SPEC-CLI-008
+        text: テキストと図を、前回のテキストを使わずに比べ、どちらだけにあるか、どこが違うかを、テキストの行と一緒に示す。比べるのは構造とラベルで、位置・色・コメント・空白・書く順は比べない。テキストに出せないものは、違いとしない
+        text_en: "Compare the text and the diagram without the previous text, and show what is only in one of them and what differs, with the line in the text. Structure and labels are compared, not positions, colors, comments, spacing or the order of lines. Items that cannot be shown in the text do not count as differences"
+      - id: SPEC-CLI-009
+        text: drawml check は、書き間違いと、図とテキストの違いを調べ、図も、テキストも、前回のテキストの記憶も書き換えない。テキストがあって図がなければ、違いとする
+        text_en: "drawml check reports errors in the text and differences from the diagram, and changes neither the files nor the remembered text. A text without a diagram counts as a difference"
+      - id: SPEC-CLI-010
+        text: drawml check は、ファイルのほかにフォルダも受け取り、中の .drawml をすべて調べる。違いが 1 つでもあるか、調べるものがなければ 1 で終わる
+        text_en: "drawml check accepts folders as well as files, and checks every .drawml file inside. It exits with 1 if there is any difference or nothing to check"

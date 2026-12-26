@@ -92,12 +92,26 @@ npm install -g https://github.com/aztechaz357/drawml/releases/latest/download/dr
 | `drawml extract foo.drawio` | Creates `foo.drawml` from the diagram. Stops if it already exists; `--force` replaces it, losing its comments                     |
 | `drawml apply foo.drawml`   | Brings changes in the diagram into the text, then writes changes in the text to the diagram. Creates the diagram if there is none |
 | `drawml watch [folder]`     | Does the same as `apply` each time either side is saved                                                                           |
+| `drawml check [folder]`     | Reports errors in the text and differences from the diagrams. Changes nothing                                                     |
 
 - If the text has errors, it shows where, as in `foo.drawml:3:8: …`, changes nothing and exits with code 1
 - `apply` and `watch` move shapes down to make room. Add `--no-make-room` to keep them in place
 - The text as of the last sync is remembered in your own folder: `%LOCALAPPDATA%\drawml` on Windows, `~/Library/Application Support/drawml` on macOS and `~/.local/state/drawml` on Linux. Set `DRAWML_STATE_DIR` to change it
 - When the previous text is unknown, such as right after cloning, `apply` uses what the text says and deletes nothing from the diagram. If you want lines you delete from the text to disappear from the diagram too, run `drawml apply` once **before editing**
 - In a folder where you use the VS Code extension, you do not need `watch`: the extension syncs on every save
+
+GitHub Actions can catch commits that changed only the diagram or only the text:
+
+```yaml
+- uses: actions/setup-node@v4
+  with: { node-version: 24 }
+- run: npm install -g https://github.com/aztechaz357/drawml/releases/latest/download/drawml-cli.tgz
+- run: drawml check docs
+```
+
+If anything differs, it prints lines such as `docs/foo.drawml:3: The label of "web" differs: text "Web", diagram "Site"` and exits with code 1. Only structure and labels are compared, not positions, colors, comments, spacing or the order of lines. Text without page headings is compared with the first page only.
+
+To fix it, run `drawml apply` on the computer where the change was made. It remembers the previous text, so changes on either side are kept. On other computers the text wins, and changes made only in the diagram are lost. If the diagram is the correct one, edit the lines it names in the text instead.
 
 ## Syntax
 

@@ -110,7 +110,8 @@ export class Watcher {
   }
 }
 
-function textsIn(folder: string): string[] {
+/** フォルダの中の、すべての .drawml。部品のフォルダは除く。 */
+export function textsIn(folder: string): string[] {
   return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
     const path = join(folder, entry.name);
     if (entry.isDirectory()) return SKIPPED.test(entry.name) ? [] : textsIn(path);

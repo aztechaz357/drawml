@@ -39,6 +39,8 @@ jobs:
       - run: xvfb-run -a npm run test:vscode
       - run: npm run package
       - run: npm run package:cli
+      - name: 見本の図とテキストがそろっているか
+        run: node dist/cli/drawml.js check examples
       - run: npm run site:test
       - run: npm run site
       - uses: actions/upload-artifact@v4
