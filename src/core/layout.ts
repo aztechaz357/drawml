@@ -453,7 +453,7 @@ function moveTo(cell: Cell, absolute: Rect, origin: { x: number; y: number }): v
   cell.rect = { ...absolute, x: absolute.x - origin.x, y: absolute.y - origin.y };
 }
 
-function union(rects: Rect[]): Rect {
+export function union(rects: Rect[]): Rect {
   const x = Math.min(...rects.map((r) => r.x));
   const y = Math.min(...rects.map((r) => r.y));
   const right = Math.max(...rects.map((r) => r.x + r.width));

@@ -1,9 +1,16 @@
-import { closestCount, closestRelation, closestShape, resolveShape } from './icons';
+import {
+  closestCount,
+  closestRelation,
+  closestShape,
+  isNearCollapsed,
+  resolveShape,
+} from './icons';
 import { tidy } from './label';
 import { t } from './messages';
 import {
   ARROW_PATTERN,
   type Arrow,
+  COLLAPSED,
   COUNTS,
   DIVIDER,
   type Diagram,
@@ -49,15 +56,12 @@ export interface ParseResult {
   places: Place[];
 }
 
-/** 行の形。どの部分が id・ラベルかを、桁（indices）でも取り出せる。 */
-export const GROUP = new RegExp(
-  `^group\\s+(${ID_PATTERN})\\s*(?:\\[(.*)\\])?\\s*(?:@([^\\s{]+))?\\s*\\{$`,
-  'du',
-);
-export const NODE = new RegExp(
-  `^(${ID_PATTERN})\\s*\\[(.*)\\]\\s*(?:@([^\\s{]+))?\\s*(\\{)?$`,
-  'du',
-);
+/** 形と、折りたたみの印。印だけを書いたときは、形には入れない。 */
+// @trace SPEC-DSL-023
+const MARKS = `\\s*(?:@(?!${COLLAPSED}(?![^\\s{]))([^\\s{]+))?\\s*(?:@([^\\s{]+))?\\s*`;
+/** 行の形。3 番目が形、4 番目が折りたたみの印、NODE の 5 番目が {。どの部分が id・ラベルかを、桁（indices）でも取り出せる。 */
+export const GROUP = new RegExp(`^group\\s+(${ID_PATTERN})\\s*(?:\\[(.*)\\])?${MARKS}\\{$`, 'du');
+export const NODE = new RegExp(`^(${ID_PATTERN})\\s*\\[(.*)\\]${MARKS}(\\{)?$`, 'du');
 export const FIELD = /^(id|text)\s*:\s*(.*)$/d;
 /** 矢印の端のラベルの、引用符の中。引用符は \\" と書く。 */
 const QUOTED = '(?:[^"\\\\]|\\\\.)*';
@@ -128,6 +132,16 @@ export function parse(text: string): ParseResult {
   const fail = (line: number, start: number, length: number, message: string, fix?: string) =>
     errors.push({ line, start, end: start + length, message, ...(fix && { fix }) });
 
+  /** 折りたたみの印を読む。ほかの言葉なら書き間違いにする。 */
+  const mark = (node: DiagramNode, found: RegExpExecArray, line: number, indent: number) => {
+    const written = found[4];
+    if (written === COLLAPSED) node.collapsed = true;
+    else if (written !== undefined) {
+      const at = indent + (found.indices?.[4]?.[0] ?? 0) - 1;
+      const fix = isNearCollapsed(written) ? `@${COLLAPSED}` : undefined;
+      fail(line, at, written.length + 1, t().unknownMark(written), fix);
+    }
+  };
   const define = (node: DiagramNode, line: number, start: number) => {
     const first = definedAt.get(node.id);
     if (first !== undefined) {
@@ -195,9 +209,11 @@ export function parse(text: string): ParseResult {
       if (written === 'package') found.shape = written;
       else if (written !== undefined) {
         const at = indent + (group.indices?.[3]?.[0] ?? 0) - 1;
-        const fix = closestShape(written) === 'package' ? '@package' : undefined;
+        const isPackage = closestShape(written) === 'package';
+        const fix = isPackage ? '@package' : isNearCollapsed(written) ? `@${COLLAPSED}` : undefined;
         fail(line, at, written.length + 1, t().groupShape(written), fix);
       }
+      mark(found, group, line, indent);
       define(found, line, start);
       open.push({ id, line, start });
       return;
@@ -278,13 +294,14 @@ export function parse(text: string): ParseResult {
           fail(line, start, written.length + 1, t().likeForm);
           return;
         }
-        const close = closestShape(written);
+        const close = isNearCollapsed(written) ? COLLAPSED : closestShape(written);
         const message = t().unknownShape(written, close);
         fail(line, start, written.length + 1, message, close && `@${close}`);
         return;
       }
       const found: DiagramNode = { id, label: unescapeLabel(node[2] ?? ''), parent, group: false };
       if (shape !== undefined) found.shape = shape;
+      mark(found, node, line, indent);
       // @trace SPEC-DSL-022
       if (like) {
         found.like = like;
@@ -292,11 +309,11 @@ export function parse(text: string): ParseResult {
         likes.push({ id: like, line, start, node: found });
       }
       if (hasRows(shape)) found.members = [];
-      else if ((shape === 'requirement') !== Boolean(node[4])) {
+      else if ((shape === 'requirement') !== Boolean(node[5])) {
         fail(line, indent, body.length, t().requirementBody);
         return;
       }
-      if (node[4]) card = { node: found, line, start: indent };
+      if (node[5]) card = { node: found, line, start: indent };
       define(found, line, indent);
       return;
     }
@@ -381,7 +398,7 @@ export function insideCards(lines: string[]): boolean[] {
       isInside = body !== '}';
       return isInside;
     }
-    isInside = !body.startsWith('#') && NODE.exec(body)?.[4] !== undefined;
+    isInside = !body.startsWith('#') && NODE.exec(body)?.[5] !== undefined;
     return false;
   });
 }

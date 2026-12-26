@@ -64,8 +64,16 @@ export class Cell {
   get isVisible(): boolean {
     return this.inner.getAttribute('visible') !== '0';
   }
+  set isVisible(isVisible: boolean) {
+    if (isVisible) this.inner.removeAttribute('visible');
+    else this.inner.setAttribute('visible', '0');
+  }
   get isCollapsed(): boolean {
     return this.inner.getAttribute('collapsed') === '1';
+  }
+  set isCollapsed(isCollapsed: boolean) {
+    if (isCollapsed) this.inner.setAttribute('collapsed', '1');
+    else this.inner.removeAttribute('collapsed');
   }
   /** 位置を、親の大きさに対する割合で決めているか。 */
   get isRelative(): boolean {
@@ -95,6 +103,28 @@ export class Cell {
     for (const key of ['x', 'y', 'width', 'height'] as const) {
       g.setAttribute(key, String(Math.round(rect[key] * 100) / 100));
     }
+  }
+
+  /** 枠を畳んでいれば開いたときの、開いていれば畳んだときの位置と大きさ。 */
+  get alternateBounds(): Rect | undefined {
+    const r = this.alternateElement;
+    const num = (name: string) => Number(r?.getAttribute(name) ?? 0) || 0;
+    return r && { x: num('x'), y: num('y'), width: num('width'), height: num('height') };
+  }
+  set alternateBounds(rect: Rect) {
+    let r = this.alternateElement;
+    if (!r) {
+      r = (this.inner.ownerDocument as Document).createElement('mxRectangle');
+      (this.geometry ?? this.newGeometry()).appendChild(r);
+    }
+    for (const key of ['x', 'y', 'width', 'height'] as const)
+      r.setAttribute(key, String(rect[key]));
+    r.setAttribute('as', 'alternateBounds');
+  }
+  private get alternateElement(): Element | undefined {
+    return Array.from(this.inner.getElementsByTagName('mxRectangle')).find(
+      (r) => r.getAttribute('as') === 'alternateBounds',
+    ) as Element | undefined;
   }
 
   /** 線の折れ点などを、まとめてずらす。 */

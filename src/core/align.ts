@@ -82,8 +82,10 @@ function alignPage(lines: string[], isBroken: (line: number) => boolean): string
     if (body === '') flush(here);
     const group = GROUP.exec(body);
     if (group) {
-      const [, id, label, shape] = group;
-      const parts = ['group', id, label !== undefined && `[${label}]`, shape && `@${shape}`, '{'];
+      const [, id, label, shape, mark] = group;
+      const parts = ['group', id, label !== undefined && `[${label}]`, shape && `@${shape}`];
+      if (mark) parts.push(`@${mark}`);
+      parts.push('{');
       out[line] = parts.filter(Boolean).join(' ');
       open.push(opened('group'));
       return;
@@ -94,7 +96,7 @@ function alignPage(lines: string[], isBroken: (line: number) => boolean): string
       if (edge) here.edges.push({ line, cells: edgeCells(body, edge) });
       if (node) here.nodes.push({ line, cells: nodeCells(body, node) });
     }
-    if (node?.[4])
+    if (node?.[5])
       open.push(opened(resolveShape(node[3] ?? '') === 'requirement' ? 'requirement' : 'rows'));
   });
   if (open.length > 1) isMatched = false;
@@ -117,14 +119,18 @@ const cellAt = (body: string, from: number, start: number, end: number): Cell =>
 });
 
 function nodeCells(body: string, found: RegExpExecArray): Row['cells'] {
-  const [, id, label, shape, brace] = found.indices ?? [];
+  const [, id, label, shape, mark, brace] = found.indices ?? [];
   if (!id || !label) return [];
   const end = label[1] + 1;
+  // 形と折りたたみの印は、1 つの列にまとめる
+  const [first, last] = [shape ?? mark, mark ?? shape];
+  const marks = first && last && cellAt(body, end, first[0] - 1, last[1]);
+  if (marks) marks.text = marks.text.replace(/\s+/g, ' ');
   return [
     cellAt(body, 0, id[0], id[1]),
     cellAt(body, id[1], label[0] - 1, end),
-    shape && cellAt(body, end, shape[0] - 1, shape[1]),
-    brace && cellAt(body, (shape ?? [0, end])[1], brace[0], brace[1]),
+    marks,
+    brace && cellAt(body, last?.[1] ?? end, brace[0], brace[1]),
   ];
 }
 

@@ -1367,6 +1367,48 @@ if (process.env.DRAWIO_EXTENSION) {
     screen.close();
   };
 
+  // @verifies SPEC-PAT-048 SPEC-EXT-021 SPEC-PUL-020
+  tests['SIT-44 テキストで折りたたんだ図形を Draw.io の ⊞ で開くと、テキストの印も消える'] =
+    async () => {
+      await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+      await vscode.commands.executeCommand('notifications.clearAll');
+      const text = [
+        ...['root [Root] @rounded @collapsed', 'leaf [Leaf] @rounded', ''],
+        ...['group box [Box] {', '  inner [Inner]', '}', '', 'root -> leaf', ''],
+      ].join('\n');
+      writeFileSync(path('fold.drawml'), 'root [Root]\n');
+      const doc = await open('fold.drawml');
+      await replace(doc, 'root [Root]\n', text);
+      await doc.save();
+      await until(() => existsSync(path('fold.drawio')), '図ができる');
+      const uri = vscode.Uri.file(path('fold.drawio'));
+      const [type, beside] = ['hediet.vscode-drawio-text', vscode.ViewColumn.Beside];
+      await vscode.commands.executeCommand('vscode.openWith', uri, type, beside);
+      await new Promise((r) => setTimeout(r, 6000)); // 画面の読み込みを待つ
+      const figure = await vscode.workspace.openTextDocument(uri);
+      const screen = await openedDrawio();
+      await screenshot('fold-1.png');
+      assert.ok(await screen.find('Root'));
+      assert.equal(await screen.find('Leaf'), null);
+      assert.ok(await screen.find('Inner'));
+
+      // ⊞ は、図形の左上に出る絵。グループの ⊟ より先に描かれる
+      await screen.click(await screen.find('', 'svg image'));
+      await until(() => screen.find('Leaf'), '開いて、先の図形が出る');
+      await until(() => figure.isDirty, '画面での編集が図に入る');
+      await figure.save();
+      const opened = text.replace(' @collapsed', '');
+      await until(() => doc.getText() === opened && !doc.isDirty, 'テキストへの取り込み');
+      await screenshot('fold-2.png');
+
+      await replace(doc, 'group box [Box] {', 'group box [Box] @collapsed {');
+      await doc.save();
+      await until(async () => !(await screen.find('Inner')), 'グループが畳まれる');
+      assert.ok(await screen.find('Box'));
+      await screenshot('fold-3.png');
+      screen.close();
+    };
+
   // @verifies SPEC-DSL-022 SPEC-PAT-046 SPEC-PAT-047 SPEC-VSC-028
   tests['SIT-43 Draw.io の抵抗とコンデンサーを見本にした部品が画面に出て、@like は消える'] =
     async () => {

@@ -15,6 +15,7 @@ How to write a `.drawml` file. To install and use drawml, see the [README](../RE
 | Multiplicity (ER) | `a 1--0..* b`. See [ER diagrams](#er-diagrams-multiplicity)                                                                  |
 | End labels        | `a "1" -> "0..*" b : Label`. See [Labels at the ends of an arrow](#labels-at-the-ends-of-an-arrow)                           |
 | Unattached ends   | `a -> ?`. See [Unattached arrows](#unattached-arrows)                                                                        |
+| Collapsed shapes  | `id [Label] @rounded @collapsed`. See [Collapsed shapes](#collapsed-shapes)                                                  |
 | Requirement       | `id [Name] @requirement { … }`. See [SysML requirement diagrams](#sysml-requirement-diagrams)                                |
 | Class             | `id [Name] @class { … }`. See [UML classes](#uml-classes)                                                                    |
 | ER table          | `id [Name] @table { … }`. See [ER diagrams: tables](#er-diagrams-tables)                                                     |
@@ -77,6 +78,26 @@ Item  -> Product
 ```
 
 Packages with shapes inside drawn in Draw.io are read in this form too. Lines from earlier versions such as `group sales [Sales] {` get `@package` the next time you save, and the diagram does not change. `@package` is the only shape a `group` can have.
+
+## Collapsed shapes
+
+A shape collapsed in Draw.io (one with ⊞) has `@collapsed` after its shape. Add or remove it to collapse or expand the shape in the diagram.
+
+```text
+plan [Plan]  @rounded @collapsed
+cost [Cost]  @rounded
+
+group backend [Backend] @collapsed {
+  api [API]
+}
+
+plan -- cost
+```
+
+- Shapes such as mind map topics hide the shapes and lines their arrows lead to. The text still shows them all
+- Groups, classes and tables shrink their frame and hide what is inside. They return to their size when expanded. Other shapes do not move
+
+Text made with an earlier version gets `@collapsed` on the next save if the diagram has collapsed shapes.
 
 ## Pages
 

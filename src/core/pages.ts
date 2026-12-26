@@ -270,9 +270,10 @@ export function settleBook(source: string, text: string): string {
       const line = lines[at] ?? '';
       // ラベルの中に同じ文字があっても、行の終わりの方だけを見る
       const start = line.lastIndexOf(`@like(${like})`);
+      const rest = line.slice(start + `@like(${like})`.length).trimEnd(); // 折りたたみの印
       const end = line.endsWith('\r') ? '\r' : '';
       const head = line.slice(0, start);
-      lines[at] = (shape ? `${head}@${shape}` : head.trimEnd()) + end;
+      lines[at] = (shape ? `${head}@${shape}` : head.trimEnd()) + rest + end;
     }
   }
   return lines.join('\n');

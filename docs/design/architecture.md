@@ -44,6 +44,7 @@ flowchart TD
 | `core/tables.ts`                  | Converts ER tables between rows with a key and a name, and lines of text                                  |
 | `core/ends.ts`                    | Splits the labels on an arrow into the middle and the two ends, and places new ones clear of the shapes   |
 | `core/loose.ts`                   | Tells which ends of a line are unattached, and places detached and new ones                               |
+| `core/fold.ts`                    | Collapses shapes the way Draw.io does, and hides or shows what their arrows lead to                       |
 | `core/sections.ts`                | Splits the text into pages at `===` headings                                                              |
 | `core/pages.ts`                   | Cuts the diagram into pages, runs extract, patch and pull on one page at a time, and puts the result back |
 | `core/rename.ts`                  | Finds ids in text with their definitions and uses, and pairs up nodes whose id changed                    |

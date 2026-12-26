@@ -348,6 +348,9 @@ class Merger {
       }
       this.mergeMembers(before, mine, after);
       if (after.group && !before.group) this.outline.makeGroup(after.id);
+      // 開いているか畳んでいるかの 2 つしかないので、両方で変えれば同じになる
+      if (after.collapsed !== before.collapsed)
+        this.outline.setCollapsed(after.id, after.collapsed === true);
     }
   }
 

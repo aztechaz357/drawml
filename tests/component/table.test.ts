@@ -115,9 +115,9 @@ describe('ER 図の表', () => {
     const text = 'Order [Order]  @table {\n  PK,FK1 a\n  PK FK b\n  _\n  PK _\n}\n';
     expect(extract(marks).text).toBe(text);
     expect(save(text, marks, text)).toMatchObject({ text, xml: marks, warnings: [] });
-    // 折りたたんでも、形は変わらない
+    // 折りたたんでも、印のほかは変わらない
     const folded = source.replace('parent="1" vertex="1"', 'parent="1" collapsed="1" vertex="1"');
-    expect(extract(folded).text).toBe(TEXT);
+    expect(extract(folded).text).toBe(TEXT.replace('@table', '@table @collapsed'));
   });
 
   // @verifies SPEC-EXT-016

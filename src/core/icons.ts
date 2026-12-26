@@ -1,6 +1,14 @@
 // AWS と Azure のアイコン。名前と、Draw.io のスタイルとの対応
 import { AWS, AZURE } from './icons.data.ts';
-import { COUNTS, type Count, type IconShape, KINDS, SHAPES, type Shape } from './model.ts';
+import {
+  COLLAPSED,
+  COUNTS,
+  type Count,
+  type IconShape,
+  KINDS,
+  SHAPES,
+  type Shape,
+} from './model.ts';
 
 export interface Icon {
   name: IconShape;
@@ -163,6 +171,13 @@ export function closestShape(written: string): Shape | undefined {
     if (score < least) [best, least] = [shape, score];
   }
   return best;
+}
+
+/** 折りたたみの印を書こうとしたらしいか。 */
+// @trace SPEC-DSL-023
+export function isNearCollapsed(written: string): boolean {
+  const key = loose(written);
+  return ['collapse', 'folded', 'fold', 'closed'].includes(key) || distance(COLLAPSED, key, 3) < 3;
 }
 
 /** UML の関係の、よくある別の言い方。loose でそろえた形で引く。 */

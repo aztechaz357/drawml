@@ -5,6 +5,7 @@ export type Part =
   | 'arrow'
   | 'label'
   | 'shape'
+  | 'collapsed'
   | 'parent'
   | 'id'
   | 'text'
@@ -19,6 +20,7 @@ const PARTS_EN: Record<Part, string> = {
   arrow: 'arrow type',
   label: 'label',
   shape: 'shape',
+  collapsed: 'collapsed state',
   parent: 'group',
   id: 'requirement id',
   text: 'requirement text',
@@ -33,6 +35,7 @@ const PARTS_JA: Record<Part, string> = {
   arrow: '矢印の形',
   label: 'ラベル',
   shape: '形',
+  collapsed: '折りたたみ',
   parent: '所属',
   id: '要求の id',
   text: '要求の本文',
@@ -59,7 +62,9 @@ const en = {
   unknownCount: (written: string, close: string | undefined, all: string) =>
     `Cannot read the multiplicity in "${written}". ${close ? `Did you mean ${close}?` : `Write one of these at each end: ${all}`}`,
   groupShape: (shape: string) =>
-    `A group cannot be "@${shape}". Only @package can be used for a group`,
+    `A group cannot be "@${shape}". Use @package, or @collapsed after it`,
+  collapsedMark: 'Collapsed in the diagram',
+  unknownMark: (mark: string) => `Cannot read "@${mark}". Only @collapsed can follow the shape`,
   changeTo: (fix: string) => `Change to ${fix}`,
   relationLabel: 'A relationship such as -satisfy-> cannot have a label',
   looseJoint: 'Both ends of an interface connection (-(o-) must be attached to a shape',
@@ -223,7 +228,10 @@ const ja: typeof en = {
     `「-${kind}->」という関係はありません。${close ? `「-${close}->」のことですか？` : `使える種類: ${all}`}`,
   unknownCount: (written, close, all) =>
     `「${written}」の多重度を読み取れません。${close ? `「${close}」のことですか？` : `端に書けるもの: ${all}`}`,
-  groupShape: (shape) => `グループに「@${shape}」は付けられません。使えるのは @package だけです`,
+  groupShape: (shape) =>
+    `グループに「@${shape}」は付けられません。使えるのは @package と、その後ろの @collapsed だけです`,
+  collapsedMark: '図で折りたたむ',
+  unknownMark: (mark) => `「@${mark}」は読み取れません。形の後ろに書けるのは @collapsed だけです`,
   changeTo: (fix) => `${fix} に直す`,
   relationLabel: '「-satisfy->」などの関係には、ラベルを付けられません',
   looseJoint: '「-(o-」の接続は、両端を図形につないで書きます',
