@@ -25,6 +25,8 @@ import {
   LOOSE,
 } from './model';
 
+import { isCard } from './sysml';
+
 /** 書き間違い。line は 1 から、start / end は 0 からの桁。 */
 export interface ParseError {
   line: number;
@@ -55,7 +57,7 @@ export interface ParseResult {
 }
 
 /** 形と、折りたたみの印。印だけを書いたときは、形には入れない。 */
-// @trace SPEC-DSL-022
+// @trace SPEC-DSL-023
 const MARKS = `\\s*(?:@(?!${COLLAPSED}(?![^\\s{]))([^\\s{]+))?\\s*(?:@([^\\s{]+))?\\s*`;
 /** 行の形。3 番目が形、4 番目が折りたたみの印、NODE の 5 番目が {。どの部分が id・ラベルかを、桁（indices）でも取り出せる。 */
 export const GROUP = new RegExp(`^group\\s+(${ID_PATTERN})\\s*(?:\\[(.*)\\])?${MARKS}\\{$`, 'du');
@@ -92,6 +94,8 @@ const UNKNOWN_RELATION = new RegExp(
   `^${END_PATTERN}\\s+${END_LABEL}-([\\p{L}\\p{N}_]+)->\\s*${END_LABEL}${END_PATTERN}`,
   'du',
 );
+/** @ の後に書く、見本の指定。 */
+export const LIKE = new RegExp(`^like\\((${ID_PATTERN})\\)$`, 'u');
 export const REF = new RegExp(`^${ID_PATTERN}$`, 'du');
 
 interface Mention {
@@ -121,6 +125,8 @@ export function parse(text: string): ParseResult {
     | undefined;
   const edgeEnds: Mention[] = [];
   const members: (Mention & { group: string })[] = [];
+  /** @like(id) の id と、それを書いた図形。 */
+  const likes: (Mention & { node: DiagramNode })[] = [];
 
   // @trace SPEC-VSC-016
   const fail = (line: number, start: number, length: number, message: string, fix?: string) =>
@@ -280,9 +286,14 @@ export function parse(text: string): ParseResult {
     if (node) {
       const id = node[1] as string;
       const written = node[3];
-      const shape = written === undefined ? undefined : resolveShape(written);
-      if (written !== undefined && !shape) {
+      const like = LIKE.exec(written ?? '')?.[1];
+      const shape = written === undefined || like ? undefined : resolveShape(written);
+      if (written !== undefined && !shape && !like) {
         const start = indent + (node.indices?.[3]?.[0] ?? 0) - 1;
+        if (/^like(?![\p{L}\p{N}])/iu.test(written)) {
+          fail(line, start, written.length + 1, t().likeForm);
+          return;
+        }
         const close = isNearCollapsed(written) ? COLLAPSED : closestShape(written);
         const message = t().unknownShape(written, close);
         fail(line, start, written.length + 1, message, close && `@${close}`);
@@ -291,6 +302,12 @@ export function parse(text: string): ParseResult {
       const found: DiagramNode = { id, label: unescapeLabel(node[2] ?? ''), parent, group: false };
       if (shape !== undefined) found.shape = shape;
       mark(found, node, line, indent);
+      // @trace SPEC-DSL-022
+      if (like) {
+        found.like = like;
+        const start = indent + (node.indices?.[3]?.[0] ?? 0) + 'like('.length;
+        likes.push({ id: like, line, start, node: found });
+      }
       if (hasRows(shape)) found.members = [];
       else if ((shape === 'requirement') !== Boolean(node[5])) {
         fail(line, indent, body.length, t().requirementBody);
@@ -343,6 +360,13 @@ export function parse(text: string): ParseResult {
       fail(e.line, e.start, e.id.length, t().undefinedId(e.id));
   }
 
+  for (const { id, line, start, node } of likes) {
+    const sample = nodes.get(id);
+    if (!sample) fail(line, start, id.length, t().undefinedId(id));
+    else if (sample.group || isCard(sample.shape)) fail(line, start, id.length, t().likeKind(id));
+    else if (isCircular(nodes, node)) fail(line, start, id.length, t().likeItself(node.id));
+  }
+
   errors.sort((a, b) => a.line - b.line || a.start - b.start);
   return { diagram: { nodes: [...nodes.values()], edges }, errors, places };
 }
@@ -351,6 +375,16 @@ export function parse(text: string): ParseResult {
 function contains(nodes: Map<string, DiagramNode>, outer: string, inner: string): boolean {
   for (let id: string | null = inner; id !== null; id = nodes.get(id)?.parent ?? null) {
     if (id === outer) return true;
+  }
+  return false;
+}
+
+/** 見本をたどると、自分に戻るか。 */
+function isCircular(nodes: Map<string, DiagramNode>, node: DiagramNode): boolean {
+  const seen = new Set<string>();
+  for (let id = node.like; id !== undefined && !seen.has(id); id = nodes.get(id)?.like) {
+    if (id === node.id) return true;
+    seen.add(id);
   }
   return false;
 }

@@ -253,6 +253,32 @@ function firstPageOf(source: string, base: string): string {
   return bodyOf(sections[at ?? 0] as Section);
 }
 
+/** 反映した後のテキストから、@like(id) を消す。図での形に名前があれば、それを書く。 */
+// @trace SPEC-PAT-047
+export function settleBook(source: string, text: string): string {
+  if (!text.includes('@like(')) return text;
+  const lines = text.split('\n');
+  for (const { file, section } of pairPages(source, text)) {
+    const { diagram, places } = parse(bodyOf(section));
+    const likes = diagram.nodes.filter((n) => n.like !== undefined);
+    if (likes.length === 0) continue;
+    const drawn = readDiagram(DrawioFile.parse(file)).diagram.nodes;
+    for (const { id, like } of likes) {
+      const place = places.find((p) => p.id === id && p.isDefinition);
+      const at = section.start + (place?.line ?? 0);
+      const shape = drawn.find((n) => n.id === id && !n.group)?.shape;
+      const line = lines[at] ?? '';
+      // ラベルの中に同じ文字があっても、行の終わりの方だけを見る
+      const start = line.lastIndexOf(`@like(${like})`);
+      const rest = line.slice(start + `@like(${like})`.length).trimEnd(); // 折りたたみの印
+      const end = line.endsWith('\r') ? '\r' : '';
+      const head = line.slice(0, start);
+      lines[at] = (shape ? `${head}@${shape}` : head.trimEnd()) + rest + end;
+    }
+  }
+  return lines.join('\n');
+}
+
 /** テキストのページと、図の同じページの組。page は図での番号、file は 1 ページだけのファイル。 */
 export function pairPages(
   source: string,

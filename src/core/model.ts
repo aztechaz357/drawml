@@ -30,7 +30,7 @@ export const SHAPES = [
 export type IconShape = `aws.${string}` | `azure.${string}`;
 export type Shape = (typeof SHAPES)[number] | IconShape;
 /** 折りたたんだ図形に、形の後ろに付ける印。 */
-// @trace SPEC-DSL-022
+// @trace SPEC-DSL-023
 export const COLLAPSED = 'collapsed';
 
 /** SysML の要求図の関係。図では、点線の矢印に <<satisfy>> などのラベルを付ける。 */
@@ -105,6 +105,8 @@ export interface DiagramNode {
   shape?: Shape;
   /** 図で折りたたんでいるか。開いていれば持たない。 */
   collapsed?: true;
+  /** @like(id) と書いた見本の id。図に反映したら、テキストから消す。形とは一緒に書けない。 */
+  like?: string;
   /** 要求の id は、矢印で使うノードの id とは別。 */
   requirement?: { id: string; text: string };
   /** クラスの行か、表の列。図に並ぶ順で、区切り線は DIVIDER。クラスと表なら、行がなくても空の配列を持つ。 */

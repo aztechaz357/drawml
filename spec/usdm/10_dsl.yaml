@@ -66,6 +66,9 @@ requirements:
         text: "矢印の、どの図形にもつながっていない端を ? と書く。? は id ではないので、定義しなくてよく、ほかの場所には書けない。インターフェースの接続には使えない"
         text_en: "Write ? for an end of an arrow that is not attached to any shape. It is not an id, so it needs no definition and cannot be written anywhere else. Interface connections cannot have it"
       - id: SPEC-DSL-022
+        text: "ほかの図形を見本にするときは「r2 [R2] @like(r1)」と書く。見本が同じページのテキストになければ書き間違いとする。グループ・要求・クラス・表と、たどると自分に戻るものは、見本にできない"
+        text_en: "Write r2 [R2] @like(r1) to copy the look of another shape. It is an error if that shape is not in the text of the same page. Groups, requirements, classes, tables, and chains that lead back to the shape itself cannot be copied"
+      - id: SPEC-DSL-023
         text: "折りたたんだ図形には、形の後ろに @collapsed を付ける。グループ・クラス・表にも付けられ、形がなくても書ける。形の後ろにほかの言葉を書いたら、書き間違いとして知らせる"
         text_en: "Put @collapsed after the shape of a collapsed shape. Groups, classes and tables can have it too, and it can be written without a shape. Any other word after the shape is reported as a mistake"
       - id: SPEC-DSL-020

@@ -121,7 +121,7 @@ export class Outline {
   }
 
   /** 折りたたみの印を、形の後ろに付け外しする。 */
-  // @trace SPEC-PUL-019
+  // @trace SPEC-PUL-020
   setCollapsed(id: string, isCollapsed: boolean): void {
     const item = this.definitions.get(id) as Item;
     const range = this.range(item, item.kind === 'group' ? GROUP : NODE, 4);

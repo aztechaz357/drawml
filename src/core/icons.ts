@@ -174,7 +174,7 @@ export function closestShape(written: string): Shape | undefined {
 }
 
 /** 折りたたみの印を書こうとしたらしいか。 */
-// @trace SPEC-DSL-022
+// @trace SPEC-DSL-023
 export function isNearCollapsed(written: string): boolean {
   const key = loose(written);
   return ['collapse', 'folded', 'fold', 'closed'].includes(key) || distance(COLLAPSED, key, 3) < 3;

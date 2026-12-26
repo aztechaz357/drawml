@@ -134,6 +134,7 @@ class Patcher {
     const opened = this.openBoxes(nodes);
     for (const node of nodes) this.create(node);
     for (const node of nodes) this.update(node);
+    this.copyLooks();
     const staleEdges = this.updateEdges();
     this.removeStale(staleEdges);
     const old = isPushing && this.changed ? DrawioFile.parse(this.source) : undefined;
@@ -187,7 +188,7 @@ class Patcher {
    * 畳んだ枠のうち、開くものと、中身を変えるものを開いておく。中身を、開いたときの大きさに合わせて置くため。
    * 開いた図形の id を返す。
    */
-  // @trace SPEC-PAT-046
+  // @trace SPEC-PAT-048
   private openBoxes(nodes: DiagramNode[]): Set<string> {
     const opened = new Set<string>();
     const touched = new Set(
@@ -210,7 +211,7 @@ class Patcher {
   }
 
   /** 図形の位置が決まってから畳む。新しく畳んだ図形の id を返す。 */
-  // @trace SPEC-PAT-046
+  // @trace SPEC-PAT-048
   private fold(nodes: DiagramNode[], opened: Set<string>): Set<string> {
     const folded = new Set<string>();
     for (const node of nodes) {
@@ -336,6 +337,44 @@ class Patcher {
       }
     }
     if (node.parent !== (before?.parent ?? null)) this.move(cell, this.parentId(node));
+  }
+
+  /** @like と書いた図形の、スタイルと大きさを見本に合わせる。見本も @like なら、そちらを先に済ませる。 */
+  // @trace SPEC-PAT-046
+  private copyLooks(): void {
+    const done = new Set<string>();
+    const copy = (node: DiagramNode) => {
+      if (node.like === undefined || done.has(node.id)) return;
+      done.add(node.id);
+      const from = this.nextNodes.get(node.like);
+      if (from) copy(from);
+      if (!this.skipped.has(node.id)) this.copyLook(node, node.like);
+    };
+    this.next.nodes.forEach(copy);
+  }
+
+  private copyLook(node: DiagramNode, like: string): void {
+    const isPlain = (id: string) =>
+      this.file.cells.get(id)?.isVertex && !this.file.children(id).some((c) => c.isVertex);
+    if (this.skipped.has(like) || !isPlain(like) || !isPlain(node.id)) {
+      this.warnings.push(t().sampleMissing(node.id, like));
+      return;
+    }
+    const [cell, sample] = [node.id, like].map((id) => this.file.cells.get(id)) as [Cell, Cell];
+    const { width, height } = sample.rect;
+    // 畳んでいる図形は、Draw.io の ⊞ で開けるように残す
+    const isFolded = cell.isCollapsed && !isBox(this.file, cell);
+    const style = isFolded ? withStyles(sample.style, { treeFolding: '1' }) : sample.style;
+    const isSameSize = cell.rect.width === width && cell.rect.height === height;
+    if (cell.style === style && isSameSize) return;
+    if (cell.isHtml !== sample.isHtml) {
+      // ラベルの書き方は、スタイルの html で決まる
+      const text = labelToText(cell.label, cell.isHtml);
+      cell.label = replaceLabel('', text, sample.isHtml).value;
+    }
+    cell.style = style;
+    if (!isSameSize) this.resize(cell, { width, height });
+    this.changed = true;
   }
 
   /** 中に図形を入れたパッケージと、ほかの図形・グループとの間で変える。 */

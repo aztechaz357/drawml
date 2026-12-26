@@ -25,8 +25,10 @@ export function textWidth(text: string): number {
 }
 
 /** 形と、折りたたみの印。なければ空文字。 */
-export const marksOf = ({ shape, collapsed }: DiagramNode) =>
-  [shape, collapsed && COLLAPSED].flatMap((name) => (name ? `@${name}` : [])).join(' ');
+export const marksOf = ({ shape, like, collapsed }: DiagramNode) =>
+  [like === undefined ? shape : `like(${like})`, collapsed && COLLAPSED]
+    .flatMap((name) => (name ? `@${name}` : []))
+    .join(' ');
 
 /** グループの、開く行。 */
 export const groupHead = (node: DiagramNode) =>

@@ -46,7 +46,7 @@ export function hiddenByTree(file: DrawioFile, isRoot = (_: Cell) => true): Set<
 }
 
 /** 印だけを付け外しする。矢印の先の表示は、後で showTree がまとめて合わせる。 */
-// @trace SPEC-PAT-046
+// @trace SPEC-PAT-048
 export function setFolded(file: DrawioFile, cell: Cell, isFolded: boolean): void {
   if (cell.isCollapsed === isFolded) return;
   if (isBox(file, cell)) {
@@ -89,7 +89,7 @@ function openSize(file: DrawioFile, cell: Cell): { width: number; height: number
  * 矢印の先の表示を、畳んだ印に合わせる。before は、書き換える前に隠れていたもの。
  * 畳んだ図形の先にもともと見えていたものは、今畳んだのでなければ隠さない。
  */
-// @trace SPEC-PAT-046
+// @trace SPEC-PAT-048
 export function showTree(
   file: DrawioFile,
   before: Set<Cell>,

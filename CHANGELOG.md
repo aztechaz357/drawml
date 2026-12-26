@@ -1,10 +1,14 @@
 # Changelog
 
-## 0.37.0 (2026-12-26)
+## 0.38.0 (2026-12-26)
 
 - Shapes collapsed in Draw.io now have `@collapsed` in the text, as in `plan [Plan] @rounded @collapsed` or `group backend [Backend] @collapsed { … }`. Add or remove it to collapse or expand the shape in the diagram
 - Existing text gets `@collapsed` on the next save if the diagram has collapsed shapes, and the diagram does not change
 - Shapes added to a collapsed group are now placed to fit the group when it is expanded
+
+## 0.37.0 (2026-12-26)
+
+- Add shapes that have no name in the text, such as electrical parts, by copying one in the diagram: `r2 [R2] @like(r1)`. The new shape gets the same style and size, and `@like(r1)` disappears from the text once saved
 
 ## 0.36.1 (2026-12-26)
 

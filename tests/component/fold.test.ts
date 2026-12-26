@@ -5,6 +5,7 @@ import { compareBook } from '../../src/core/compare';
 import { DrawioFile } from '../../src/core/drawio';
 import { extract } from '../../src/core/extract';
 import { format } from '../../src/core/formatter';
+import { settleBook } from '../../src/core/pages';
 import { parse } from '../../src/core/parser';
 import { patch } from '../../src/core/patch';
 import { pull } from '../../src/core/pull';
@@ -53,7 +54,7 @@ const errorsOf = (text: string) =>
   parse(text).errors.map((e) => [text.split('\n')[e.line - 1]?.slice(e.start, e.end), e.fix]);
 
 describe('折りたたみ', () => {
-  // @verifies SPEC-DSL-022
+  // @verifies SPEC-DSL-023
   it('UT-FLD-01 形の後ろに印を書け、ほかの言葉は近い書き方を示す', () => {
     const text = `a [A]  @collapsed
 b [B]  @rounded @collapsed
@@ -104,7 +105,7 @@ c [C]  @class @collapsed {
     expect(save(xml, found.text, found.text)).toBe(xml);
   });
 
-  // @verifies SPEC-PUL-019
+  // @verifies SPEC-PUL-020
   it('UT-FLD-03 図で折りたたむか開くと、書いた体裁を残して印だけを付け外しする', () => {
     const folded = save(OPEN, FOLDED, TEXT);
     const mine = TEXT.replace('root [ROOT]', '# メモ\nroot   [ROOT]');
@@ -133,7 +134,7 @@ c [C]  @class @collapsed {
     expect(parse(pull(square, rounded, rounded).text).diagram.nodes).toEqual(extractNodes(square));
   });
 
-  // @verifies SPEC-PAT-046
+  // @verifies SPEC-PAT-048
   it('UT-FLD-04 印を足すと矢印の先を隠し、消すと元に戻る', () => {
     const folded = save(OPEN, FOLDED, TEXT);
     expect(cellsOf(folded).get('root')?.isCollapsed).toBe(true);
@@ -154,7 +155,7 @@ c [C]  @class @collapsed {
     expect(hiddenIn(marked)).toEqual(['b', 'e']);
   });
 
-  // @verifies SPEC-PAT-046
+  // @verifies SPEC-PAT-048
   it('UT-FLD-05 畳んだ先に足したものは隠し、つながりがなくなったものは見えるようにする', () => {
     const folded = save(OPEN, FOLDED, TEXT);
     const added = save(folded, `${FOLDED}b -> d\n`.replace('\n\n', '\nd [D]\n\n'), FOLDED);
@@ -181,7 +182,7 @@ c [C]  @class @collapsed {
     expect(hiddenIn(save(other, `${text}root -> z\n`, text))).toEqual(['a', 'ra']);
   });
 
-  // @verifies SPEC-PAT-046
+  // @verifies SPEC-PAT-048
   it('UT-FLD-06 グループは枠を縮めて畳み、開くと元の大きさに戻る', () => {
     const open = wrap(
       [
@@ -226,7 +227,7 @@ c [C]  @class @collapsed {
     expect(cellsOf(save(bare, text, marked)).get('g')?.rect.height).toBe(130);
   });
 
-  // @verifies SPEC-PAT-046
+  // @verifies SPEC-PAT-048
   it('UT-FLD-07 クラスを開いても下の図形をずらさず、前回のテキストがなければ開かない', () => {
     const text = 'C [C] @class {\n  + a\n  + b\n}\nbelow [Below]\n';
     const made = save('', text);
@@ -240,7 +241,7 @@ c [C]  @class @collapsed {
     expect(save(folded, text)).toBe(folded);
   });
 
-  // @verifies SPEC-DSL-022
+  // @verifies SPEC-DSL-023
   it('UT-FLD-08 色分けでも、形と折りたたみの印を区別する', () => {
     const { patterns } = JSON.parse(readFileSync('syntaxes/drawml.tmLanguage.json', 'utf8'));
     const marksIn = (text: string) =>
@@ -257,6 +258,31 @@ c [C]  @class @collapsed {
     expect(marksIn('a [A] @rounded @collapsed')).toEqual([shape, mark]);
     expect(marksIn('group a [A] @package @collapsed {')).toEqual([shape, mark]);
     expect(marksIn('a [A] @class @collapsed {').slice(0, 2)).toEqual([shape, mark]);
+  });
+
+  // @verifies SPEC-DSL-023 SPEC-PAT-047 SPEC-PAT-048
+  it('UT-FLD-09 @like と一緒に書いても、印と畳んだ状態が残る', () => {
+    const star = box('s', 'S', [600, 0, 50, 50], 'shape=mxgraph.basic.star;html=1;');
+    const figure = OPEN.replace('</root>', `${star}</root>`);
+    const base = `${TEXT}s [S]\n`;
+    const text = base.replace('[ROOT]  @rounded', '[ROOT] @like(s) @collapsed');
+    const settled = base.replace('[ROOT]  @rounded', '[ROOT] @collapsed');
+    expect(format(parse(text).diagram)).toContain('[ROOT]  @like(s) @collapsed');
+    // 開いている図形を畳むときも、前から畳んでいる図形の見た目を変えるときも同じ
+    const already = save(figure, base.replace('@rounded', '@rounded @collapsed'), base);
+    const starts: [string, string][] = [
+      [figure, base],
+      [already, base.replace('@rounded', '@rounded @collapsed')],
+    ];
+    for (const [source, before] of starts) {
+      const xml = save(source, text, before);
+      expect(hiddenIn(xml)).toEqual(['a', 'ab', 'b', 'c', 'ra', 'rc']);
+      expect(cellsOf(xml).get('root')?.style).toMatch(/basic\.star.*treeFolding=1/);
+      expect(settleBook(xml, text)).toBe(settled);
+      expect(compareBook(xml, settled)).toEqual([]);
+      expect(save(xml, text, settled)).toBe(xml);
+      expect(hiddenIn(save(xml, settled.replace(' @collapsed', ''), settled))).toEqual([]);
+    }
   });
 });
 

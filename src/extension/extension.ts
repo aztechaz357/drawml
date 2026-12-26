@@ -15,6 +15,7 @@ import {
   pullBook,
   rearrangeBook,
   rerouteBook,
+  settleBook,
 } from '../core/pages';
 import type { ParseError } from '../core/parser';
 import { type Mention, mentions, mentionsAt } from '../core/rename';
@@ -81,6 +82,7 @@ export function activate(context: vscode.ExtensionContext): Api {
       LANGUAGE,
       { provideCompletionItems: suggestIds },
       ' ',
+      '(',
     ),
     vscode.languages.registerRenameProvider(LANGUAGE, {
       prepareRename: (doc, position) => rangeOf(mentionAt(doc, position)),
@@ -144,7 +146,7 @@ function suggestShapes(
 ): vscode.CompletionItem[] {
   const before = doc.lineAt(position).text.slice(0, position.character);
   const at = /^\s*(?!#).*\]\s*(?:@\S+\s+)?(@\S*)$/.exec(before)?.[1];
-  if (at === undefined) return [];
+  if (at === undefined || at.includes('(')) return [];
   const range = new vscode.Range(position.translate(0, -at.length), position);
   const item = (label: string, detail: string, name = label) => {
     const found = new vscode.CompletionItem(`@${label}`, vscode.CompletionItemKind.EnumMember);
@@ -158,8 +160,12 @@ function suggestShapes(
   if (/\]\s*@\S+\s+@\S*$/.test(before)) return [folded];
   // グループに付けられる形はパッケージだけ
   if (/^\s*group\s+[^\s[]/.test(before)) return [item('package', ''), folded];
+  const like = item('like', t().likeDetail);
+  like.insertText = new vscode.SnippetString('@like($1)');
+  like.command = { command: 'editor.action.triggerSuggest', title: '' };
   return [
     folded,
+    like,
     ...SHAPES.map((name) => {
       const found = item(name, '');
       // 要求は欄がないと書き間違いになるので、欄ごと入れる。クラスと表も、中の書き方が分かるように入れる
@@ -595,6 +601,7 @@ class Sync {
     const patched = isDraft
       ? { xml: pulled.xml, changed: false, warnings: [], pushed: 0 }
       : patchBook(pulled.xml, pulled.text, pulled.base, isPushing());
+    const settled = isDraft ? pulled.text : settleBook(patched.xml, pulled.text);
 
     this.isWriting = true;
     try {
@@ -606,10 +613,10 @@ class Sync {
           if (!(await rewrite(figure, figure.version, patched.xml))) return false;
         }
       }
-      if (pulled.text !== text) {
-        if (!(await rewrite(doc, version.text, pulled.text, !isDraft))) return false;
+      if (settled !== text) {
+        if (!(await rewrite(doc, version.text, settled, !isDraft))) return false;
       }
-      const synced = isDraft && pulled.base !== undefined ? pulled.base : pulled.text;
+      const synced = isDraft && pulled.base !== undefined ? pulled.base : settled;
       await this.setBase(uri, synced);
       if (!isDraft) {
         history.sync(mark);
@@ -620,7 +627,7 @@ class Sync {
     }
 
     const done = [
-      pulled.text !== text ? vscode.workspace.asRelativePath(uri) : '',
+      settled !== text ? vscode.workspace.asRelativePath(uri) : '',
       patched.xml !== source ? vscode.workspace.asRelativePath(target) : '',
     ].filter((m) => m !== '');
     if (done.length > 0) status(`$(check) drawml: ${t().updated(done.join(', '))}`);
