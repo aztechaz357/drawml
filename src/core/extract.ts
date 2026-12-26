@@ -1,3 +1,4 @@
+import { fillOf } from './color';
 import { columnRefs } from './columns';
 import { type Cell, DrawioFile } from './drawio';
 import { hasText, labelsOf } from './ends';
@@ -135,6 +136,7 @@ export function readDiagram(
         };
         if (card.requirement) node.requirement = card.requirement;
         if (card.members) node.members = card.members;
+        setFill(node, c);
         if (c.isCollapsed) node.collapsed = true;
         return node;
       }
@@ -151,6 +153,7 @@ export function readDiagram(
       const shape = shapeOf(c.style);
       // @trace SPEC-EXT-019
       if (shape && (!group || shape === 'package')) node.shape = shape;
+      setFill(node, c);
       // @trace SPEC-EXT-021
       if (c.isCollapsed) node.collapsed = true;
       return node;
@@ -159,6 +162,11 @@ export function readDiagram(
   const edgeCount = all.filter((c) => c.isEdge).length - joints.length;
   const hidden = vertices.length - nodes.length + edgeCount - edges.length + hiddenLabels;
   return { diagram: { nodes, edges }, wires, hidden, cards };
+}
+
+function setFill(node: DiagramNode, cell: Cell): void {
+  const fill = fillOf(cell.style);
+  if (fill) node.fill = fill;
 }
 
 /** 親が並べている部品か。表のセル、クラスの区切り線など。 */

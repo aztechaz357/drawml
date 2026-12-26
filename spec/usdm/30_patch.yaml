@@ -165,6 +165,9 @@ requirements:
       - id: SPEC-PAT-040
         text: "頼まれたときは、1 つのページの図形を、新しく作ったときと同じ規則で並べ直し、矢印を図形を避けて引き直す。ほかのページと、図形の大きさ・色・ラベル、矢印の見た目は変えない。グループは中身に合わせた大きさにする。鍵をかけた図形は動かさない。ほかの図形に載せた図形と、Draw.io でまとめた図形は、並びを保つ。もう並んでいれば、何も変えない"
         text_en: "On request, lay out the shapes of one page by the same rules as a new diagram, and reroute arrows around the shapes. Do not change other pages, the size, color and label of shapes, or the look of arrows. Fit groups to their contents. Do not move locked shapes. Keep shapes placed on another shape, and shapes grouped in Draw.io, together. Change nothing if the page is already arranged"
+      - id: SPEC-PAT-050
+        text: "@fill を足すか書き換えると塗りを変え、消すと色のない見た目に戻す。枠線は、既定の色か前の塗りと組になる色のときだけ、新しい塗りに合わせる。位置・大きさ・ラベル・ほかの見た目は変えない。前回のテキストが分からなければ、書いていない色を図から消さない"
+        text_en: "Adding or changing @fill changes the fill, and removing it returns to the look without color. Change the border with it only if it has the default color or the one paired with the old fill. Do not change the position, size, label or anything else about the look. If the previous text is unknown, a color missing from the text is not removed from the diagram"
       - id: SPEC-PAT-048
         text: "@collapsed を足すと図でも折りたたみ、消すと開く。グループ・クラス・表は枠を縮め、ほかの図形は矢印の先を隠す。結果は Draw.io で折りたたんだときと同じにし、Draw.io でも開けるようにする。折りたたんだ先に足したものは隠し、つながりがなくなったものは見えるようにする。ほかの図形は動かさない。前回のテキストが分からなければ、開かない"
         text_en: "Adding @collapsed collapses the shape in the diagram, and removing it expands the shape. The frame of a group, class or table shrinks. Other shapes hide what their arrows lead to. The result is the same as collapsing in Draw.io, where it can be expanded again. Things added below a collapsed shape are hidden, and things no longer connected to it are shown. Other shapes do not move. If the previous text is unknown, nothing is expanded"

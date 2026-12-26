@@ -1,3 +1,4 @@
+import { isPaintable } from '../src/core/color';
 import { columnRefs, followColumns } from '../src/core/columns';
 import {
   ARROWS,
@@ -50,7 +51,7 @@ export function mutate(d: Diagram, rnd: (n: number) => number, serial: () => num
     const node = pick(nodes);
     const group = pick(nodes.filter((n) => n.group));
     const parent = rnd(2) && group ? group.id : null;
-    switch (rnd(10)) {
+    switch (rnd(11)) {
       case 0:
       case 1: {
         const id = `n${serial()}`;
@@ -133,6 +134,14 @@ export function mutate(d: Diagram, rnd: (n: number) => number, serial: () => num
           edges = edges.filter((e) => !gone.has(e.source) && !gone.has(e.target));
         }
         break;
+      case 10:
+        // 塗る、塗り替える、色を消す
+        if (node && isPaintable(node.shape)) {
+          const fill = pick(['red', 'blue', '#0f62fe', undefined]);
+          if (fill) node.fill = fill;
+          else delete node.fill;
+        }
+        break;
       case 9:
         // 折りたたむか開く
         if (node?.collapsed) delete node.collapsed;
@@ -179,6 +188,7 @@ export const shape = (d: Diagram) => ({
         n.shape,
         n.requirement,
         n.members,
+        n.fill,
         n.collapsed,
       ]),
     )

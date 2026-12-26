@@ -5,6 +5,7 @@ export type Part =
   | 'arrow'
   | 'label'
   | 'shape'
+  | 'fill'
   | 'collapsed'
   | 'parent'
   | 'id'
@@ -20,6 +21,7 @@ const PARTS_EN: Record<Part, string> = {
   arrow: 'arrow type',
   label: 'label',
   shape: 'shape',
+  fill: 'fill color',
   collapsed: 'collapsed state',
   parent: 'group',
   id: 'requirement id',
@@ -35,6 +37,7 @@ const PARTS_JA: Record<Part, string> = {
   arrow: '矢印の形',
   label: 'ラベル',
   shape: '形',
+  fill: '塗りの色',
   collapsed: '折りたたみ',
   parent: '所属',
   id: '要求の id',
@@ -56,15 +59,23 @@ const en = {
   alreadyDefined: (id: string, line: number) => `"${id}" is already defined on line ${line}`,
   unmatchedBrace: 'No matching {',
   unknownShape: (shape: string, close: string | undefined) =>
-    `Unknown shape "@${shape}"${close ? `. Did you mean @${close}?` : ''}`,
+    `Unknown shape "@${shape}"${close ? `. Did you mean ${close}?` : ''}`,
   unknownRelation: (kind: string, close: string | undefined, all: string) =>
     `Unknown relationship "-${kind}->". ${close ? `Did you mean -${close}->?` : `Use one of: ${all}`}`,
   unknownCount: (written: string, close: string | undefined, all: string) =>
     `Cannot read the multiplicity in "${written}". ${close ? `Did you mean ${close}?` : `Write one of these at each end: ${all}`}`,
   groupShape: (shape: string) =>
-    `A group cannot be "@${shape}". Use @package, or @collapsed after it`,
+    `A group cannot be "@${shape}". Use @package, with @fill(color) and @collapsed after it`,
   collapsedMark: 'Collapsed in the diagram',
-  unknownMark: (mark: string) => `Cannot read "@${mark}". Only @collapsed can follow the shape`,
+  unknownMark: (mark: string) =>
+    `Cannot read "@${mark}". Only @fill(color) and then @collapsed can follow the shape`,
+  markOrder: (right: string) => `Write the marks in this order: ${right}`,
+  fillDetail: 'Fill color',
+  fillForm: 'Write @fill(red) or @fill(#0f62fe), with the fill color',
+  unknownColor: (color: string, close: string | undefined, all: string) =>
+    `Unknown color "${color}". ${close ? `Did you mean ${close}?` : `Use ${all}, or a value such as #0f62fe`}`,
+  notPaintable: (shape: string) =>
+    `@${shape} cannot have a fill color: its color is part of the shape`,
   changeTo: (fix: string) => `Change to ${fix}`,
   relationLabel: 'A relationship such as -satisfy-> cannot have a label',
   looseJoint: 'Both ends of an interface connection (-(o-) must be attached to a shape',
@@ -260,15 +271,22 @@ const ja: typeof en = {
   alreadyDefined: (id, line) => `「${id}」は ${line} 行目で定義済みです`,
   unmatchedBrace: '対応する { がありません',
   unknownShape: (shape, close) =>
-    `「@${shape}」という形はありません${close ? `。@${close} のことですか？` : ''}`,
+    `「@${shape}」という形はありません${close ? `。${close} のことですか？` : ''}`,
   unknownRelation: (kind, close, all) =>
     `「-${kind}->」という関係はありません。${close ? `「-${close}->」のことですか？` : `使える種類: ${all}`}`,
   unknownCount: (written, close, all) =>
     `「${written}」の多重度を読み取れません。${close ? `「${close}」のことですか？` : `端に書けるもの: ${all}`}`,
   groupShape: (shape) =>
-    `グループに「@${shape}」は付けられません。使えるのは @package と、その後ろの @collapsed だけです`,
+    `グループに「@${shape}」は付けられません。使えるのは @package と、その後ろの @fill(色) と @collapsed だけです`,
   collapsedMark: '図で折りたたむ',
-  unknownMark: (mark) => `「@${mark}」は読み取れません。形の後ろに書けるのは @collapsed だけです`,
+  unknownMark: (mark) =>
+    `「@${mark}」は読み取れません。形の後ろに書けるのは、@fill(色) と @collapsed の順です`,
+  markOrder: (right) => `${right} の順に書いてください`,
+  fillDetail: '塗りの色',
+  fillForm: '@fill(red) か @fill(#0f62fe) のように、塗りの色を書いてください',
+  unknownColor: (color, close, all) =>
+    `「${color}」という色はありません。${close ? `${close} のことですか？` : `使えるのは ${all} と、#0f62fe のような値です`}`,
+  notPaintable: (shape) => `@${shape} は、色も形の一部なので、塗りの色を付けられません`,
   changeTo: (fix) => `${fix} に直す`,
   relationLabel: '「-satisfy->」などの関係には、ラベルを付けられません',
   looseJoint: '「-(o-」の接続は、両端を図形につないで書きます',

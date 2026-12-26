@@ -1,4 +1,14 @@
-import { bodyOf, escapeLabel, formatEdge, groupHead, marksOf, quoteLabel } from './formatter';
+import { isPaintable } from './color';
+import {
+  bodyOf,
+  escapeLabel,
+  fillMark,
+  formatEdge,
+  groupHead,
+  marksOf,
+  quoteLabel,
+} from './formatter';
+import { resolveShape } from './icons';
 import { lineEdits } from './lines';
 import {
   COLLAPSED,
@@ -50,7 +60,7 @@ export class Outline {
       } else if (id !== undefined) {
         const isGroup = GROUP.test(body);
         const item: Item = { kind: isGroup ? 'group' : 'node', text: line, id };
-        if (isGroup || NODE.exec(body)?.[5]) {
+        if (isGroup || NODE.exec(body)?.[6]) {
           item.children = [];
           open.push(item);
         }
@@ -102,12 +112,9 @@ export class Outline {
   setShape(node: DiagramNode): void {
     const { id, shape } = node;
     const item = this.definitions.get(id) as Item;
+    if (!isPaintable(shape)) this.setFill(id, undefined);
     if (item.kind === 'group') {
-      const range = this.range(item, GROUP, 3);
-      if (range && shape) this.splice(item, range, shape);
-      else if (range) this.splice(item, [range[0] - 1, range[1]], '');
-      else if (shape) item.text = item.text.replace(/\s*\{\s*$/, ` @${shape} {`);
-      if (range && !shape) item.text = item.text.replace(/\s*\{\s*$/, ' {');
+      this.setMark(item, 3, shape && `@${shape}`);
       return;
     }
     if (item.children) {
@@ -115,31 +122,53 @@ export class Outline {
       delete item.children;
       delete item.close;
     }
-    const range = this.range(item, NODE, 3);
-    const isFolded = this.range(item, NODE, 4) !== undefined;
-    if (range && shape) this.splice(item, range, shape);
-    else if (range && isFolded) this.splice(item, [range[0] - 1, range[1]], '');
-    else if (range) item.text = item.text.slice(0, range[0] - 1).trimEnd();
-    else if (shape && isFolded) {
-      const at = (this.range(item, NODE, 4)?.[0] ?? 0) - 1;
-      this.splice(item, [at, at], `@${shape} `);
-    } else if (shape) item.text = `${item.text.trimEnd()}  @${shape}`;
+    this.setMark(item, 3, shape && `@${shape}`);
     addBody(item, node);
+  }
+
+  /** 塗りの色を付け外しする。テキストで色を付けられない形に変えていれば、何もしない。 */
+  // @trace SPEC-PUL-022
+  setFill(id: string, fill: string | undefined): void {
+    const item = this.definitions.get(id) as Item;
+    const shape = item.kind === 'node' ? resolveShape(this.shapeOf(item) ?? '') : undefined;
+    if (fill && !isPaintable(shape)) return;
+    this.setMark(item, 4, fill && fillMark(fill));
   }
 
   /** 折りたたみの印を、形の後ろに付け外しする。 */
   // @trace SPEC-PUL-020
   setCollapsed(id: string, isCollapsed: boolean): void {
     const item = this.definitions.get(id) as Item;
-    const range = this.range(item, item.kind === 'group' ? GROUP : NODE, 4);
-    if (Boolean(range) === isCollapsed) return;
+    this.setMark(item, 5, isCollapsed ? `@${COLLAPSED}` : undefined);
+  }
+
+  /** ラベルの後ろの印（3 が形、4 が塗り、5 が折りたたみ）を 1 つだけ、足すか、書き換えるか、消す。 */
+  private setMark(item: Item, part: 3 | 4 | 5, mark: string | undefined): void {
+    const pattern = item.kind === 'group' ? GROUP : NODE;
+    const range = this.range(item, pattern, part);
+    if (range && mark) {
+      this.splice(item, [range[0] - 1, range[1]], mark);
+      return;
+    }
     const brace = item.children ? /\s*\{\s*$/.exec(item.text) : null;
-    const head = (brace ? item.text.slice(0, brace.index) : item.text).trimEnd();
-    const isAlone = item.kind === 'node' && this.range(item, NODE, 3) === undefined;
-    item.text = range
-      ? head.slice(0, range[0] - 1).trimEnd()
-      : `${head}${isAlone ? '  ' : ' '}@${COLLAPSED}`;
-    if (brace) item.text += ' {';
+    const end = brace ? brace.index : item.text.trimEnd().length;
+    if (range) {
+      const rest = item.text.slice(range[1], end).trimStart();
+      const head = item.text.slice(0, range[0] - 1);
+      item.text = (rest ? head + rest : head.trimEnd()) + (brace ? ' {' : '');
+    } else if (mark) {
+      const next = [4, 5]
+        .filter((n) => n > part)
+        .flatMap((n) => this.range(item, pattern, n) ?? []);
+      const at = next[0] === undefined ? undefined : next[0] - 1;
+      if (at !== undefined) {
+        this.splice(item, [at, at], `${mark} `);
+        return;
+      }
+      const isFirst = [3, 4].every((n) => n >= part || !this.range(item, pattern, n));
+      const gap = isFirst && item.kind === 'node' ? '  ' : ' ';
+      item.text = item.text.slice(0, end) + gap + mark + (brace ? ' {' : '');
+    }
   }
 
   /** 要求の中の欄を書き換える。 */
@@ -320,8 +349,10 @@ export class Outline {
     const range = this.range(item, NODE, 2) ?? [0, 0];
     const indent = indentOf(item.text);
     const shape = this.shapeOf(item) === 'package' ? ' @package' : '';
-    const mark = this.range(item, NODE, 4) ? ` @${COLLAPSED}` : '';
-    item.text = `${indent}group ${id} [${item.text.slice(...range)}]${shape}${mark} {`;
+    const color = this.range(item, NODE, 4);
+    const fill = color ? ` @${item.text.slice(...color)}` : '';
+    const mark = this.range(item, NODE, 5) ? ` @${COLLAPSED}` : '';
+    item.text = `${indent}group ${id} [${item.text.slice(...range)}]${shape}${fill}${mark} {`;
     item.kind = 'group';
     item.children = [];
     item.close = `${indent}}`;

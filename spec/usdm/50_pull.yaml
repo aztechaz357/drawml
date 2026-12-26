@@ -56,6 +56,9 @@ requirements:
       - id: SPEC-PUL-021
         text: "図で線をつなぐ列を変えるか、列の名前や順を変えると、矢印の行の列だけを書き直す。列のない前からのテキストには、図を変えずに列を足す。テキストと図で別々に変えていても、同じ行を指すように直す"
         text_en: "When a line is attached to another column in the diagram, or a column is renamed or moved, rewrite only the column on the line of the arrow. Add columns to older text without them, without changing the diagram. If the text and the diagram were changed separately, the arrow still names the same row"
+      - id: SPEC-PUL-022
+        text: "図で塗りを変えると、その行の @fill だけを足すか、書き換えるか、消す。前の版のテキストには、図を変えずに足す。テキストと図で別の色にしたら、テキストを使って知らせる"
+        text_en: "When a fill changes in the diagram, add, rewrite or remove only @fill on its line. Add it to text from earlier versions without changing the diagram. If the text and the diagram were given different colors, use the text and tell the user"
       - id: SPEC-PUL-020
         text: "図で折りたたむか開くと、その行の @collapsed だけを付け外しする"
         text_en: "When a shape is collapsed or expanded in the diagram, add or remove only @collapsed on its line"

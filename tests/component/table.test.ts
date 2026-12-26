@@ -26,7 +26,7 @@ const members = (text: string) => diagram(text).nodes[0]?.members;
 
 // パレットの Table 1。新規作成の実装を使わずに組み立てる。
 const FRAME =
-  'shape=table;startSize=30;container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;html=1;fillColor=#dae8fc;';
+  'shape=table;startSize=30;container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;html=1;fillColor=lightblue;';
 const ROW =
   'shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;';
 const CELL =
@@ -346,7 +346,7 @@ describe('ER 図の表', () => {
       patch(source, diagram('Order [Order] @rounded\n'), diagram(TEXT)).xml,
     );
     expect(plain.cells.size).toBe(3);
-    expect(plain.cells.get('Order')?.style).toContain('fillColor=#dae8fc');
+    expect(plain.cells.get('Order')?.style).toContain('fillColor=lightblue');
     expect(plain.cells.get('Order')?.rect).toMatchObject({ x: 40, y: 60 });
   });
 });

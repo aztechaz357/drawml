@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.42.0 (2026-12-26)
+
+- Read and write fill colors in the text: `api [API] @fill(red)`. The seven colors of the Draw.io palette have names (`red` `orange` `yellow` `green` `blue` `purple` `gray`), and any other color is a value such as `#0f62fe`. Removing `@fill` returns the shape to its look without color
+- Existing text gets `@fill(…)` on the next save if the diagram has filled shapes, and the diagram does not change. Until then, `drawml check` reports them as differences
+
 ## 0.41.1 (2026-12-26)
 
 - Creating a large diagram from text is much faster. The arrows take the same routes as before

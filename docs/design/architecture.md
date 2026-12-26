@@ -2,7 +2,7 @@
 
 ## 1. Goal
 
-The `.drawio` file is the source of truth for appearance: positions, colors and line bends. The `.drawml` file is a window for reading and writing structure and labels.
+The `.drawio` file is the source of truth for appearance: positions, colors and line bends. The `.drawml` file is a window for reading and writing structure and labels. Of the appearance, only fill colors and the collapsed state, which carry meaning, can be read and written in the text too.
 Instead of recreating the diagram from the text, drawml **writes only what a person changed in the text into the diagram**.
 
 ## 2. Layers
@@ -51,6 +51,7 @@ flowchart TD
 | `core/ends.ts`                    | Splits the labels on an arrow into the middle and the two ends, and places new ones clear of the shapes        |
 | `core/loose.ts`                   | Tells which ends of a line are unattached, and places detached and new ones                                    |
 | `core/fold.ts`                    | Collapses shapes the way Draw.io does, and hides or shows what their arrows lead to                            |
+| `core/color.ts`                   | Maps the names and values of fill colors, and reads and writes them in styles                                  |
 | `core/sections.ts`                | Splits the text into pages at `===` headings                                                                   |
 | `core/pages.ts`                   | Cuts the diagram into pages, runs extract, patch and pull on one page at a time, and puts the result back      |
 | `core/rename.ts`                  | Finds ids in text with their definitions and uses, and pairs up nodes whose id changed                         |
@@ -140,6 +141,7 @@ Rules:
 | When a command changes the layout, the previous diagram is kept in the user's own folder, one step only, and `drawml undo` restores it                                                                                                                                   | Positions set by hand are lost, and a command has no undo button. A copy next to the diagram could be committed by mistake                                                                                                         |
 | An unattached end is written as `?`, which cannot be an id. A line is deleted from the diagram only if the previous text had it and the new text does not                                                                                                                | So that it never clashes with a shape, and typing an id over it attaches the line. Text from earlier versions lacks these lines, so deleting whatever is missing would lose them                                                   |
 | `@like(id)` is a one-time instruction, removed from the text once applied                                                                                                                                                                                                | If it stayed, its meaning would be unclear after the copied shape changed or was deleted, and text created again from the diagram would differ                                                                                     |
+| Only the fill is written, with `@fill`, and fills made in the diagram are always shown. The seven colors in the Draw.io palette have names, and others are values. The border follows the pair in the palette. Border and text colors are not shown                      | Colors used to tell shapes apart are part of the meaning. Common ones are readable as names. Showing line and text colors too would fill the text with styling                                                                     |
 | Shapes are rearranged by a command, and only on the open page. Shapes placed on another shape, and shapes grouped in Draw.io, move as one picture                                                                                                                        | Because it changes every position set by hand. So that pictures made of overlapping shapes are not taken apart                                                                                                                     |
 | A compressed diagram is written back uncompressed                                                                                                                                                                                                                        | Draw.io opens it as is, and Git diffs become readable                                                                                                                                                                              |
 | For diagrams in pictures, the Draw.io desktop app draws only the picture, and drawml writes the diagram itself. Without the app, nothing is written                                                                                                                      | Writing only the diagram would leave a picture that does not match it. Letting the app write the diagram too would change untouched parts, and can produce a broken PNG                                                            |
@@ -153,6 +155,7 @@ Rules:
 - When an edit to a label runs across different formatting, that part loses its formatting, and the user is told. An edit across a dividing line removes all formatting and lines inside the label
 - Only 17 basic shapes, 3 shapes for SysML requirement diagrams, UML classes, ER tables, and the AWS and Azure icons have a name in the text. Other shapes (other UML, electrical) keep their style, but cannot be created from text
 - Tables with three or more cells in a row appear as groups
+- The colors of borders, text and arrows, gradients, and fills with separate colors for light and dark mode are not shown in the text. Changing the fill removes a gradient
 - An arrow shows one label in the middle and one at each end. Others stay in the diagram, and their number is reported when text is created
 - Arrowhead types other than UML relationships, ER multiplicities and containment, and terminals of a part are kept in the diagram but not shown in the text
 - Moving shapes does not reroute arrows automatically; there is a command for it. Whether an arrow crosses a shape can be misjudged when its connection points are fixed and the two shapes it connects overlap each other

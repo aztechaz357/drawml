@@ -19,12 +19,12 @@ const PALETTE =
   'shape=folder;fontStyle=1;tabWidth=110;tabHeight=30;tabPosition=left;html=1;boundedLbl=1;labelInHeader=1;container=1;collapsible=0;recursiveResize=0;whiteSpace=wrap;';
 /** 前からある UML のパレットのパッケージ。名前は真ん中に出る。 */
 const OLD =
-  'shape=folder;fontStyle=1;spacingTop=10;tabWidth=40;tabHeight=14;tabPosition=left;html=1;whiteSpace=wrap;fillColor=#dae8fc;';
+  'shape=folder;fontStyle=1;spacingTop=10;tabWidth=40;tabHeight=14;tabPosition=left;html=1;whiteSpace=wrap;fillColor=lightblue;';
 const drawn = (style: string) =>
   wrap(
     [
       box('sales', '販売', [100, 100, 400, 200], style),
-      box('Order', '注文', [30, 60, 120, 60], 'fillColor=#ff0000;', 'sales'),
+      box('Order', '注文', [30, 60, 120, 60], 'fillColor=crimson;', 'sales'),
       box('Item', '明細', [250, 60, 120, 60], '', 'sales'),
       line('e', 'Order', 'Item'),
     ].join('\n'),
@@ -178,25 +178,25 @@ describe('中に図形を入れたパッケージ', () => {
   // @verifies SPEC-PAT-043
   it('UT-PKG-07 ふつうのグループや単体のパッケージから変えられ、色を残す', () => {
     const plain = TEXT.replace(' @package', '');
-    const swimlane = drawn('swimlane;startSize=23;html=1;fillColor=#dae8fc;').replace(
+    const swimlane = drawn('swimlane;startSize=23;html=1;fillColor=lightblue;').replace(
       /y="60"/g,
       'y="25"',
     );
     const changed = save(swimlane, TEXT, plain).xml;
     expect(cell(changed, 'sales').style).not.toMatch(/swimlane|startSize/);
-    expect(styleOf(changed, 'sales').get('fillColor')).toBe('#dae8fc');
+    expect(styleOf(changed, 'sales').get('fillColor')).toBe('lightblue');
     expectInside(changed, 'sales', ['Order', 'Item']);
     for (const id of ['Order', 'Item']) expect(onPage(changed, id)).toEqual(onPage(swimlane, id));
 
     for (const [style, shape] of [
       [OLD, ' @package'],
-      ['rounded=0;html=1;fillColor=#dae8fc;', ''],
+      ['rounded=0;html=1;fillColor=lightblue;', ''],
     ] as const) {
       const one = wrap(box('sales', '販売', [100, 100, 70, 50], style));
       const made = save(one, TEXT, `sales [販売]${shape}\n`).xml;
       expect(extract(made).text).toBe(TEXT);
       expect(styleOf(made, 'sales').get('labelInHeader')).toBe('1');
-      expect(styleOf(made, 'sales').get('fillColor')).toBe('#dae8fc');
+      expect(styleOf(made, 'sales').get('fillColor')).toBe('lightblue');
       expectInside(made, 'sales', ['Order', 'Item']);
       expect(cell(made, 'sales').rect).toMatchObject({ x: 100, y: 100 });
     }

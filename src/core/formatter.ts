@@ -1,4 +1,11 @@
-import { COLLAPSED, type Diagram, type DiagramEdge, type DiagramNode, endText } from './model';
+import {
+  COLLAPSED,
+  type Diagram,
+  type DiagramEdge,
+  type DiagramNode,
+  endText,
+  FILL,
+} from './model';
 
 export function escapeLabel(label: string): string {
   return label.replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n');
@@ -25,10 +32,17 @@ export function textWidth(text: string): number {
   );
 }
 
-/** 形と、折りたたみの印。なければ空文字。 */
-export const marksOf = ({ shape, like, collapsed }: DiagramNode) =>
-  [like === undefined ? shape : `like(${like})`, collapsed && COLLAPSED]
-    .flatMap((name) => (name ? `@${name}` : []))
+/** 塗りの色の印。 */
+export const fillMark = (fill: string) => `@${FILL}(${fill})`;
+
+/** 形と、色と、折りたたみの印。なければ空文字。 */
+export const marksOf = ({ shape, like, fill, collapsed }: DiagramNode) =>
+  [
+    like === undefined ? shape && `@${shape}` : `@like(${like})`,
+    fill && fillMark(fill),
+    collapsed && `@${COLLAPSED}`,
+  ]
+    .filter(Boolean)
     .join(' ');
 
 /** グループの、開く行。 */

@@ -17,7 +17,7 @@ api -> db
 `;
 const BASE = patch('', parse(TEXT).diagram).xml.replace(
   'id="db" value="DB" style="',
-  '$&fillColor=#ff0000;',
+  '$&fillColor=crimson;',
 );
 
 /** 保存したときと同じ順に、取り込みと反映をする。 */
@@ -41,7 +41,7 @@ describe('id の書き換え', () => {
     );
     const cell = DrawioFile.parse(more.xml).cells.get('orders');
     expect(cell?.rect).toEqual(DrawioFile.parse(BASE).cells.get('db')?.rect);
-    expect(cell?.style).toMatch(/cylinder.*fillColor=#ff0000/);
+    expect(cell?.style).toMatch(/cylinder.*fillColor=crimson/);
   });
 
   // @verifies SPEC-PAT-022
@@ -64,11 +64,11 @@ describe('id の書き換え', () => {
   // @verifies SPEC-PAT-022
   it('UT-REN-10 ラベルがなければ、形も同じときだけ同じ図形とみなす', () => {
     const text = 'a [] @cylinder\nb [B]\n';
-    const xml = patch('', parse(text).diagram).xml.replace('style="', '$&fillColor=#ff0000;');
+    const xml = patch('', parse(text).diagram).xml.replace('style="', '$&fillColor=crimson;');
     expect(save('p [] @cylinder\nb [B]\n', xml, text).xml).toBe(rename(xml, ['a', 'p']));
     const other = save('p [] @ellipse\nb [B]\n', xml, text).xml;
     expect(DrawioFile.parse(other).cells.has('a')).toBe(false);
-    expect(DrawioFile.parse(other).cells.get('p')?.style).not.toContain('fillColor=#ff0000');
+    expect(DrawioFile.parse(other).cells.get('p')?.style).not.toContain('fillColor=crimson');
   });
 
   // @verifies SPEC-PAT-022
@@ -77,7 +77,7 @@ describe('id の書き換え', () => {
       const text = TEXT.replace('db  [DB]\n}', line).replace('-> db', '-> orders');
       const { cells } = DrawioFile.parse(save(text).xml);
       expect(cells.has('db')).toBe(false);
-      expect(cells.get('orders')?.style).not.toContain('#ff0000');
+      expect(cells.get('orders')?.style).not.toContain('crimson');
     }
   });
 
@@ -204,20 +204,20 @@ a -> 未定義`;
     const out = TEXT.replace('  db  [DB]\n}', '}\norders [注文 DB]').replace('-> db', '-> orders');
     const moved = DrawioFile.parse(save(out, bent, TEXT, [['db', 'orders']]).xml);
     const [was, now] = [DrawioFile.parse(bent), moved.cells.get('orders')];
-    expect(now?.style).toContain('fillColor=#ff0000');
+    expect(now?.style).toContain('fillColor=crimson');
     expect(now && moved.absolute(now)).toEqual(was.absolute(was.cells.get('db') as never));
     // F2 を使っていなければ、別のものとする
-    expect(cellOf(save(text, bent).xml, 'orders')?.style).not.toContain('#ff0000');
+    expect(cellOf(save(text, bent).xml, 'orders')?.style).not.toContain('crimson');
   });
 
   const NEWCOMER =
-    '<mxCell id="orders" value="図で足した" style="html=1;fillColor=#00ff00;" parent="1" vertex="1"><mxGeometry x="700" y="700" width="90" height="50" as="geometry"/></mxCell></root>';
+    '<mxCell id="orders" value="図で足した" style="html=1;fillColor=lime;" parent="1" vertex="1"><mxGeometry x="700" y="700" width="90" height="50" as="geometry"/></mxCell></root>';
 
   // @verifies SPEC-PAT-042
   it('UT-REN-12 新しい id が図で使われていたら、どちらの図形も残す', () => {
     const text = TEXT.replace('db  [DB]', 'orders [注文 DB]').replace('-> db', '-> orders');
     const r = save(text, BASE.replace('</root>', NEWCOMER), TEXT, [['db', 'orders']]);
-    expect(cellOf(r.xml, 'orders')?.style).toContain('#ff0000');
+    expect(cellOf(r.xml, 'orders')?.style).toContain('crimson');
     expect(cellOf(r.xml, 'orders')?.label).toBe('注文 DB');
     expect(cellOf(r.xml, 'orders_2')).toMatchObject({ label: '図で足した' });
     expect(cellOf(r.xml, 'orders_2')?.rect).toMatchObject({ x: 700, y: 700 });
@@ -260,8 +260,8 @@ a -> 未定義`;
     expect(cellOf(draft.xml, 'orders')).toBeUndefined();
     const r = save(draft.text, draft.xml, draft.base, [['db', 'orders']]);
     expect(r.warnings).toEqual([]);
-    expect(cellOf(r.xml, 'orders')?.style).toContain('#ff0000');
-    expect(cellOf(r.xml, 'orders_2')?.style).toContain('#00ff00');
+    expect(cellOf(r.xml, 'orders')?.style).toContain('crimson');
+    expect(cellOf(r.xml, 'orders_2')?.style).toContain('lime');
   });
 
   /** テキストを順に変えていく。rename は F2。 */

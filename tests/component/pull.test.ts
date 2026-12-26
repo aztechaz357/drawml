@@ -204,7 +204,7 @@ describe('図の変更をテキストに戻す', () => {
   // @verifies SPEC-PUL-002 SPEC-PAT-002 SPEC-EXT-004
   it('UT-PUL-17 前の版で出ていなかったラベルのない図形は、行を足し、図から消さない', () => {
     const cells = [
-      box('2', '', [0, 300], 'shape=cylinder3;html=1;fillColor=#ff0000;'),
+      box('2', '', [0, 300], 'shape=cylinder3;html=1;fillColor=crimson;'),
       box('deco', '', [240, 160], 'ellipse;html=1;', 'backend'),
     ];
     const xml = add(SAMPLE, cells.join('\n'));
@@ -243,6 +243,6 @@ describe('図の変更をテキストに戻す', () => {
     expect(file.cells.get('deco')).toMatchObject({ label: '印' });
     expect(file.cells.get('deco')?.style).toContain('cloud');
     expect(edited.xml).toContain('source="cylinder" target="deco"');
-    expect(edited.xml).toContain('fillColor=#ff0000');
+    expect(edited.xml).toContain('fillColor=crimson');
   });
 });

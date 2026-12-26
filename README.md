@@ -115,7 +115,7 @@ GitHub Actions can catch commits that changed only the diagram or only the text:
 - run: drawml check docs
 ```
 
-If anything differs, it prints lines such as `docs/foo.drawml:3: The label of "web" differs: text "Web", diagram "Site"` and exits with code 1. Only structure, labels and the collapsed state are compared, not positions, colors, comments, spacing or the order of lines. Text without page headings is compared with the first page only.
+If anything differs, it prints lines such as `docs/foo.drawml:3: The label of "web" differs: text "Web", diagram "Site"` and exits with code 1. Only structure, labels, fill colors and the collapsed state are compared, not positions, line colors, comments, spacing or the order of lines. Text without page headings is compared with the first page only.
 
 To fix it, run `drawml apply` on the computer where the change was made. It remembers the previous text, so changes on either side are kept. On other computers the text wins, and changes made only in the diagram are lost. If the diagram is the correct one, edit the lines it names in the text instead.
 
@@ -142,6 +142,7 @@ To fix it, run `drawml apply` on the computer where the change was made. It reme
 | Multiplicity (ER) | `a 1--0..* b`. See [ER diagrams](https://aztechaz357.github.io/drawml/syntax.html#er-diagrams-multiplicity)                                             |
 | End labels        | `a "1" -> "0..*" b : Label`. See [Labels at the ends of an arrow](https://aztechaz357.github.io/drawml/syntax.html#labels-at-the-ends-of-an-arrow)      |
 | Unattached ends   | `a -> ?`. See [Unattached arrows](https://aztechaz357.github.io/drawml/syntax.html#unattached-arrows)                                                   |
+| Colors            | `id [Label] @cylinder @fill(red)`. See [Colors](https://aztechaz357.github.io/drawml/syntax.html#colors)                                                |
 | Collapsed shapes  | `id [Label] @rounded @collapsed`. See [Collapsed shapes](https://aztechaz357.github.io/drawml/syntax.html#collapsed-shapes)                             |
 | Requirement       | `id [Name] @requirement { … }`. See [SysML requirement diagrams](https://aztechaz357.github.io/drawml/syntax.html#sysml-requirement-diagrams)           |
 | Class             | `id [Name] @class { … }`. See [UML classes](https://aztechaz357.github.io/drawml/syntax.html#uml-classes)                                               |

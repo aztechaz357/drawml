@@ -85,7 +85,7 @@ describe('図全体の並べ直し', () => {
     const RED = 'edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#FF0000;dashed=1;';
     const xml = wrap(
       [
-        box('c', 'C', [0, 0, 200, 90], 'rounded=1;html=1;fillColor=#FFE6CC;'),
+        box('c', 'C', [0, 0, 200, 90], 'rounded=1;html=1;fillColor=bisque;'),
         box('a', 'A', [500, 300]),
         box('b', 'B', [520, 320, 77, 44]),
         line('ab', 'a', 'b', '1', RED),
@@ -151,7 +151,7 @@ describe('図全体の並べ直し', () => {
     const inside = line('in', 'p', 'q').replace('x="300" y="200"', 'x="720" y="480"');
     const xml = wrap(
       [
-        box('back', '', [600, 400, 400, 200], 'fillColor=#EEEEEE;html=1;'),
+        box('back', '', [600, 400, 400, 200], 'fillColor=gainsboro;html=1;'),
         box('p', 'P', [620, 420]),
         box('q', 'Q', [820, 500]),
         box('set', '', [100, 900, 200, 100], 'group'),

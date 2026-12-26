@@ -59,6 +59,9 @@ requirements:
       - id: SPEC-DSL-024
         text: "矢印の端を表の列につなぐときは「orders.user_id」のように、表の id と列の名前を . でつないで書く。印と、: より後の型は書かない。空白や記号のある名前は引用符で囲み、同じ名前の 2 つ目からは #2 のように上からの順を付ける。ない列と、表でない図形の列は書き間違いとし、近い列があれば示す。インターフェースの接続には使えない"
         text_en: "To attach the end of an arrow to a column, write the id of the table and the name of the column joined with a dot, as in orders.user_id. Leave out the key and the type after a colon. Put names with spaces or symbols in double quotes, and tell columns with the same name apart by their order from the top, as in #2. A column that does not exist, or a column of a shape that is not a table, is an error, and a close match is suggested. Interface connections cannot use this"
+      - id: SPEC-DSL-025
+        text: "塗りの色を、形の後ろ、@collapsed の前に @fill(red) か @fill(#0f62fe) と書く。名前で書けるのは Draw.io の色見本の 7 色で、同じ色の値は名前と同じものとして扱う。白は色を付けないのと同じとする。使えない色、アイコンと開始点・終了点への色、順の違いは書き間違いとし、近い書き方があれば示す"
+        text_en: "Write the fill color after the form and before @collapsed, as @fill(red) or @fill(#0f62fe). The seven colors in the Draw.io palette have names, and their values mean the same as the names. White is the same as no color. An unknown color, a color on an icon or a start or end point, and marks in another order are mistakes, and a close match is suggested"
       - id: SPEC-DSL-018
         text: "矢印の両端のラベルを、引用符で囲んで矢印の両側に書く。片方だけでもよく、中央のラベルと一緒に書ける。インターフェースの接続には付けられない"
         text_en: "Write labels at the ends of an arrow in double quotes on either side of it. Each end can be left out, and they can be combined with the label in the middle. Interface connections cannot have them"

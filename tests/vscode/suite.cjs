@@ -1013,6 +1013,34 @@ tests['SIT-24 コマンドで矢印を引き直し、通知のボタンで元に
   await vscode.commands.executeCommand('notifications.clearAll');
 };
 
+// @verifies SPEC-DSL-025 SPEC-PAT-050 SPEC-PUL-022 SPEC-VSC-031
+tests['SIT-49 色の名前が候補に出て、テキストの色は図に、図の色はテキストに入る'] = async () => {
+  const labels = async (content) => {
+    const doc = await vscode.workspace.openTextDocument({ language: 'drawml', content });
+    const at = new vscode.Position(0, content.length);
+    const command = 'vscode.executeCompletionItemProvider';
+    const { items } = await vscode.commands.executeCommand(command, doc.uri, at);
+    return items.map((i) => i.label);
+  };
+  const colors = await labels('a [A] @cylinder @fill(');
+  for (const name of ['red', 'blue', 'gray']) assert.ok(colors.includes(name), name);
+  assert.ok((await labels('a [A] @cyl')).includes('@fill'));
+  const marks = (await labels('a [A] @cylinder @')).filter((l) => String(l).startsWith('@'));
+  assert.deepEqual(marks.sort(), ['@collapsed', '@fill']);
+  assert.ok(!(await labels('a [A] @collapsed @')).includes('@fill'));
+
+  writeFileSync(path('color.drawml'), 'a [A]\nb [B]\n');
+  const doc = await open('color.drawml');
+  await replace(doc, 'a [A]', 'a [A] @fill(red)');
+  await doc.save();
+  await until(() => existsSync(path('color.drawio')), '図ができる');
+  await until(() => read('color.drawio').includes('fillColor=#f8cecc'), '図が塗られる');
+  const figure = await vscode.workspace.openTextDocument(path('color.drawio'));
+  await replace(figure, 'fillColor=#f8cecc', 'fillColor=#0F62FE');
+  await figure.save();
+  await until(() => read('color.drawml') === 'a [A] @fill(#0f62fe)\nb [B]\n', '色の取り込み');
+};
+
 if (process.env.DRAWIO_EXTENSION) {
   // @verifies SPEC-VSC-004
   tests['SIT-05 Draw.io の画面を開いたままでも反映でき、書き戻されない'] = async () => {
@@ -1480,6 +1508,43 @@ if (process.env.DRAWIO_EXTENSION) {
       await until(async () => !(await screen.find('Inner')), 'グループが畳まれる');
       assert.ok(await screen.find('Box'));
       await screenshot('fold-3.png');
+      screen.close();
+    };
+
+  // @verifies SPEC-DSL-025 SPEC-PAT-050
+  tests['SIT-50 10 個のうち 3 つをテキストで塗り分けると、開いている Draw.io の画面にも出る'] =
+    async () => {
+      await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+      await vscode.commands.executeCommand('notifications.clearAll');
+      const text = [
+        ...['client [ブラウザー]', '', 'group aws [社内] {', '  web [Web] @rounded'],
+        ...['  api [API] @rounded', '  worker [集計]', '  db [注文] @cylinder'],
+        ...['  cache [キャッシュ] @cylinder', '}', '', 'group out [社外] {', '  pay [決済]'],
+        ...['  mail [メール配信]', '}', '', 'client -> web', 'web -> api', 'api -> db'],
+        ...['api -> cache', 'api -> pay', 'worker -> db', 'worker -> mail', ''],
+      ].join('\n');
+      writeFileSync(path('paint.drawml'), 'client [ブラウザー]\n');
+      const doc = await open('paint.drawml');
+      await replace(doc, 'client [ブラウザー]\n', text);
+      await doc.save();
+      await until(() => existsSync(path('paint.drawio')), '図ができる');
+      const uri = vscode.Uri.file(path('paint.drawio'));
+      const [type, beside] = ['hediet.vscode-drawio-text', vscode.ViewColumn.Beside];
+      await vscode.commands.executeCommand('vscode.openWith', uri, type, beside);
+      await new Promise((r) => setTimeout(r, 6000)); // 画面の読み込みを待つ
+      const screen = await openedDrawio();
+      const [red, gray] = ['#b85450', '#666666'];
+      assert.equal(await screen.count(red), 0);
+      await replace(doc, '[API] @rounded', '[API] @rounded @fill(red)');
+      await replace(doc, '[キャッシュ] @cylinder', '[キャッシュ] @cylinder @fill(red)');
+      await replace(doc, 'group out [社外] {', 'group out [社外] @fill(gray) {');
+      await doc.save();
+      await untilAsync(async () => (await screen.count(red)) >= 2, '画面が赤く塗られる');
+      assert.ok((await screen.count(gray)) >= 1);
+      await screenshot('paint-1.png');
+      await replace(doc, ' @fill(red)', '');
+      await doc.save();
+      await untilAsync(async () => (await screen.count(red)) === 1, '消した色が画面からも消える');
       screen.close();
     };
 

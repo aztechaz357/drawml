@@ -389,6 +389,11 @@ class Merger {
       }
       this.mergeMembers(before, mine, after);
       if (after.group && !before.group) this.outline.makeGroup(after.id);
+      // @trace SPEC-PUL-022
+      if (after.fill !== before.fill && mine.fill !== after.fill) {
+        if (mine.fill === before.fill) this.outline.setFill(after.id, after.fill);
+        else this.conflicts.push(t().bothChanged(after.id, 'fill'));
+      }
       // 開いているか畳んでいるかの 2 つしかないので、両方で変えれば同じになる
       if (after.collapsed !== before.collapsed)
         this.outline.setCollapsed(after.id, after.collapsed === true);
@@ -464,6 +469,7 @@ const sameContent = (a: DiagramNode, b: DiagramNode) =>
   a.label === b.label &&
   a.shape === b.shape &&
   a.like === b.like &&
+  a.fill === b.fill &&
   a.requirement?.id === b.requirement?.id &&
   a.requirement?.text === b.requirement?.text &&
   a.members?.join('\n') === b.members?.join('\n');

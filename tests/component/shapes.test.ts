@@ -113,7 +113,7 @@ describe('状態遷移図やフロー図の形', () => {
     expect(shapeOf(changed)).toBe(name);
     expect(items(withShape(changed, 'rect'))).toEqual(items(style));
     // 人が付けた色は残す
-    const mine = `${style}fillColor=#dae8fc;strokeColor=#6c8ebf;`;
+    const mine = `${style}fillColor=lightblue;strokeColor=#6c8ebf;`;
     const colored = withShape(mine, name);
     expect(shapeOf(colored)).toBe(name);
     expect(items(withShape(colored, 'rect'))).toEqual(items(mine));

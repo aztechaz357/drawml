@@ -1,6 +1,6 @@
 import { DrawioFile, EMPTY } from './drawio';
 import { friendlyIds, readDiagram } from './extract';
-import { escapeLabel, formatEdge } from './formatter';
+import { escapeLabel, fillMark, formatEdge } from './formatter';
 import { writtenBalls } from './joint';
 import { matchEdges } from './match';
 import { type Part, t } from './messages';
@@ -28,7 +28,7 @@ export interface Difference {
 /**
  * 前回のテキストを使わずに、テキストと図の構造とラベルを比べる。どちらが新しいかは決めない。
  *
- * 位置・色・コメント・空白・書く順は比べない。見出しのないテキストは、最初のページだけを比べる。
+ * 位置・線の色・コメント・空白・書く順は比べない。見出しのないテキストは、最初のページだけを比べる。
  * text に書き間違いがあってはならない。
  */
 // @trace SPEC-CLI-008
@@ -131,7 +131,7 @@ const plain = (value: string) => value.replace(/\s+/g, ' ').trim();
 const show = (value: string) => escapeLabel(value.trim());
 
 function partsOfNode(node: DiagramNode): Parts {
-  const { label, parent, group, shape, like, requirement, members, collapsed } = node;
+  const { label, parent, group, shape, like, requirement, members, fill, collapsed } = node;
   // 四角は、図では形のない図形と同じ
   const kind = [
     group ? 'group' : '',
@@ -141,6 +141,7 @@ function partsOfNode(node: DiagramNode): Parts {
   return [
     ['label', label],
     ['shape', kind.filter((k) => k !== '').join(' ')],
+    ['fill', fill ? fillMark(fill) : ''],
     ['collapsed', collapsed ? `@${COLLAPSED}` : ''],
     ['parent', parent ?? ''],
     ['id', requirement?.id ?? ''],

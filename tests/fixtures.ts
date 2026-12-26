@@ -53,15 +53,15 @@ export function compress(file: string): string {
   return `<mxfile compressed="true"><diagram id="p1" name="Page-1">${packed}</diagram></mxfile>`;
 }
 
-export const SWIMLANE = 'swimlane;whiteSpace=wrap;html=1;startSize=30;fillColor=#dae8fc;';
+export const SWIMLANE = 'swimlane;whiteSpace=wrap;html=1;startSize=30;fillColor=lightblue;';
 
 /** client → backend{ api → db } の、色と線の曲がりを持つ図。 */
 export const SAMPLE = wrap(
   [
     box('client', 'Web Browser', [40, 100]),
     box('backend', 'Backend', [280, 40, 400, 200], SWIMLANE),
-    box('api', 'API', [20, 60], 'rounded=1;html=1;fillColor=#d5e8d4;', 'backend'),
-    box('db', 'DB', [240, 60], 'shape=cylinder3;html=1;size=15;fillColor=#fff2cc;', 'backend'),
+    box('api', 'API', [20, 60], 'rounded=1;html=1;fillColor=honeydew;', 'backend'),
+    box('db', 'DB', [240, 60], 'shape=cylinder3;html=1;size=15;fillColor=cornsilk;', 'backend'),
     line('e1', 'client', 'api', 'HTTPS'),
     line('e2', 'api', 'db', 'SQL', 'dashed=1;html=1;strokeColor=#00FF00;'),
   ].join('\n'),

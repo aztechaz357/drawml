@@ -15,6 +15,7 @@ How to write a `.drawml` file. To install and use drawml, see the [README](../RE
 | Multiplicity (ER) | `a 1--0..* b`. See [ER diagrams](#er-diagrams-multiplicity)                                                                  |
 | End labels        | `a "1" -> "0..*" b : Label`. See [Labels at the ends of an arrow](#labels-at-the-ends-of-an-arrow)                           |
 | Unattached ends   | `a -> ?`. See [Unattached arrows](#unattached-arrows)                                                                        |
+| Colors            | `id [Label] @cylinder @fill(red)`. See [Colors](#colors)                                                                     |
 | Collapsed shapes  | `id [Label] @rounded @collapsed`. See [Collapsed shapes](#collapsed-shapes)                                                  |
 | Requirement       | `id [Name] @requirement { … }`. See [SysML requirement diagrams](#sysml-requirement-diagrams)                                |
 | Class             | `id [Name] @class { … }`. See [UML classes](#uml-classes)                                                                    |
@@ -79,6 +80,35 @@ Item  -> Product
 ```
 
 Packages with shapes inside drawn in Draw.io are read in this form too. Lines from earlier versions such as `group sales [Sales] {` get `@package` the next time you save, and the diagram does not change. `@package` is the only shape a `group` can have.
+
+## Colors
+
+To color a shape, write `@fill(color)` after its form. For example, use red for what changes and gray for external systems.
+
+```text
+web   [Web]
+api   [API]    @rounded @fill(red)
+cache [Cache]  @cylinder @fill(#0f62fe)
+
+group vendor [External] @fill(gray) {
+  pay [Payment]
+}
+
+web -> api
+api -> cache
+api -> pay
+```
+
+- The colors with names are those in the Draw.io palette: `red` `orange` `yellow` `green` `blue` `purple` `gray`. The fill and the border become the pair used there
+- Write any other color as a value, such as `#0f62fe` or `#06f`. This changes the fill
+- Removing it returns the shape to its original look, with no color
+- Colors filled in Draw.io appear in the text on the next save too, by name if they are in the palette and as a value if not
+- A border color you chose yourself stays when the fill changes. Border and text colors are not shown in the text
+- White, and fills with separate colors for light and dark mode, are not shown in the text. They stay in the diagram as they are
+- Write the form, `@fill(…)` and `@collapsed` in this order
+- Icons and start and end points cannot have it, because their color is part of the shape
+
+Text made with an earlier version gets `@fill(…)` on the next save if the diagram has filled shapes. The diagram does not change.
 
 ## Collapsed shapes
 
@@ -328,7 +358,7 @@ r1 -- r2
 r2 -- r3
 ```
 
-- When you save, shapes with the same form, size and colors are created, and `@like(r1)` disappears from the text. If the shape has a name, it is replaced with that name, such as `@cylinder`
+- When you save, shapes with the same form, size and colors are created, and `@like(r1)` disappears from the text. If the shape has a name, it is replaced with that name, such as `@cylinder`, and a filled shape gets `@fill(red)`. To change only the color, write `@like(r1) @fill(blue)`
 - Changing or deleting the original later does not affect the copies
 - On a shape that is already in the diagram, it changes the look and size, and keeps the center and the label
 - The original must be a shape in the text of the same page. Groups, requirements, classes and tables cannot be copied
