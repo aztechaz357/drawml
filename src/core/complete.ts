@@ -1,5 +1,5 @@
-import { ARROW_PATTERN, type DiagramNode, ID_PATTERN } from './model';
-import { END_LABEL, insideCards, parse } from './parser';
+import { ARROW_PATTERN, type DiagramNode } from './model';
+import { END_LABEL, END_PATTERN, insideCards, parse } from './parser';
 import { bodyOf, sectionAt } from './sections';
 
 /** id を書くところ。start から end（0 からの桁）を、nodes のどれかの id に置き換える。 */
@@ -9,10 +9,10 @@ export interface IdSlot {
   nodes: DiagramNode[];
 }
 
-const WRITTEN = '([\\p{L}\\p{N}_-]*)$';
+const WRITTEN = '([\\p{L}\\p{N}_-]*|\\?)$';
 const LINE_START = new RegExp(`^\\s*${WRITTEN}`, 'u');
 const ARROW_TARGET = new RegExp(
-  `^\\s*${ID_PATTERN}\\s*${END_LABEL}(?:${ARROW_PATTERN})\\s*${END_LABEL}${WRITTEN}`,
+  `^\\s*${END_PATTERN}\\s*${END_LABEL}(?:${ARROW_PATTERN})\\s*${END_LABEL}${WRITTEN}`,
   'u',
 );
 
@@ -37,7 +37,9 @@ export function completeId(
   const written = (target ?? LINE_START.exec(before))?.[1];
   if (written === undefined || (!target && isSpaceTyped)) return undefined;
   const rest =
-    /^[\p{L}\p{N}_-]*?(?=\s*(?:<?--|->|<-|-\(o-|-o\)-)|[^\p{L}\p{N}_-]|$)/u.exec(after)?.[0] ?? '';
+    /^(?:\?|[\p{L}\p{N}_-]*?)(?=\s*(?:<?--|->|<-|-\(o-|-o\)-)|[^\p{L}\p{N}_-]|$)/u.exec(
+      after,
+    )?.[0] ?? '';
   // 後ろに [ が続くなら、新しい名前を付けているところ
   if (/^\s*\[/.test(after.slice(rest.length))) return undefined;
   return {

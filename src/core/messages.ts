@@ -62,6 +62,7 @@ const en = {
     `A group cannot be "@${shape}". Only @package can be used for a group`,
   changeTo: (fix: string) => `Change to ${fix}`,
   relationLabel: 'A relationship such as -satisfy-> cannot have a label',
+  looseJoint: 'Both ends of an interface connection (-(o-) must be attached to a shape',
   jointEndLabel: 'An interface connection (-(o-) cannot have labels at its ends',
   outsidePage: 'Write this under a page heading (=== Name)',
   idOutsideGroup: 'A line with only an id must be inside a group',
@@ -145,7 +146,7 @@ const en = {
   undo: 'Undo',
   cannotUndo: (file: string) => `Not undone, because ${file} has changed since then`,
   hiddenShapes: (n: number) =>
-    `${count(n, 'item')} not shown in the text, such as unconnected lines, empty table cells or extra arrow labels`,
+    `${count(n, 'item')} not shown in the text, such as lines attached to other lines, empty table cells or extra arrow labels`,
   errorsNoTrace: 'The requirements cannot be listed because the text has errors',
   noRequirements: 'There are no requirements (@requirement) in the text',
   requirementGone: (name: string) =>
@@ -175,6 +176,7 @@ const ja: typeof en = {
   groupShape: (shape) => `グループに「@${shape}」は付けられません。使えるのは @package だけです`,
   changeTo: (fix) => `${fix} に直す`,
   relationLabel: '「-satisfy->」などの関係には、ラベルを付けられません',
+  looseJoint: '「-(o-」の接続は、両端を図形につないで書きます',
   jointEndLabel: '「-(o-」の接続には、端のラベルを付けられません',
   outsidePage: 'ページの見出し（=== 名前）の下に書いてください',
   idOutsideGroup: 'id だけの行は、グループの中で使います',
@@ -244,7 +246,7 @@ const ja: typeof en = {
   undo: '元に戻す',
   cannotUndo: (file) => `${file} がその後に変わっているため、元に戻しませんでした`,
   hiddenShapes: (n) =>
-    `つながっていない線、表の空のセル、書ききれない矢印のラベルなど ${n} 個は、テキストに出していません`,
+    `ほかの線につながる線、表の空のセル、書ききれない矢印のラベルなど ${n} 個は、テキストに出していません`,
   errorsNoTrace: '書き間違いがあるため、要求を一覧にできません',
   noRequirements: 'テキストに要求（@requirement）がありません',
   requirementGone: (name) =>

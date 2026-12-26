@@ -232,8 +232,9 @@ describe('複数ページ', () => {
     it('UT-PAG-17 並べ替えていなければ順を変えず、テキストにないページは元の場所に残す', () => {
       const edited = sync(figureOf('ABC'), textOf('ABC').replace('In B', 'Bee'), textOf('ABC'));
       expect(edited.xml).toBe(figureOf('ABC').replace('In B', 'Bee'));
-      // 消せないページ（つながっていない線がある）は、2 番目のまま
-      const loose = P('B').replace('</root>', `${line('e', 'a', '')}</root>`);
+      // 消せないページ（テキストで表せない線がある）は、2 番目のまま
+      // レイヤーを指す線は、テキストに出ない
+      const loose = P('B').replace('</root>', `${line('e', 'a', '1')}</root>`);
       const kept = sync(book(P('A'), loose, P('C')), textOf('CA'), textOf('ABC'));
       expect(kept.xml).toBe(book(P('C'), loose, P('A')));
       // 前回の内容が分からなければ、図の順に合わせる

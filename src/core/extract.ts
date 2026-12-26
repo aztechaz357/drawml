@@ -3,6 +3,7 @@ import { hasText, labelsOf } from './ends';
 import { format } from './formatter';
 import { findJoints, Joint } from './joint';
 import { labelToText } from './label';
+import { endIdOf } from './loose';
 import {
   canonical,
   type Diagram,
@@ -10,6 +11,7 @@ import {
   type DiagramNode,
   END_LABELS,
   ID_PATTERN,
+  LOOSE,
 } from './model';
 import { arrowOf, hasFlag, shapeOf, styleValue } from './style';
 
@@ -41,7 +43,7 @@ export function extract(source: string): ExtractResult {
 }
 
 /** keep にある id は、表の空のセルなどでも残す。balls にある丸は、1 行にまとめず図形として読む。 */
-// @trace SPEC-EXT-003 SPEC-EXT-004 SPEC-EXT-010 SPEC-EXT-012 SPEC-EXT-016
+// @trace SPEC-EXT-003 SPEC-EXT-004 SPEC-EXT-010 SPEC-EXT-012 SPEC-EXT-016 SPEC-EXT-020
 export function readDiagram(
   file: DrawioFile,
   keep: Iterable<string> = [],
@@ -56,15 +58,16 @@ export function readDiagram(
   const owners = partsOf(cards);
   // 表の列につながる線は、表につながる矢印として読む
   const endOf = (c: Cell, end: 'source' | 'target') => {
-    const id = c.ref(end) ?? '';
+    const id = endIdOf(file, c, end);
     return owners.get(id) ?? id;
   };
   const vertices = all.filter(
     (c) => c.isVertex && !file.isOnEdge(c) && !jointOf.has(c) && !owners.has(c.id),
   );
   const isVertex = new Set(vertices.map((c) => c.id));
-  const isWire = (c: Cell) =>
-    c.isEdge && isVertex.has(endOf(c, 'source')) && isVertex.has(endOf(c, 'target'));
+  // ほかの線につながる線は、テキストで表せない
+  const isEnd = (id: string) => id === LOOSE || isVertex.has(id);
+  const isWire = (c: Cell) => c.isEdge && isEnd(endOf(c, 'source')) && isEnd(endOf(c, 'target'));
   const wires = [...new Set(all.flatMap((c) => jointOf.get(c) ?? (isWire(c) ? c : [])))];
   let hiddenLabels = 0;
   const edges = wires.map((w): DiagramEdge => {

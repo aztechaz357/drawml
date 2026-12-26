@@ -6,7 +6,9 @@ import {
   type DiagramNode,
   ER_ARROWS,
   erOf,
+  isJoint,
   isRelation,
+  LOOSE,
 } from '../src/core/model';
 
 /** 種を決めた乱数（mulberry32）。失敗を同じ形で再現できる。 */
@@ -34,7 +36,7 @@ export function mutate(d: Diagram, rnd: (n: number) => number, serial: () => num
     const node = pick(nodes);
     const group = pick(nodes.filter((n) => n.group));
     const parent = rnd(2) && group ? group.id : null;
-    switch (rnd(7)) {
+    switch (rnd(9)) {
       case 0:
       case 1: {
         const id = `n${serial()}`;
@@ -93,6 +95,22 @@ export function mutate(d: Diagram, rnd: (n: number) => number, serial: () => num
           edges = edges.filter((e) => !gone.has(e.source) && !gone.has(e.target));
         }
         break;
+      case 7:
+        // つながっていない端のある線
+        if (node) {
+          const label = rnd(2) ? `e${serial()}` : '';
+          const [source, target] = rnd(2) ? [node.id, LOOSE] : [LOOSE, rnd(3) ? node.id : LOOSE];
+          edges.push({ source, target, label, arrow: rnd(2) ? '->' : '--' });
+        }
+        break;
+      case 8: {
+        // 端をつなぐか外す
+        const edge = pick(edges.filter((e) => !isJoint(e)));
+        const end = rnd(2) ? 'source' : 'target';
+        const other = edge?.[end === 'source' ? 'target' : 'source'];
+        if (edge && node && node.id !== other) edge[end] = edge[end] === LOOSE ? node.id : LOOSE;
+        break;
+      }
       default: {
         const edge = pick(edges);
         if (edge && isRelation(edge.arrow)) edge.arrow = rnd(2) ? '-verify->' : '-copy->';

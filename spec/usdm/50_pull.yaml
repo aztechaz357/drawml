@@ -53,6 +53,9 @@ requirements:
       - id: SPEC-PUL-016
         text: "図で変えた端のラベルを、行の書き方を残して取り込む。前の版が中央に書いていた、端に 1 つだけあるラベルは、端の書き方に直す"
         text_en: "Bring in end labels changed in the diagram, keeping how the line was written. A single label at an end, which earlier versions wrote as the middle label, is rewritten as an end label"
+      - id: SPEC-PUL-018
+        text: "図で線の端を図形につなぐと、テキストの ? をその id に変える。端を外すと ? に変える"
+        text_en: "When an end of a line is attached to a shape in the diagram, change ? in the text to its id. When it is detached, change the id to ?"
       - id: SPEC-PUL-017
         text: "図のパッケージに図形を入れると、テキストも @package の付いたグループに変える。@package のない前からのグループの行には、図を変えずに @package を足す"
         text_en: "When a shape is put into a package in the diagram, turn its line into a group with @package. Add @package to older group lines without it, without changing the diagram"

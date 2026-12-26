@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.34.0 (2026-12-26)
+
+- Lines with an end not attached to any shape now appear in the text, with `?` for that end, as in `note -- ?`. Replace `?` with an id to attach the line; it keeps its look and labels. Attaching or detaching an end in Draw.io updates the text
+- These lines are added to existing text on the next save, and the diagram does not change
+- When a deleted shape leaves its lines behind, or an arrow is moved from it to another shape in Draw.io, the shape's line is now removed from the text too
+
 ## 0.33.1 (2026-12-26)
 
 - "Reroute Arrows That Cross Shapes" now judges arrows with fixed connection points correctly even when they take a long way around. Before, it missed a few that crossed a shape and rerouted a few that did not

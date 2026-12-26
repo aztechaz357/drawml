@@ -15,6 +15,7 @@ import {
   isJoint,
   isRelation,
   KINDS,
+  LOOSE,
 } from './model';
 
 /** 書き間違い。line は 1 から、start / end は 0 からの桁。 */
@@ -61,9 +62,11 @@ const QUOTED = '(?:[^"\\\\]|\\\\.)*';
 /** 端のラベルを、あってもなくてもよいものとして書く、正規表現の一部。 */
 export const END_LABEL = `(?:"${QUOTED}"\\s*)?`;
 const END_LABEL_PART = `(?:"(${QUOTED})"\\s*)?`;
-// @trace SPEC-DSL-018
+/** 矢印の端に書けるもの。id か、つながっていない印。 */
+export const END_PATTERN = `(?:${ID_PATTERN}|\\${LOOSE})`;
+// @trace SPEC-DSL-018 SPEC-DSL-021
 export const EDGE = new RegExp(
-  `^(${ID_PATTERN})\\s*${END_LABEL_PART}(${ARROW_PATTERN})\\s*${END_LABEL_PART}(${ID_PATTERN})\\s*(?::\\s*(.*))?$`,
+  `^(${END_PATTERN})\\s*${END_LABEL_PART}(${ARROW_PATTERN})\\s*${END_LABEL_PART}(${END_PATTERN})\\s*(?::\\s*(.*))?$`,
   'du',
 );
 /** EDGE の何番目が、矢印のどの部分か。 */
@@ -78,11 +81,11 @@ export const EDGE_PARTS = {
 /** 多重度を書こうとしたらしい行。 */
 const NEAR_COUNT = '[\\d.*nmNM|{}o]*';
 const UNKNOWN_COUNT = new RegExp(
-  `^${ID_PATTERN}\\s+${END_LABEL}((${NEAR_COUNT})\\s*(-{1,3})\\s*(${NEAR_COUNT}))\\s+${END_LABEL}${ID_PATTERN}\\s*(?::.*)?$`,
+  `^${END_PATTERN}\\s+${END_LABEL}((${NEAR_COUNT})\\s*(-{1,3})\\s*(${NEAR_COUNT}))\\s+${END_LABEL}${END_PATTERN}\\s*(?::.*)?$`,
   'du',
 );
 const UNKNOWN_RELATION = new RegExp(
-  `^${ID_PATTERN}\\s+${END_LABEL}-([\\p{L}\\p{N}_]+)->\\s*${END_LABEL}${ID_PATTERN}`,
+  `^${END_PATTERN}\\s+${END_LABEL}-([\\p{L}\\p{N}_]+)->\\s*${END_LABEL}${END_PATTERN}`,
   'du',
 );
 export const REF = new RegExp(`^${ID_PATTERN}$`, 'du');
@@ -212,6 +215,11 @@ export function parse(text: string): ParseResult {
         fail(line, startOf('label'), label.length, t().relationLabel);
         return;
       }
+      if (isJoint({ arrow }) && (source === LOOSE || target === LOOSE)) {
+        const start = source === LOOSE ? indent : targetStart;
+        fail(line, start, LOOSE.length, t().looseJoint);
+        return;
+      }
       const ends = END_LABELS.filter((end) => partOf(end) !== '');
       if (isJoint({ arrow }) && ends[0]) {
         fail(line, startOf(ends[0]) - 1, partOf(ends[0]).length + 2, t().jointEndLabel);
@@ -314,7 +322,8 @@ export function parse(text: string): ParseResult {
     }
   }
   for (const e of edgeEnds) {
-    if (!nodes.has(e.id)) fail(e.line, e.start, e.id.length, t().undefinedId(e.id));
+    if (e.id !== LOOSE && !nodes.has(e.id))
+      fail(e.line, e.start, e.id.length, t().undefinedId(e.id));
   }
 
   errors.sort((a, b) => a.line - b.line || a.start - b.start);

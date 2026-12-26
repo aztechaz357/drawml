@@ -16,6 +16,7 @@ import {
   type EndLabel,
   flipArrow,
   isRelation,
+  LOOSE,
   sameEnds,
 } from './model';
 import { type Item, Outline } from './outline';
@@ -168,7 +169,7 @@ class Merger {
   }
 
   /** 今ある矢印の行を直す。ノードがそろってから行う変更は、後で呼ぶ関数にして返す。 */
-  // @trace SPEC-PUL-001 SPEC-PUL-005 SPEC-PUL-009 SPEC-PUL-012 SPEC-PUL-016
+  // @trace SPEC-PUL-001 SPEC-PUL-005 SPEC-PUL-009 SPEC-PUL-012 SPEC-PUL-016 SPEC-PUL-018
   private mergeEdges(): () => void {
     const lines = [...this.outline.edges];
     const toNow = matchEdges(this.old.edges, this.now.edges, true);
@@ -176,6 +177,8 @@ class Merger {
     const toCurrent = new Map([...toOld].map(([c, o]) => [o, c]));
     const used = new Set<string>();
     const later: (() => void)[] = [];
+    /** 両端が変わる行の、変わった後の姿。 */
+    const ends = new Map<number, DiagramEdge>();
 
     this.old.edges.forEach((old, o) => {
       const c = toCurrent.get(o);
@@ -228,13 +231,17 @@ class Merger {
         }
         later.push(() => {
           const isEnd = part === 'source' || part === 'target';
-          if (!isEnd || this.outline.has(value))
+          if (!isEnd || this.hasEnd(value))
             this.setEdge(line, part, value, this.isFlipped[c] ?? false);
         });
+        // 図でつなぎ替えたら、前の相手は使われなくなる
+        if ((part === 'source' || part === 'target') && this.willHave(value))
+          ends.set(c, { ...(ends.get(c) ?? mine), [part]: value });
       }
     });
     this.current.edges.forEach((e, c) => {
-      if (toOld.get(c) !== -1) used.add(e.source).add(e.target);
+      const { source, target } = ends.get(c) ?? e;
+      if (toOld.get(c) !== -1) used.add(source).add(target);
     });
     this.usedByEdges = used;
 
@@ -251,7 +258,7 @@ class Merger {
       }
       later.push(() => {
         // 相手をテキスト側で消していれば、次の反映で図からも消える
-        if (this.outline.has(edge.source) && this.outline.has(edge.target)) {
+        if (this.hasEnd(edge.source) && this.hasEnd(edge.target)) {
           this.outline.addEdge(edge);
         }
       });
@@ -259,6 +266,16 @@ class Merger {
     return () => {
       for (const change of later) change();
     };
+  }
+
+  /** 矢印の端に書けるか。 */
+  private hasEnd(id: string): boolean {
+    return id === LOOSE || this.outline.has(id);
+  }
+
+  /** 取り込んだ後のテキストで、矢印の端に書けるようになるか。 */
+  private willHave(id: string): boolean {
+    return id === LOOSE || this.currentNodes.has(id) || !this.oldNodes.has(id);
   }
 
   /** 矢印の行の一部を変える。-o)- と書いた行では、向きを合わせる。 */

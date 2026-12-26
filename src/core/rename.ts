@@ -1,4 +1,4 @@
-import type { Diagram, DiagramNode } from './model';
+import { type Diagram, type DiagramNode, LOOSE } from './model';
 import { EDGE, EDGE_PARTS, GROUP, insideCards, NODE, REF } from './parser';
 import { splitText } from './sections';
 
@@ -41,13 +41,16 @@ function mentionsIn(lines: string[], first: number, page: number): Mention[] {
     // 矢印だけは id が 2 つある。行の全体が id なら、番号のない一致を使う
     const isEdge = EDGE.test(body) && !GROUP.test(body);
     const parts = isEdge ? [EDGE_PARTS.source, EDGE_PARTS.target] : [found.length > 1 ? 1 : 0];
-    return parts.map((part) => ({
-      id: found[part] as string,
-      line,
-      start: indent + (found.indices?.[part]?.[0] ?? 0),
-      page,
-      isDefinition: !isEdge && found.length > 1,
-    }));
+    // つながっていない端は id ではないので、定義も参照もない
+    return parts
+      .filter((part) => found[part] !== LOOSE)
+      .map((part) => ({
+        id: found[part] as string,
+        line,
+        start: indent + (found.indices?.[part]?.[0] ?? 0),
+        page,
+        isDefinition: !isEdge && found.length > 1,
+      }));
   });
 }
 

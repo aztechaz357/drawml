@@ -1,4 +1,4 @@
-import { type DiagramEdge, drawnLabel, isJoint, sameEnds } from './model';
+import { type DiagramEdge, drawnLabel, isJoint, LOOSE, sameEnds } from './model';
 
 export const samePair = (a: DiagramEdge, b: DiagramEdge) =>
   a.source === b.source && a.target === b.target;
@@ -8,6 +8,15 @@ const isSameKind = (a: DiagramEdge, b: DiagramEdge) => isJoint(a) === isJoint(b)
 /** 要求と提供が入れ替わっただけの接続か。 */
 const isSwapped = (a: DiagramEdge, b: DiagramEdge) =>
   isJoint(a) && isJoint(b) && a.source === b.target && a.target === b.source;
+
+/** つながっていない端をつなぐか、つないだ端を外しただけなら、その端の数。ほかの違いがあれば 0。 */
+function attached(a: DiagramEdge, b: DiagramEdge): number {
+  const changed = (['source', 'target'] as const).filter((end) => a[end] !== b[end]);
+  return changed.every((end) => a[end] === LOOSE || b[end] === LOOSE) ? changed.length : 0;
+}
+/** 片方の端が、同じ図形につながったままか。 */
+const isAnchored = (a: DiagramEdge, b: DiagramEdge) =>
+  (['source', 'target'] as const).some((end) => a[end] === b[end] && a[end] !== LOOSE);
 
 /**
  * 矢印どうしを対応づける（from の番号 → to の番号）。
@@ -32,15 +41,37 @@ export function matchEdges(
     samePair,
   ];
   if (retarget) {
+    const isSameMark = (a: DiagramEdge, b: DiagramEdge) => sameLabel(a, b) && a.arrow === b.arrow;
     rules.push(
-      (a, b) =>
-        (a.source === b.source || a.target === b.target) && sameLabel(a, b) && a.arrow === b.arrow,
+      (a, b) => attached(a, b) === 1 && isSameMark(a, b),
+      (a, b) => (a.source === b.source || a.target === b.target) && isSameMark(a, b),
+      (a, b) => attached(a, b) === 2 && isSameMark(a, b),
+      // つなぐのと同時に、ラベルや矢印も変えた
+      (a, b) => attached(a, b) === 1 && isAnchored(a, b) && isSameKind(a, b),
     );
   }
-  for (const [i, j] of swappedInPlace(from, to)) {
+  const take = (i: number, j: number) => {
     matched.set(i, j);
     used.add(j);
-  }
+  };
+  for (const [i, j] of swappedInPlace(from, to)) take(i, j);
+  // 内容が同じ線が並んでいても、書き換えた行を取り違えないように、前と後ろの変わっていない行を先に決める
+  // @trace SPEC-PAT-044
+  const isSame = (i: number, j: number) => {
+    const [a, b] = [from[i], to[j]];
+    return (
+      a !== undefined &&
+      b !== undefined &&
+      !matched.has(i) &&
+      !used.has(j) &&
+      samePair(a, b) &&
+      a.label === b.label &&
+      a.arrow === b.arrow &&
+      sameEnds(a, b)
+    );
+  };
+  for (let i = 0; isSame(i, i); i++) take(i, i);
+  for (let n = 1; isSame(from.length - n, to.length - n); n++) take(from.length - n, to.length - n);
   for (const rule of rules) {
     from.forEach((a, i) => {
       if (matched.has(i)) return;

@@ -5,7 +5,7 @@ import { hashOf, RenameHistory, type Saved } from '../core/history';
 import { ICONS } from '../core/icons';
 import { type LineEdit, lineEdits } from '../core/lines';
 import { t, useLanguage } from '../core/messages';
-import { ID_PATTERN, SHAPES } from '../core/model';
+import { ID_PATTERN, LOOSE, SHAPES } from '../core/model';
 import {
   checkBook,
   extractBook,
@@ -199,7 +199,9 @@ function suggestIds(
     const item = new vscode.CompletionItem({ label: id, description }, kind);
     item.range = { inserting, replacing };
     item.insertText = id;
-    item.filterText = `${id} ${description}`;
+    // つながっていない印（?）の上でも、候補を絞り込まずに出す
+    const isLoose = doc.getText(inserting) === LOOSE;
+    item.filterText = `${isLoose ? LOOSE : ''}${id} ${description}`;
     item.sortText = String(i).padStart(5, '0');
     return item;
   });

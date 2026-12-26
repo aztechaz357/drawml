@@ -81,6 +81,9 @@ export class Cell {
   setRef(name: 'parent' | 'source' | 'target', id: string): void {
     this.inner.setAttribute(name, id);
   }
+  clearRef(name: 'source' | 'target'): void {
+    this.inner.removeAttribute(name);
+  }
 
   get rect(): Rect {
     const g = this.geometry;
@@ -129,6 +132,28 @@ export class Cell {
   clearPoints(): void {
     for (const a of Array.from(this.inner.getElementsByTagName('Array')))
       a.parentNode?.removeChild(a);
+  }
+
+  /** 線の、つながっていない端の位置。 */
+  terminal(end: 'source' | 'target'): Point | undefined {
+    const p = this.terminalElement(end);
+    return p && { x: Number(p.getAttribute('x') ?? 0), y: Number(p.getAttribute('y') ?? 0) };
+  }
+  setTerminal(end: 'source' | 'target', { x, y }: Point): void {
+    let p = this.terminalElement(end);
+    if (!p) {
+      const g = this.geometry ?? this.newGeometry();
+      p = (this.inner.ownerDocument as Document).createElement('mxPoint');
+      p.setAttribute('as', `${end}Point`);
+      g.insertBefore(p, g.firstChild);
+    }
+    p.setAttribute('x', String(Math.round(x * 100) / 100));
+    p.setAttribute('y', String(Math.round(y * 100) / 100));
+  }
+  private terminalElement(end: 'source' | 'target'): Element | undefined {
+    return Array.from(this.inner.getElementsByTagName('mxPoint')).find(
+      (p) => p.getAttribute('as') === `${end}Point`,
+    ) as Element | undefined;
   }
 
   private get labelName(): string {
@@ -241,11 +266,18 @@ export class DrawioFile {
     return cell;
   }
 
-  addEdge(value: string, style: string, source: string, target: string): Cell {
+  /** source と target は、つながない端なら undefined。 */
+  addEdge(
+    value: string,
+    style: string,
+    source: string | undefined,
+    target: string | undefined,
+  ): Cell {
     let n = this.cells.size;
     while (this.cells.has(`edge-${n}`)) n++;
     const parent = this.defaultLayer;
-    const cell = this.add({ id: `edge-${n}`, value, style, parent, source, target, edge: '1' });
+    const ends = { ...(source && { source }), ...(target && { target }) };
+    const cell = this.add({ id: `edge-${n}`, value, style, parent, ...ends, edge: '1' });
     const g = this.doc.createElement('mxGeometry');
     g.setAttribute('relative', '1');
     g.setAttribute('as', 'geometry');

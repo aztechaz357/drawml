@@ -107,6 +107,7 @@ export interface DiagramNode {
 }
 
 export interface DiagramEdge {
+  /** 両端の図形の id。つながっていない端は LOOSE。 */
   source: string;
   target: string;
   label: string;
@@ -170,6 +171,12 @@ export function canonical(edge: DiagramEdge): DiagramEdge {
   if (edge.arrow !== '-o)-') return edge;
   return { ...edge, source: edge.target, target: edge.source, arrow: '-(o-' };
 }
+
+/** つながっていない端。id に使えない文字なので、図形の id とは重ならない。 */
+// @trace SPEC-DSL-021
+export const LOOSE = '?';
+export const isLoose = ({ source, target }: Pick<DiagramEdge, 'source' | 'target'>) =>
+  source === LOOSE || target === LOOSE;
 
 export interface Diagram {
   nodes: DiagramNode[];

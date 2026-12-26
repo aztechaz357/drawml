@@ -21,8 +21,8 @@ requirements:
         text: 親子関係からグループの入れ子を復元する
         text_en: "Restore nested groups from parent-child relationships"
       - id: SPEC-EXT-004
-        text: ラベルのない図形とグループも、テキストに出す。両端がつながっていない線と、表の空のセルやクラスの区切り線など、親が並べている空の部品は出さない
-        text_en: "Show shapes and groups without a label too. Leave out lines not connected at both ends, and empty parts arranged by their parent, such as empty table cells and dividers in a class"
+        text: ラベルのない図形とグループも、テキストに出す。ほかの線につながる線と、表の空のセルやクラスの区切り線など、親が並べている空の部品は出さない
+        text_en: "Show shapes and groups without a label too. Leave out lines attached to other lines, and empty parts arranged by their parent, such as empty table cells and dividers in a class"
       - id: SPEC-EXT-005
         text: Draw.io が付けた読みにくい id を、ラベルから作った id に付け替える。ラベルがなければ、形の名前を使う。参照も同時に直す
         text_en: "Replace unreadable ids assigned by Draw.io with ids based on labels, or on the shape if there is no label, and update references at the same time"
@@ -62,6 +62,9 @@ requirements:
       - id: SPEC-EXT-019
         text: "中に図形を入れたパッケージを、種類・名前・中の図形の所属をまとめて、@package の付いたグループとして読む"
         text_en: "Read a package with shapes inside as a group with @package, together with its name and the shapes that belong to it"
+      - id: SPEC-EXT-020
+        text: "どの図形にもつながっていない端のある線も、その端を ? にして 1 本ずつ出す。種類・向き・ラベルは、ほかの線と同じに出す"
+        text_en: "Show lines with an end not attached to any shape too, one by one, with ? for that end. Their kind, direction and labels are shown as for other lines"
       - id: SPEC-EXT-018
         text: "開始点・終了点・パッケージ・コンポーネント・定義済み処理・平行四辺形を、その名前で読む。コンポーネントの右上に付く小さな印には、名前を付けない"
         text_en: "Read start and end points, packages, components, predefined processes and parallelograms by name. The small symbol at the top right of a component gets no name"

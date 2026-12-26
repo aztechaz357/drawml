@@ -1326,6 +1326,45 @@ if (process.env.DRAWIO_EXTENSION) {
       screen.close();
     };
 
+  // @verifies SPEC-EXT-020 SPEC-PAT-044 SPEC-PAT-045 SPEC-PUL-018
+  tests[
+    'SIT-42 つながっていない線をテキストでつなぐと Draw.io に出て、図で図形だけを消すと ? になる'
+  ] = async () => {
+    await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+    await vscode.commands.executeCommand('notifications.clearAll');
+    const text = 'note [Note] @note\nidle [Idle]\nbusy [Busy]\n\nidle -> busy : go\n';
+    writeFileSync(path('loose.drawml'), text);
+    const doc = await open('loose.drawml');
+    await replace(doc, ': go\n', ': go\nnote --- ?\n? -> idle : order\n');
+    await doc.save();
+    await until(() => existsSync(path('loose.drawio')), '図ができる');
+    const uri = vscode.Uri.file(path('loose.drawio'));
+    const [type, beside] = ['hediet.vscode-drawio-text', vscode.ViewColumn.Beside];
+    await vscode.commands.executeCommand('vscode.openWith', uri, type, beside);
+    await new Promise((r) => setTimeout(r, 6000)); // 画面の読み込みを待つ
+    const figure = await vscode.workspace.openTextDocument(uri);
+    const screen = await openedDrawio();
+    await screenshot('loose-1.png');
+
+    await replace(doc, 'note --- ?', 'note --- idle');
+    await doc.save();
+    const attached = /source="note"[^>]*target="idle"/;
+    await until(() => attached.test(read('loose.drawio')), '図でつながる');
+    await new Promise((r) => setTimeout(r, 2000)); // 画面への反映を待つ
+    await screenshot('loose-2.png');
+
+    await screen.click(await screen.find('Busy'));
+    await screen.key('Delete', 46);
+    await until(() => figure.isDirty, '画面での編集が図に入る');
+    await figure.save();
+    await until(() => !doc.getText().includes('busy') && !doc.isDirty, 'テキストへの取り込み');
+    assert.match(doc.getText(), /^idle -> \? : go$/m);
+    assert.match(doc.getText(), /^note --- idle$/m);
+    assert.match(read('loose.drawio'), attached);
+    await screenshot('loose-3.png');
+    screen.close();
+  };
+
   // @verifies SPEC-PAT-037 SPEC-EXT-018
   tests['SIT-29 テキストだけで書いた状態遷移図が Draw.io に出て、図での編集が戻る'] = async () => {
     await vscode.commands.executeCommand('workbench.action.closeAllEditors');
@@ -1614,6 +1653,10 @@ if (process.env.DRAWIO_EXTENSION) {
 }
 
 exports.run = async () => {
+  // VS Code が起動時に開く Chat 欄がカーソルを取ると、整形や定義への移動がエディタに届かない
+  const settings = vscode.workspace.getConfiguration('chat');
+  await settings.update('disableAIFeatures', true, vscode.ConfigurationTarget.Global);
+  await vscode.commands.executeCommand('workbench.action.closeAuxiliaryBar');
   let failed = 0;
   const results = {};
   for (const [name, test] of Object.entries(tests)) {

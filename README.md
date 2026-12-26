@@ -78,6 +78,7 @@ Unreadable ids such as `sXNEu…-1` are replaced with ids based on the labels. T
 | Interface         | `a -(o- b : Label`: `a` requires (half circle) and `b` provides (circle). The reverse is `a -o)- b`                          |
 | Multiplicity (ER) | `a 1--0..* b`. See [ER diagrams](#er-diagrams-multiplicity)                                                                  |
 | End labels        | `a "1" -> "0..*" b : Label`. See [Labels at the ends of an arrow](#labels-at-the-ends-of-an-arrow)                           |
+| Unattached ends   | `a -> ?`. See [Unattached arrows](#unattached-arrows)                                                                        |
 | Requirement       | `id [Name] @requirement { … }`. See [SysML requirement diagrams](#sysml-requirement-diagrams)                                |
 | Class             | `id [Name] @class { … }`. See [UML classes](#uml-classes)                                                                    |
 | ER table          | `id [Name] @table { … }`. See [ER diagrams: tables](#er-diagrams-tables)                                                     |
@@ -292,6 +293,25 @@ Company "employer" -> "0..*" Person : hires
 
 End labels are added to text from earlier versions the next time you save.
 
+### Unattached arrows
+
+An arrow can look as if it touches a shape without being attached to it. Such an end is written as `?`, so you can spot arrows you forgot to connect.
+
+```text
+note [No changes after the deadline]  @note
+idle [Waiting for orders]
+
+note -- ?
+? -> idle : Order received
+```
+
+- Replace `?` with an id to attach that end to the shape. The line keeps its look and labels
+- Replace an id with `?` to detach that end. It stays where it is drawn
+- You can also add lines with `?`. The unattached end is placed near the shape, and you can move it in Draw.io
+- It cannot be used with interface connections (`-(o-`)
+
+These lines are added to text from earlier versions the next time you save. The diagram does not change.
+
 ### Other shapes: UML, electrical and more
 
 Draw.io has many more shapes, and **drawml keeps the ones it does not know as they are**: shape, colors and size do not change, and you can still edit the label and arrows in the text. Such a node simply has no `@shape`.
@@ -308,7 +328,7 @@ You cannot create those shapes from text yet. Draw them in Draw.io, then edit th
 | Class                             | Works well      | See [classes](#uml-classes) and [relationships](#uml-class-relationships). Classes drawn as a single shape with lines inside are sections (see below)                                                               |
 | ER (tables)                       | Works well      | See [tables](#er-diagrams-tables) and [multiplicity](#er-diagrams-multiplicity). With three or more cells in a row, the text is long because every row is a group                                                   |
 | Blocks with sections (SysML, UML) | Partly          | Shapes divided by lines inside a label can be edited. An edit that runs across a line removes the lines, and drawml warns you                                                                                       |
-| Sequence                          | Not suited      | Only lifelines appear. Messages not attached to a shape stay in the diagram but are not shown                                                                                                                       |
+| Sequence                          | Not suited      | Lifelines and messages appear. Ends not attached to a shape become `?`, and the text does not show the vertical order                                                                                               |
 
 ## How it differs from Draw.io Integration
 

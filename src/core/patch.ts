@@ -6,6 +6,7 @@ import { iconOf } from './icons';
 import { addJoint, alignJoints, findJoints, Joint, writtenBalls } from './joint';
 import { labelToText, replaceLabel } from './label';
 import { defaultSize, fitTab, header, place } from './layout';
+import { detachEnd, endIdOf, placeLoose } from './loose';
 import { matchEdges, samePair } from './match';
 import { t } from './messages';
 import {
@@ -16,6 +17,8 @@ import {
   drawnLabel,
   END_LABELS,
   isJoint,
+  isLoose,
+  LOOSE,
   sameEnds,
 } from './model';
 import { pushDown } from './push';
@@ -92,6 +95,8 @@ class Patcher {
   private readonly looseEdges = new Set<Cell>();
   /** 新しい、端のラベル。線の道筋が決まってから、置く側を決める。 */
   private readonly newEnds: Cell[] = [];
+  /** 新しい、つながっていない端のある線。ほかのものの位置が決まってから、端を置く。 */
+  private readonly newLoose: Cell[] = [];
   /** 新しい接続。つなぐ図形の位置が決まってから作る。 */
   private readonly newJoints: DiagramEdge[] = [];
   /** 図にある接続の丸のうち、テキストに図形として書いていないもの。 */
@@ -130,7 +135,8 @@ class Patcher {
     const old = isPushing && this.changed ? DrawioFile.parse(this.source) : undefined;
     const waiting = new Set([...this.pending, ...this.anchors.keys()]);
     const pushed = old ? pushDown({ old, now: this.file, pending: waiting }) : 0;
-    place(this.file, this.next.edges, {
+    const links = this.next.edges.filter((e) => !isLoose(e));
+    place(this.file, links, {
       pending: this.pending,
       freshGroups: this.freshGroups,
       anchors: this.anchors,
@@ -148,6 +154,10 @@ class Patcher {
       reroute(this.file, new Set([...crossingEdges(old), ...loose]));
     }
     wire(this.file, this.looseEdges);
+    placeLoose(
+      this.file,
+      this.newLoose.filter((c) => this.file.cells.has(c.id)),
+    );
     alignEnds(
       this.file,
       this.newEnds.filter((c) => this.file.cells.has(c.id)),
@@ -484,8 +494,12 @@ class Patcher {
     }
     const { value } = replaceLabel('', drawnLabel(edge), true);
     const style = newEdgeStyle(edge.arrow);
-    const cell = this.file.addEdge(value, style, edge.source, edge.target);
-    this.looseEdges.add(cell);
+    const [source, target] = [edge.source, edge.target].map((id) =>
+      id === LOOSE ? undefined : id,
+    );
+    const cell = this.file.addEdge(value, style, source, target);
+    if (isLoose(edge)) this.newLoose.push(cell);
+    else this.looseEdges.add(cell);
     for (const end of END_LABELS) {
       if (edge[end]) this.newEnds.push(addEnd(this.file, cell, end, edge[end]));
     }
@@ -508,7 +522,7 @@ class Patcher {
     }
   }
 
-  // @trace SPEC-PAT-005 SPEC-PAT-036
+  // @trace SPEC-PAT-005 SPEC-PAT-036 SPEC-PAT-044
   private updateEdge(cell: Cell, edge: DiagramEdge, before: DiagramEdge, name: string): void {
     const labels = labelsOf(this.file, cell);
     if (drawnLabel(edge) !== drawnLabel(before)) {
@@ -527,11 +541,15 @@ class Patcher {
       this.changed = true;
     }
     for (const end of ['source', 'target'] as const) {
-      if (edge[end] === before[end] || cell.ref(end) === edge[end]) continue;
+      if (edge[end] === before[end] || endIdOf(this.file, cell, end) === edge[end]) continue;
+      this.changed = true;
+      if (edge[end] === LOOSE) {
+        detachEnd(this.file, cell, end);
+        continue;
+      }
       cell.setRef(end, edge[end]);
       cell.clearPoints();
       this.looseEdges.add(cell);
-      this.changed = true;
     }
   }
 

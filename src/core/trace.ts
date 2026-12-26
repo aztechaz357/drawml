@@ -1,5 +1,5 @@
 import { t } from './messages';
-import { canonical, type DiagramEdge, flipArrow } from './model';
+import { canonical, type DiagramEdge, flipArrow, LOOSE } from './model';
 import { mentions } from './rename';
 import { readBook } from './sections';
 
@@ -40,7 +40,9 @@ export function traceRequirements(text: string): RequirementRow[] {
     const labels = new Map(diagram.nodes.map((n) => [n.id, n.label]));
     const edges = diagram.edges.map(forward);
     const partners = (id: string, kind: (typeof KINDS)[number]): Partner[] => {
-      const found = edges.filter((e) => e.target === id && e.arrow === `-${kind}->`);
+      const found = edges.filter(
+        (e) => e.target === id && e.source !== LOOSE && e.arrow === `-${kind}->`,
+      );
       return [...new Set(found.map((e) => e.source))].map((source) => ({
         id: source,
         label: labels.get(source) ?? '',
