@@ -68,6 +68,26 @@ Unreadable ids such as `sXNEu…-1` are replaced with ids based on the labels. T
 
 **Fix a misspelling**: if a shape or relationship name has a close match, press Ctrl+. (Cmd+. on Mac) on the underline to change it to that name.
 
+## Command line
+
+Without VS Code, the `drawml` command does the same from other editors, scripts and CI. It requires Node.js 22 or later.
+
+```sh
+npm install -g https://github.com/aztechaz357/drawml/releases/latest/download/drawml-cli.tgz
+```
+
+| Command                     | What it does                                                                                                                      |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `drawml extract foo.drawio` | Creates `foo.drawml` from the diagram. Stops if it already exists; `--force` replaces it, losing its comments                     |
+| `drawml apply foo.drawml`   | Brings changes in the diagram into the text, then writes changes in the text to the diagram. Creates the diagram if there is none |
+| `drawml watch [folder]`     | Does the same as `apply` each time either side is saved                                                                           |
+
+- If the text has errors, it shows where, as in `foo.drawml:3:8: …`, changes nothing and exits with code 1
+- `apply` and `watch` move shapes down to make room. Add `--no-make-room` to keep them in place
+- The text as of the last sync is remembered in your own folder: `%LOCALAPPDATA%\drawml` on Windows, `~/Library/Application Support/drawml` on macOS and `~/.local/state/drawml` on Linux. Set `DRAWML_STATE_DIR` to change it
+- When the previous text is unknown, such as right after cloning, `apply` uses what the text says and deletes nothing from the diagram. If you want lines you delete from the text to disappear from the diagram too, run `drawml apply` once **before editing**
+- In a folder where you use the VS Code extension, you do not need `watch`: the extension syncs on every save
+
 ## Syntax
 
 | Element           | How to write it                                                                                                              |
@@ -372,6 +392,7 @@ Requires Node.js 24 and [just](https://just.systems).
 npm ci
 just all           # format, type check, tests, vsix
 just test-vscode   # test in a real VS Code
+just package-cli   # pack the drawml command into drawml-cli.tgz
 just install       # install the vsix into your VS Code
 just site          # build the documentation site in _site
 just demo          # record the GIF again (needs ffmpeg and Draw.io Integration)

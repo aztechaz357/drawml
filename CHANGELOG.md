@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.35.0 (2026-12-26)
+
+- New `drawml` command for use without VS Code. `drawml extract` creates text from a diagram, `drawml apply` syncs the text and the diagram by the same rules as saving in VS Code, and `drawml watch` does so each time a file is saved. It needs only Node.js: `npm install -g https://github.com/aztechaz357/drawml/releases/latest/download/drawml-cli.tgz`
+
 ## 0.34.0 (2026-12-26)
 
 - Lines with an end not attached to any shape now appear in the text, with `?` for that end, as in `note -- ?`. Replace `?` with an id to attach the line; it keeps its look and labels. Attaching or detaching an end in Draw.io updates the text

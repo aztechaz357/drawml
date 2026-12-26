@@ -9,7 +9,7 @@ import { runTests } from '@vscode/test-electron';
 const work = mkdtempSync(join(tmpdir(), 'drawml-'));
 const folder = join(work, 'ws');
 const drawio = process.env.DRAWIO_EXTENSION;
-// Draw.io の画面をマウスで操作するための、検証用のポート
+// 画面を操作するための、検証用のポート
 const port = process.env.CDP_PORT ?? '9336';
 cpSync('examples', folder, { recursive: true });
 mkdirSync('results', { recursive: true });
@@ -25,7 +25,7 @@ try {
       '--disable-workspace-trust',
       `--user-data-dir=${join(work, 'user')}`,
       `--extensions-dir=${join(work, 'ext')}`,
-      ...(drawio ? [`--remote-debugging-port=${port}`] : []),
+      `--remote-debugging-port=${port}`,
     ],
   });
 } finally {

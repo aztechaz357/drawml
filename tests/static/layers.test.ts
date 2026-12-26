@@ -11,4 +11,14 @@ describe('層の依存', () => {
       expect(src, f).not.toMatch(/from '(vscode|node:fs.*|node:path|\.\.\/.*)'/);
     }
   });
+
+  // @verifies SPEC-CLI-007
+  it('SA-20 コマンドは vscode と extension に触らない', () => {
+    const files = readdirSync('src/cli').filter((f) => f.endsWith('.ts'));
+    expect(files.length).toBeGreaterThan(0);
+    for (const f of files) {
+      const src = readFileSync(`src/cli/${f}`, 'utf8');
+      expect(src, f).not.toMatch(/from '(vscode|.*\/extension\/.*)'/);
+    }
+  });
 });

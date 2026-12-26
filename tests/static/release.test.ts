@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
+import { cliManifest } from '../../scripts/pack-cli';
 import { readVersions, releaseNotes } from '../../scripts/release';
 
 interface Job {
@@ -58,5 +59,16 @@ describe('新しい版の公開', () => {
   it('SA-19 今の版が、どのファイルでも同じ', () => {
     const versions = readVersions();
     expect(releaseNotes(`v${versions.manifest}`, versions)).toMatch(/\w/);
+  });
+
+  // @verifies SPEC-CLI-007
+  it('SA-21 配るコマンドは、拡張機能と同じ版で、ほかに依存しない', () => {
+    const root = JSON.parse(readFileSync('package.json', 'utf8'));
+    const manifest = cliManifest(root);
+    expect(manifest).toMatchObject({ version: root.version, bin: { drawml: 'drawml.js' } });
+    expect(manifest).not.toHaveProperty('dependencies');
+    const text = readFileSync('.github/workflows/release.yml', 'utf8');
+    expect(text).toContain('npm run package:cli\n');
+    expect(text).toContain('gh release create "$GITHUB_REF_NAME" drawml.vsix drawml-cli.tgz ');
   });
 });
