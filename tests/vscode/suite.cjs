@@ -1455,6 +1455,59 @@ if (process.env.DRAWIO_EXTENSION) {
       screen.close();
     };
 
+  // @verifies SPEC-DSL-024 SPEC-EXT-022 SPEC-PAT-049 SPEC-PUL-021 SPEC-VSC-029 SPEC-VSC-030
+  tests['SIT-45 列を書いた矢印が Draw.io の画面で行につながり、図で変えた列名が矢印の行に戻る'] =
+    async () => {
+      await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+      await vscode.commands.executeCommand('notifications.clearAll');
+      const tables = [
+        ...['users [Users]  @table {', '  PK id', '  name', '}'],
+        ...['shops [Shops]  @table {', '  PK id', '  city', '}'],
+        ...['orders [Orders]  @table {', '  PK id', '  FK1 user_id', '  FK2 shop_id'],
+        ...['  FK3 agent_id', '}', ''],
+      ].join('\n');
+      writeFileSync(path('columns.drawml'), tables);
+      const doc = await open('columns.drawml');
+      const edges = [
+        ...['orders.user_id 0..*--1 users.id : buys', 'orders.shop_id 0..*--1 shops.id'],
+        ...['orders.agent_id 0..*--0..1 users.id : helps', ''],
+      ].join('\n');
+      await replace(doc, '  FK3 agent_id\n}\n', `  FK3 agent_id\n}\n\n${edges}`);
+      const line = doc.getText().split('\n').indexOf(edges.split('\n')[0]);
+      const at = new vscode.Position(line, 'orders.'.length);
+      const run = (command, ...args) =>
+        vscode.commands.executeCommand(`vscode.${command}`, doc.uri, at, ...args);
+      const { items } = await run('executeCompletionItemProvider', '.');
+      const names = items.filter((i) => i.kind === vscode.CompletionItemKind.Field);
+      assert.deepEqual(
+        names.map((i) => i.label.label),
+        ['id', 'user_id', 'shop_id', 'agent_id'],
+      );
+      const [definition] = await run('executeDefinitionProvider');
+      assert.equal(doc.lineAt(definition.range.start.line).text, '  FK1 user_id');
+      await vscode.workspace.applyEdit(await run('executeDocumentRenameProvider', 'buyer_id'));
+      const text = `${tables}\n${edges}`.replaceAll('user_id', 'buyer_id');
+      assert.equal(doc.getText(), text);
+      await doc.save();
+      await until(() => existsSync(path('columns.drawio')), '図ができる');
+
+      const uri = vscode.Uri.file(path('columns.drawio'));
+      const [type, beside] = ['hediet.vscode-drawio-text', vscode.ViewColumn.Beside];
+      await vscode.commands.executeCommand('vscode.openWith', uri, type, beside);
+      await new Promise((r) => setTimeout(r, 6000)); // 画面の読み込みを待つ
+      const figure = await vscode.workspace.openTextDocument(uri);
+      const screen = await openedDrawio();
+      await screenshot('columns.png');
+      await screen.click(await screen.find('shop_id'), 2);
+      await screen.type('store_id');
+      await screen.click(await screen.find('Orders'));
+      await until(() => figure.isDirty, '画面での編集が図に入る');
+      await figure.save();
+      const next = text.replaceAll('shop_id', 'store_id');
+      await until(() => doc.getText() === next && !doc.isDirty, 'テキストへの取り込み');
+      screen.close();
+    };
+
   // @verifies SPEC-PAT-037 SPEC-EXT-018
   tests['SIT-29 テキストだけで書いた状態遷移図が Draw.io に出て、図での編集が戻る'] = async () => {
     await vscode.commands.executeCommand('workbench.action.closeAllEditors');

@@ -1,3 +1,4 @@
+import { columnRefs } from './columns';
 import { ARROW_PATTERN, type DiagramNode, ID_PATTERN } from './model';
 import { END_LABEL, END_PATTERN, insideCards, parse } from './parser';
 import { bodyOf, sectionAt } from './sections';
@@ -8,6 +9,8 @@ export interface IdSlot {
   start: number;
   end: number;
   nodes: DiagramNode[];
+  /** 表の列を書くところなら、その書き方と、表での行。nodes は空。 */
+  columns?: { ref: string; member: string }[];
 }
 
 const WRITTEN = '([\\p{L}\\p{N}_-]*|\\?)$';
@@ -17,6 +20,11 @@ const ARROW_TARGET = new RegExp(
   'u',
 );
 
+/** 「表.」の後の、書きかけの列。 */
+const COLUMN = new RegExp(
+  `^\\s*(?:${END_PATTERN}\\s*${END_LABEL}(?:${ARROW_PATTERN})\\s*${END_LABEL})?(${ID_PATTERN})\\.((?:"(?:[^"\\\\]|\\\\.)*"?|[\\p{L}\\p{N}_-]*)(?:#\\d*)?)$`,
+  'u',
+);
 const SAMPLE = new RegExp(`^\\s*(${ID_PATTERN})\\s*\\[.*\\]\\s*@like\\(([\\p{L}\\p{N}_-]*)$`, 'u');
 
 /**
@@ -45,6 +53,24 @@ export function completeId(
       (n) => n.id !== id && !n.group && !isCard(n.shape),
     );
     return { start: column - typed.length, end: column + rest.length, nodes };
+  }
+  // @trace SPEC-VSC-029
+  const [, table, typed = ''] = COLUMN.exec(before) ?? [];
+  if (table !== undefined) {
+    const members = parse(page).diagram.nodes.find(
+      (n) => n.id === table && n.shape === 'table',
+    )?.members;
+    if (!members) return undefined;
+    const rest = (typed.startsWith('"') ? /^[^"]*"?(?:#\d*)?/ : /^[\p{L}\p{N}_]*(?:#\d*)?/u).exec(
+      after,
+    )?.[0];
+    const columns = columnRefs(members).map((ref, i) => ({ ref, member: members[i] as string }));
+    return {
+      start: column - typed.length,
+      end: column + (/^"(?:[^"\\]|\\.)*"/.test(typed) ? 0 : (rest ?? '').length),
+      nodes: [],
+      columns,
+    };
   }
   const target = ARROW_TARGET.exec(before);
   const written = (target ?? LINE_START.exec(before))?.[1];

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.39.0 (2026-12-26)
+
+- Arrows between tables can name the columns they are attached to: `orders.user_id 0..*--1 users.id`. Lines attached to a column in Draw.io appear like this, and changing the column in the text moves only that end. Completion, Go to Definition and Rename Symbol work on columns too
+- Existing text gets the columns on the next save if the diagram has lines attached to them, and the diagram does not change. Until then, `drawml check` reports them as differences
+
 ## 0.38.0 (2026-12-26)
 
 - Shapes collapsed in Draw.io now have `@collapsed` in the text, as in `plan [Plan] @rounded @collapsed` or `group backend [Backend] @collapsed { … }`. Add or remove it to collapse or expand the shape in the diagram

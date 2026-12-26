@@ -117,6 +117,9 @@ export interface DiagramEdge {
   /** 両端の図形の id。つながっていない端は LOOSE。 */
   source: string;
   target: string;
+  /** 表の列につながる端の、列の書き方（columnRefs の形）。表そのものにつながっていれば持たない。 */
+  sourceColumn?: string;
+  targetColumn?: string;
   label: string;
   arrow: Arrow;
   /** 矢印の両端に付けたラベル。なければ持たない。 */
@@ -130,6 +133,18 @@ export type EndLabel = (typeof END_LABELS)[number];
 /** 端のラベルが、どちらも同じか。 */
 export const sameEnds = (a: DiagramEdge, b: DiagramEdge) =>
   END_LABELS.every((end) => (a[end] ?? '') === (b[end] ?? ''));
+
+export const ENDS = ['source', 'target'] as const;
+export type End = (typeof ENDS)[number];
+export const COLUMN_OF = { source: 'sourceColumn', target: 'targetColumn' } as const;
+/** 矢印の端の書き方。表の列なら「表.列」。 */
+export function endText(edge: DiagramEdge, end: End): string {
+  const column = edge[COLUMN_OF[end]];
+  return column === undefined ? edge[end] : `${edge[end]}.${column}`;
+}
+/** 矢印を、ラベルを除いて示す。 */
+export const arrowText = (edge: DiagramEdge) =>
+  `${endText(edge, 'source')} ${edge.arrow} ${endText(edge, 'target')}`;
 
 /** 中に行を並べて書く形か。 */
 export const hasRows = (shape?: Shape) => shape === 'class' || shape === 'table';

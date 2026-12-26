@@ -1,10 +1,16 @@
+import { columnRefs, followColumns } from '../src/core/columns';
 import {
   ARROWS,
   type Arrow,
+  COLUMN_OF,
   canonical,
   type Diagram,
+  type DiagramEdge,
   type DiagramNode,
+  ENDS,
+  type End,
   ER_ARROWS,
+  endText,
   erOf,
   isJoint,
   isRelation,
@@ -32,6 +38,14 @@ export function mutate(d: Diagram, rnd: (n: number) => number, serial: () => num
     }
     return false;
   };
+  /** 表なら、ときどき列につなぐ。 */
+  const attach = (edge: DiagramEdge, end: End) => {
+    delete edge[COLUMN_OF[end]];
+    const at = nodes.find((n) => n.id === edge[end]);
+    if (at?.shape !== 'table' || isJoint(edge) || !rnd(4)) return;
+    const column = pick(columnRefs(at.members ?? []));
+    if (column !== undefined) edge[COLUMN_OF[end]] = column;
+  };
   for (let i = 0; i < 3; i++) {
     const node = pick(nodes);
     const group = pick(nodes.filter((n) => n.group));
@@ -49,12 +63,23 @@ export function mutate(d: Diagram, rnd: (n: number) => number, serial: () => num
         if (made.group && rnd(2)) made.shape = 'package';
         if (!made.group) {
           const shape = (
-            [undefined, 'cylinder', 'requirement', 'block', 'class', 'start', 'package'] as const
-          )[rnd(7)];
+            [
+              undefined,
+              'cylinder',
+              'requirement',
+              'block',
+              'class',
+              'start',
+              'package',
+              'table',
+            ] as const
+          )[rnd(8)];
           if (shape) made.shape = shape;
           if (shape === 'requirement') made.requirement = { id, text: `本文 ${id}` };
           if (shape === 'class')
             made.members = [`+ a: ${id}`, '--', '+ b()', '+ c()'].slice(rnd(5));
+          if (shape === 'table')
+            made.members = ['PK id', `FK1 ${id}: int`, 'id', '列 名'].slice(rnd(4));
         }
         nodes.push(made);
         break;
@@ -68,7 +93,18 @@ export function mutate(d: Diagram, rnd: (n: number) => number, serial: () => num
           const moved = members.splice(at, rnd(2));
           if (rnd(2)) members.splice(rnd(members.length + 1), 0, ...moved);
           else if (rnd(3)) members.splice(at, 0, `# 行 <${serial()}>`);
-          node.members = members;
+          if (node.shape === 'table') {
+            const [old, now] = [node.members, members.filter((m) => m !== '--')];
+            const names = now.map((m) => m.replace(/^# /, 'FK '));
+            edges = edges.map((e) =>
+              followColumns(
+                e,
+                (id) => (id === node.id ? old : nodes.find((n) => n.id === id)?.members),
+                (id) => (id === node.id ? names : nodes.find((n) => n.id === id)?.members),
+              ),
+            );
+            node.members = names;
+          } else node.members = members;
         } else if (node) node.label = `変更 <${serial()}>\n2 行目`;
         break;
       case 3:
@@ -78,12 +114,14 @@ export function mutate(d: Diagram, rnd: (n: number) => number, serial: () => num
         const other = pick(nodes);
         const arrow = pick<Arrow>(rnd(4) ? [...ARROWS] : ER_ARROWS) ?? '->';
         if (node && other && node !== other) {
-          edges.push({
+          const edge: DiagramEdge = {
             source: node.id,
             target: other.id,
             label: rnd(2) && !isRelation(arrow) ? `e${serial()}` : '',
             arrow,
-          });
+          };
+          for (const end of ENDS) attach(edge, end);
+          edges.push(edge);
         }
         break;
       }
@@ -113,7 +151,10 @@ export function mutate(d: Diagram, rnd: (n: number) => number, serial: () => num
         const edge = pick(edges.filter((e) => !isJoint(e)));
         const end = rnd(2) ? 'source' : 'target';
         const other = edge?.[end === 'source' ? 'target' : 'source'];
-        if (edge && node && node.id !== other) edge[end] = edge[end] === LOOSE ? node.id : LOOSE;
+        if (edge && node && node.id !== other) {
+          edge[end] = edge[end] === LOOSE ? node.id : LOOSE;
+          attach(edge, end);
+        }
         break;
       }
       default: {
@@ -144,6 +185,6 @@ export const shape = (d: Diagram) => ({
     .sort(),
   edges: d.edges
     .map(canonical)
-    .map((e) => [e.source, e.arrow, e.target, e.label].join('|'))
+    .map((e) => [endText(e, 'source'), e.arrow, endText(e, 'target'), e.label].join('|'))
     .sort(),
 });

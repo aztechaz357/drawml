@@ -18,7 +18,7 @@ import {
   settleBook,
 } from '../core/pages';
 import type { ParseError } from '../core/parser';
-import { type Mention, mentions, mentionsAt } from '../core/rename';
+import { type Mention, mentionAt, mentions, mentionsAt, renameColumn } from '../core/rename';
 import { type SymbolItem, symbols } from '../core/symbols';
 import { DIAGRAM, sibling } from './files';
 import { SelectionLink } from './link';
@@ -83,9 +83,10 @@ export function activate(context: vscode.ExtensionContext): Api {
       { provideCompletionItems: suggestIds },
       ' ',
       '(',
+      '.',
     ),
     vscode.languages.registerRenameProvider(LANGUAGE, {
-      prepareRename: (doc, position) => rangeOf(mentionAt(doc, position)),
+      prepareRename: (doc, position) => rangeOf(findMention(doc, position)),
       provideRenameEdits: (doc, position, name) => renameId(doc, position, name, renames),
     }),
     vscode.languages.registerCodeActionsProvider(
@@ -203,6 +204,18 @@ function suggestIds(
   if (!slot) return [];
   const inserting = new vscode.Range(line, slot.start, line, character);
   const replacing = new vscode.Range(line, slot.start, line, slot.end);
+  if (slot.columns) {
+    return slot.columns.map(({ ref, member }, i) => {
+      const item = new vscode.CompletionItem(
+        { label: ref, description: member === ref ? '' : member.replace(/\s+/g, ' ') },
+        vscode.CompletionItemKind.Field,
+      );
+      item.range = { inserting, replacing };
+      item.insertText = ref;
+      item.sortText = String(i).padStart(5, '0');
+      return item;
+    });
+  }
   return slot.nodes.map(({ id, label, group }, i) => {
     const description = label.replace(/\s+/g, ' ');
     const kind = group ? vscode.CompletionItemKind.Module : vscode.CompletionItemKind.Variable;
@@ -226,8 +239,8 @@ const locate = (doc: vscode.TextDocument, { line, character }: vscode.Position) 
 const locationOf = (doc: vscode.TextDocument, mention: Mention) =>
   new vscode.Location(doc.uri, rangeOf(mention));
 
-function mentionAt(doc: vscode.TextDocument, position: vscode.Position): Mention {
-  const found = mentions(doc.getText()).find((m) => rangeOf(m).contains(position));
+function findMention(doc: vscode.TextDocument, position: vscode.Position): Mention {
+  const found = mentionAt(doc.getText(), position.line, position.character);
   if (!found) throw new Error(t().notAnId);
   return found;
 }
@@ -239,7 +252,15 @@ function renameId(
   name: string,
   renames: RenameMemory,
 ): vscode.WorkspaceEdit {
-  const { id, page } = mentionAt(doc, position);
+  const columns = renameColumn(doc.getText(), position.line, position.character, name);
+  if (columns) {
+    if (columns.length === 0) throw new Error(t().badColumn(name));
+    const edit = new vscode.WorkspaceEdit();
+    for (const { line, start, end, text } of columns)
+      edit.replace(doc.uri, new vscode.Range(line, start, line, end), text);
+    return edit;
+  }
+  const { id, page } = findMention(doc, position);
   const all = mentions(doc.getText()).filter((m) => m.page === page);
   if (!new RegExp(`^${ID_PATTERN}$`, 'u').test(name)) throw new Error(t().badId(name));
   if (name !== id && all.some((m) => m.id === name)) throw new Error(t().idInUse(name));

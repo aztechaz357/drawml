@@ -1,6 +1,6 @@
 import { textWidth } from './formatter';
 import { resolveShape } from './icons';
-import { EDGE, EDGE_PARTS, FIELD, GROUP, NODE } from './parser';
+import { EDGE, EDGE_PARTS, endSpan, FIELD, GROUP, NODE } from './parser';
 import { checkBook, splitText } from './sections';
 
 /** 桁をそろえる行。cells は、図形なら id・ラベル・形・{、矢印なら元・矢印・先・ラベル。 */
@@ -136,7 +136,7 @@ function nodeCells(body: string, found: RegExpExecArray): Row['cells'] {
 
 function edgeCells(body: string, found: RegExpExecArray): Row['cells'] {
   const at = (name: keyof typeof EDGE_PARTS) => found.indices?.[EDGE_PARTS[name]];
-  const [source, arrow, target] = [at('source'), at('arrow'), at('target')];
+  const [source, arrow, target] = [endSpan(found, 'source'), at('arrow'), endSpan(found, 'target')];
   if (!source || !arrow || !target) return [];
   // 端のラベルは、矢印と一緒に動かす
   const [before, after] = [at('sourceLabel'), at('targetLabel')];

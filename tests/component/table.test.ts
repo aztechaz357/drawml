@@ -139,7 +139,7 @@ describe('ER 図の表', () => {
   });
 
   // @verifies SPEC-EXT-016
-  it('UT-TBL-04 列につながる線を表どうしの矢印として読み、図のつなぎ先は変えない', () => {
+  it('UT-TBL-04 列につながる線を列の名前付きで読み、図のつなぎ先は変えない', () => {
     const other = box('User', 'User', [400, 60]);
     const self = line('s', 'r3n', 'r1', 'parent').replace('parent="1"', 'parent="Order"');
     const xml = wrap(
@@ -147,8 +147,8 @@ describe('ER 図の表', () => {
     );
     const out = extract(xml);
     expect(out).toMatchObject({ xml, hidden: 0 });
-    expect(out.text).toContain('Order -> User : belongs\n');
-    expect(out.text).toContain('Order -> Order : parent\n');
+    expect(out.text).toContain('Order.customer_id -> User : belongs\n');
+    expect(out.text).toContain('Order.total -> Order.id : parent\n');
     expect(patch(xml, diagram(out.text))).toMatchObject({ changed: false });
 
     const edit = (from: string, to: string) => save(out.text.replace(from, to), xml, out.text);
@@ -160,17 +160,25 @@ describe('ER 図の表', () => {
     };
     // ほかの列を変えても、つながったまま。消した列の線は、表に残る
     expect(ends(edit('  total: int\n', '  total: int\n  memo\n').xml)).toEqual(['r2', 'User']);
-    const cut = edit('  FK1 customer_id\n', '');
+    const cut = save(
+      out.text.replace('  FK1 customer_id\n', '').replace('Order.customer_id', 'Order'),
+      xml,
+      out.text,
+    );
     expect(ends(cut.xml)).toEqual(['Order', 'User']);
     expect(ends(cut.xml, 's')).toEqual(['r3n', 'r1']);
     expect(cut.warnings).toEqual([]);
     expect(extract(cut.xml).text).toBe(cut.text);
     // 矢印を消す、表ごと消す
-    expect(ends(edit('Order -> User : belongs\n', '').xml)).toBeUndefined();
+    expect(ends(edit('Order.customer_id -> User : belongs\n', '').xml)).toBeUndefined();
     const gone = save('User [User]\n', xml, out.text);
     expect([...DrawioFile.parse(gone.xml).cells.keys()]).toEqual(['0', '1', 'User']);
     // 別の形にしても、線は外れない
-    const plain = save(out.text.replace(/@table \{[^}]*\}/, '@rounded'), xml, out.text);
+    const plain = save(
+      out.text.replace(/@table \{[^}]*\}/, '@rounded').replace(/Order\.\w+/g, 'Order'),
+      xml,
+      out.text,
+    );
     expect(ends(plain.xml)).toEqual(['Order', 'User']);
     expect(ends(plain.xml, 's')).toEqual(['Order', 'Order']);
     // 選択の連動

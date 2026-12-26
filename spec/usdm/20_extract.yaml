@@ -54,8 +54,11 @@ requirements:
         text: "ER 図の線の両端の形を、多重度として読む。多重度でない矢じりと組になっていれば、ふつうの矢印として読む"
         text_en: "Read the ends of ER lines as multiplicities. If one end is another kind of arrowhead, read the line as an ordinary arrow"
       - id: SPEC-EXT-016
-        text: "ER のパレットから置いた表を、列ごと 1 つのノードとして読む。1 行 1 列で書けない表は、グループとして読む。列につながる線は、表につながる矢印として読む"
-        text_en: "Read a table placed from the ER palette as one node together with its columns. If it cannot be written with one column per line, read it as a group. Read lines attached to a column as arrows attached to the table"
+        text: "ER のパレットから置いた表を、列ごと 1 つのノードとして読む。1 行 1 列で書けない表は、グループとして読む。"
+        text_en: "Read a table placed from the ER palette as one node together with its columns. If it cannot be written with one column per line, read it as a group."
+      - id: SPEC-EXT-022
+        text: "表の行か、行の中の欄につながる線の端に、列の名前を付けて出す。表そのものにつながる端は、表の id だけを出す。折りたたみで隠れている行も、列として読む"
+        text_en: "Add the name of the column to an end of a line attached to a row of a table or to a cell in it. An end attached to the table itself is only the id of the table. Rows hidden by collapsing are read as columns too"
       - id: SPEC-EXT-017
         text: "線の上のラベルのうち、中央よりも端に近いものを、端のラベルとして読む。中央と両端に 1 つずつより多いラベルは、出していない数に含める"
         text_en: "Read a label on a line as an end label if it is closer to an end than to the middle. Count labels beyond one in the middle and one at each end as not shown"

@@ -64,8 +64,8 @@ export function readColumns(
   const members: string[] = [];
   for (const row of rows) {
     const [mark, name, ...rest] = childrenOf(row);
-    if (styleValue(row.style, 'shape') !== 'tableRow' || row.label !== '' || !row.isVisible)
-      return undefined;
+    // 畳んだ図形からの矢印が列につながっていると、Draw.io はその行だけを隠す。隠れた行も列として読む
+    if (styleValue(row.style, 'shape') !== 'tableRow' || row.label !== '') return undefined;
     if (!mark || !name || rest.length > 0) return undefined;
     for (const c of [mark, name]) {
       const isMerged = ['rowspan', 'colspan'].some((k) => Number(styleValue(c.style, k) ?? 1) > 1);
@@ -82,6 +82,11 @@ export function readColumns(
   }
   return { rows, cells, members };
 }
+
+/** 線の端 id が、この表のどの行につながっているか。行につながっていなければ -1。 */
+// @trace SPEC-EXT-022
+export const rowIndex = (file: DrawioFile, rows: Cell[], id: string): number =>
+  rows.findIndex((row) => row.id === id || file.cells.get(id)?.ref('parent') === row.id);
 
 /** 行の部品の見た目。 */
 interface Look {

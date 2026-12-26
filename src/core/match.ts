@@ -1,7 +1,21 @@
-import { type DiagramEdge, drawnLabel, isJoint, LOOSE, sameEnds } from './model';
+import {
+  COLUMN_OF,
+  type DiagramEdge,
+  drawnLabel,
+  ENDS,
+  type End,
+  isJoint,
+  LOOSE,
+  sameEnds,
+} from './model';
 
 export const samePair = (a: DiagramEdge, b: DiagramEdge) =>
   a.source === b.source && a.target === b.target;
+const sameEnd = (a: DiagramEdge, b: DiagramEdge, end: End) =>
+  a[end] === b[end] && a[COLUMN_OF[end]] === b[COLUMN_OF[end]];
+/** 両端が、表の列まで同じか。 */
+export const samePlace = (a: DiagramEdge, b: DiagramEdge) =>
+  ENDS.every((end) => sameEnd(a, b, end));
 
 const sameLabel = (a: DiagramEdge, b: DiagramEdge) => drawnLabel(a) === drawnLabel(b);
 const isSameKind = (a: DiagramEdge, b: DiagramEdge) => isJoint(a) === isJoint(b);
@@ -20,7 +34,7 @@ const isAnchored = (a: DiagramEdge, b: DiagramEdge) =>
 
 /**
  * 矢印どうしを対応づける（from の番号 → to の番号）。
- * 両端が同じものを、ラベルと矢印（端のラベルも含む）が近い順に選ぶ。retarget なら、最後に片方の端だけが違うものも選ぶ。
+ * 両端が同じものを、つながる列、ラベルと矢印（端のラベルも含む）が近い順に選ぶ。retarget なら、最後に片方の端だけが違うものも選ぶ。
  * canonical で書き方をそろえてから渡す。
  */
 export function matchEdges(
@@ -31,6 +45,12 @@ export function matchEdges(
   const matched = new Map<number, number>();
   const used = new Set<number>();
   const rules: ((a: DiagramEdge, b: DiagramEdge) => boolean)[] = [
+    (a, b) => samePlace(a, b) && sameLabel(a, b) && a.arrow === b.arrow && sameEnds(a, b),
+    (a, b) => samePlace(a, b) && sameLabel(a, b) && a.arrow === b.arrow,
+    (a, b) => samePlace(a, b) && sameLabel(a, b) && isSameKind(a, b),
+    // 同じ表の間に線が何本もあるときは、列が変わった線をラベルで見分ける
+    (a, b) => samePair(a, b) && a.label !== '' && sameLabel(a, b) && a.arrow === b.arrow,
+    (a, b) => samePlace(a, b) && isSameKind(a, b),
     (a, b) => samePair(a, b) && sameLabel(a, b) && a.arrow === b.arrow && sameEnds(a, b),
     (a, b) => samePair(a, b) && sameLabel(a, b) && a.arrow === b.arrow,
     (a, b) => samePair(a, b) && sameLabel(a, b) && isSameKind(a, b),
@@ -44,6 +64,7 @@ export function matchEdges(
     const isSameMark = (a: DiagramEdge, b: DiagramEdge) => sameLabel(a, b) && a.arrow === b.arrow;
     rules.push(
       (a, b) => attached(a, b) === 1 && isSameMark(a, b),
+      (a, b) => ENDS.some((end) => sameEnd(a, b, end)) && isSameMark(a, b),
       (a, b) => (a.source === b.source || a.target === b.target) && isSameMark(a, b),
       (a, b) => attached(a, b) === 2 && isSameMark(a, b),
       // つなぐのと同時に、ラベルや矢印も変えた
@@ -64,7 +85,7 @@ export function matchEdges(
       b !== undefined &&
       !matched.has(i) &&
       !used.has(j) &&
-      samePair(a, b) &&
+      samePlace(a, b) &&
       a.label === b.label &&
       a.arrow === b.arrow &&
       sameEnds(a, b)

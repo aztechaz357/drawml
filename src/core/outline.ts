@@ -1,7 +1,14 @@
 import { bodyOf, escapeLabel, formatEdge, groupHead, marksOf, quoteLabel } from './formatter';
 import { lineEdits } from './lines';
-import { COLLAPSED, type DiagramEdge, type DiagramNode, type EndLabel, type Shape } from './model';
-import { EDGE, EDGE_PARTS, FIELD, GROUP, NODE, parse, REF, unescapeLabel } from './parser';
+import {
+  COLLAPSED,
+  type DiagramEdge,
+  type DiagramNode,
+  type End,
+  type EndLabel,
+  type Shape,
+} from './model';
+import { EDGE, EDGE_PARTS, endSpan, FIELD, GROUP, NODE, parse, REF, unescapeLabel } from './parser';
 import { isCard } from './sysml';
 
 /** テキストの 1 行。グループ・要求・クラス・表なら、中の行と閉じる行も持つ。 */
@@ -189,13 +196,15 @@ export class Outline {
     return NODE.exec(item.text.trim())?.[3] as Shape | undefined;
   }
 
-  // @trace SPEC-PUL-014
-  setEdge(item: Item, name: keyof DiagramEdge, value: string): void {
+  /** 端は、列まで含めて（「表.列」の形で）書き換える。 */
+  // @trace SPEC-PUL-014 SPEC-PUL-021
+  setEdge(item: Item, name: Exclude<keyof DiagramEdge, `${End}Column`>, value: string): void {
     if (name === 'sourceLabel' || name === 'targetLabel') {
       this.setEndLabel(item, name, value);
       return;
     }
-    const range = this.range(item, EDGE, EDGE_PARTS[name]);
+    const isEnd = name === 'source' || name === 'target';
+    const range = isEnd ? this.endRange(item, name) : this.range(item, EDGE, EDGE_PARTS[name]);
     if (name !== 'label') {
       if (!range) return;
       const [before, after] = [item.text.slice(0, range[0]), item.text.slice(range[1])];
@@ -205,12 +214,12 @@ export class Outline {
       const right = isSpaced && /^\S/.test(after) ? ' ' : '';
       this.splice(item, range, `${left}${value}${right}`);
     } else if (value === '') {
-      const end = this.range(item, EDGE, EDGE_PARTS.target)?.[1] ?? item.text.length;
+      const end = this.endRange(item, 'target')?.[1] ?? item.text.length;
       item.text = item.text.slice(0, end);
     } else if (range) {
       this.splice(item, range, escapeLabel(value));
     } else {
-      const end = this.range(item, EDGE, EDGE_PARTS.target)?.[1] ?? item.text.length;
+      const end = this.endRange(item, 'target')?.[1] ?? item.text.length;
       item.text = `${item.text.slice(0, end)} : ${escapeLabel(value)}`;
     }
   }
@@ -225,9 +234,7 @@ export class Outline {
       item.text = before + (/\S$/.test(before) ? after : after.trimStart());
     } else if (value !== '') {
       const isSource = name === 'sourceLabel';
-      const at = isSource
-        ? this.range(item, EDGE, EDGE_PARTS.source)?.[1]
-        : this.range(item, EDGE, EDGE_PARTS.target)?.[0];
+      const at = isSource ? this.endRange(item, 'source')?.[1] : this.endRange(item, 'target')?.[0];
       if (at === undefined) return;
       const [before, after] = [item.text.slice(0, at), item.text.slice(at)];
       const left = /\S$/.test(before) ? ' ' : '';
@@ -368,6 +375,14 @@ export class Outline {
     const siblings = this.siblings(item);
     const at = siblings.indexOf(item);
     if (at >= 0) siblings.splice(at, 1);
+  }
+
+  /** 矢印の行の中で、端が書いてある桁。列も含む。 */
+  private endRange(item: Item, end: End): [number, number] | undefined {
+    const found = EDGE.exec(item.text.trim());
+    const span = found && endSpan(found, end);
+    const indent = indentOf(item.text).length;
+    return span ? [span[0] + indent, span[1] + indent] : undefined;
   }
 
   /** 行の中で、その部分がある桁。書かれていなければ undefined。 */
