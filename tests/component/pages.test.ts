@@ -137,18 +137,25 @@ describe('複数ページ', () => {
   });
 
   // @verifies SPEC-DSL-013 SPEC-PUL-010
-  it('UT-PAG-09 見出しのない前からのテキストは最初のページだけを扱い、見出しを足すと全ページになる', () => {
+  it('UT-PAG-09 見出しのないテキストにも、図のほかのページを見出しと一緒に取り込む', () => {
     const old = 'a [A]\nb [B]\n\na -> b\n';
-    expect(sync(SOURCE, old, old)).toEqual({ text: old, xml: SOURCE, warnings: [] });
-    const edited = sync(SOURCE, old.replace('[B]', '[Bee]'), old);
+    const all = { text: TEXT, xml: SOURCE, warnings: [] };
+    expect(sync(SOURCE, old, old)).toEqual(all);
+    expect(sync(SOURCE, old)).toEqual(all);
+    const crlf = (text: string) => text.replaceAll('\n', '\r\n');
+    expect(sync(SOURCE, crlf(old), old).text).toBe(crlf(TEXT));
+    // 1 ページだけなら、見出しを付けない
+    expect(sync(book(ONE), old, old)).toEqual({ text: old, xml: book(ONE), warnings: [] });
+    const edited = sync(SOURCE, `# メモ\n${old.replace('[B]', '[Bee]')}`, old);
+    expect(edited.text).toBe(TEXT.replace('a [A]', '# メモ\na [A]').replace('[B]', '[Bee]'));
     expect(edited.xml).toBe(SOURCE.replace('value="B"', 'value="Bee"'));
-    expect(sync(SOURCE, `=== 全体\n${old}`, old)).toEqual({
-      text: TEXT,
-      xml: SOURCE,
-      warnings: [],
-    });
+    // 書きかけなら、図のページは変えない
+    const draft = pullBook(SOURCE, old.replace('[B]', '[Bee]'), old, true);
+    expect(draft.text).toBe(TEXT.replace('[B]', '[Bee]'));
+    expect(draft.xml).toBe(SOURCE);
+    expect(sync(SOURCE, `=== 全体\n${old}`, old)).toEqual(all);
     // 見出しを消しても、ほかのページは消さない
-    expect(sync(SOURCE, old, TEXT)).toEqual({ text: old, xml: SOURCE, warnings: [] });
+    expect(sync(SOURCE, old, TEXT)).toEqual(all);
   });
 
   // @verifies SPEC-PUL-010

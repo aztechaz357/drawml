@@ -133,7 +133,6 @@ Rules:
 
 ## 5. Current limitations
 
-- Text without headings covers only the first page
 - When an edit to a label runs across different formatting, that part loses its formatting, and the user is told. An edit across a dividing line removes all formatting and lines inside the label
 - Only 17 basic shapes, 3 shapes for SysML requirement diagrams, UML classes, ER tables, and the AWS and Azure icons have a name in the text. Other shapes (other UML, electrical) keep their style, but cannot be created from text
 - Which column of a table an arrow is attached to is kept in the diagram but not shown in the text. Tables with three or more cells in a row appear as groups

@@ -213,7 +213,7 @@ UT-PAG-05: Removing a heading and its contents deletes the page, unless it has i
 UT-PAG-06: Renames pages from the text and from the diagram
 UT-PAG-07: Brings in pages added or deleted in the diagram, keeping comments
 UT-PAG-08: Keeps a page removed from the text if it also changed in the diagram, and tells the user
-UT-PAG-09: Older text without headings covers only the first page, and adding a heading covers every page
+UT-PAG-09: Text without headings also gets the other pages of the diagram, together with headings
 UT-PAG-10: Does not mix up pages with the same name
 UT-PAG-11: Suggests and renames ids only within the same page
 UT-PAG-12: Unsaved text only takes in changes, without changing pages in the diagram
@@ -414,3 +414,4 @@ UT-DIF-06: "Missing pages and differences in page names and order are shown, and
 UT-DIF-07: "In many kinds of diagrams, nothing differs only when the structure is the same"
 UT-CLI-14: "check shows differences and errors with their place, exits with 1 and changes nothing"
 UT-CLI-15: "check fails if there is nothing to check"
+UT-CLI-16: "watch brings pages added to the diagram into text without headings"
