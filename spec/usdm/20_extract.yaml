@@ -68,6 +68,9 @@ requirements:
       - id: SPEC-EXT-020
         text: "どの図形にもつながっていない端のある線も、その端を ? にして 1 本ずつ出す。種類・向き・ラベルは、ほかの線と同じに出す"
         text_en: "Show lines with an end not attached to any shape too, one by one, with ? for that end. Their kind, direction and labels are shown as for other lines"
+      - id: SPEC-EXT-023
+        text: "図形の塗りを @fill に出す。色見本の色は名前で、ほかは値で出す。塗りのないもの、白、1 つの値で書けない塗り、アイコンと開始点・終了点の色は出さない"
+        text_en: "Show the fill of shapes with @fill, by name for the colors in the palette and as a value for others. Do not show no fill, white, fills that are not a single value, or the colors of icons and start and end points"
       - id: SPEC-EXT-021
         text: "図で折りたたんである図形に、@collapsed を付けて出す。折りたたみで隠れている図形と線も、ほかと同じに出す"
         text_en: "Show shapes collapsed in the diagram with @collapsed. Shapes and lines hidden by it are shown like any others"

@@ -102,7 +102,7 @@ describe('変えたところだけを書き換える', () => {
     const r = save(SAMPLE, next, TEXT);
     expect(extract(r.xml).text).toBe(next);
     expect(cell(r.xml, 'e1').style).toContain('strokeColor=#FF0000');
-    expect(cell(r.xml, 'db').style).toContain('fillColor=#fff2cc');
+    expect(cell(r.xml, 'db').style).toContain('fillColor=cornsilk');
     expect(cell(r.xml, 'db').rect).toEqual(cell(SAMPLE, 'db').rect);
   });
 

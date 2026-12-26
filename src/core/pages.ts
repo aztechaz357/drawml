@@ -1,7 +1,7 @@
 import { rearrange } from './arrange';
 import { DrawioError, DrawioFile, EMPTY } from './drawio';
 import { extract, readDiagram } from './extract';
-import { format } from './formatter';
+import { fillMark, format } from './formatter';
 import type { Renames } from './history';
 import { t } from './messages';
 import type { Diagram } from './model';
@@ -266,14 +266,17 @@ export function settleBook(source: string, text: string): string {
     for (const { id, like } of likes) {
       const place = places.find((p) => p.id === id && p.isDefinition);
       const at = section.start + (place?.line ?? 0);
-      const shape = drawn.find((n) => n.id === id && !n.group)?.shape;
+      const { shape, fill } = drawn.find((n) => n.id === id && !n.group) ?? {};
       const line = lines[at] ?? '';
       // ラベルの中に同じ文字があっても、行の終わりの方だけを見る
       const start = line.lastIndexOf(`@like(${like})`);
-      const rest = line.slice(start + `@like(${like})`.length).trimEnd(); // 折りたたみの印
+      const rest = line.slice(start + `@like(${like})`.length).trimEnd(); // 塗りと折りたたみの印
+      // 見本から写した色も書く
+      const color = fill && !/^\s*@fill\b/.test(rest) ? fillMark(fill) : undefined;
+      const marks = [shape && `@${shape}`, color].filter(Boolean).join(' ');
       const end = line.endsWith('\r') ? '\r' : '';
       const head = line.slice(0, start);
-      lines[at] = (shape ? `${head}@${shape}` : head.trimEnd()) + rest + end;
+      lines[at] = (marks ? head + marks : head.trimEnd()) + rest + end;
     }
   }
   return lines.join('\n');

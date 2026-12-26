@@ -1,3 +1,4 @@
+import { COLOR_NAMES, closestColor, isPaintable, nearFill, readColor } from './color';
 import { columnName, columnRefs, findColumn, readRef, unquote } from './columns';
 import {
   closestCount,
@@ -22,6 +23,7 @@ import {
   END_LABELS,
   ENDS,
   type End,
+  FILL,
   hasRows,
   ID_PATTERN,
   isJoint,
@@ -61,10 +63,13 @@ export interface ParseResult {
   places: Place[];
 }
 
-/** 形と、折りたたみの印。印だけを書いたときは、形には入れない。 */
-// @trace SPEC-DSL-023
-const MARKS = `\\s*(?:@(?!${COLLAPSED}(?![^\\s{]))([^\\s{]+))?\\s*(?:@([^\\s{]+))?\\s*`;
-/** 行の形。3 番目が形、4 番目が折りたたみの印、NODE の 5 番目が {。どの部分が id・ラベルかを、桁（indices）でも取り出せる。 */
+const NOT_FILL = `(?!${FILL}(?![\\p{L}\\p{N}_]))`;
+/** 形と、塗りの色と、折りたたみの印。後ろの 2 つだけを書いたときは、形には入れない。 */
+// @trace SPEC-DSL-023 SPEC-DSL-025
+const MARKS =
+  `\\s*(?:@(?!${COLLAPSED}(?![^\\s{]))${NOT_FILL}([^\\s{]+))?` +
+  `\\s*(?:@(${FILL}(?:\\s*\\([^(){]*\\)|[^\\s{]*)))?\\s*(?:@([^\\s{]+))?\\s*`;
+/** 行の形。3 番目が形、4 番目が塗り、5 番目が折りたたみの印、NODE の 6 番目が {。どの部分が id・ラベルかを、桁（indices）でも取り出せる。 */
 export const GROUP = new RegExp(`^group\\s+(${ID_PATTERN})\\s*(?:\\[(.*)\\])?${MARKS}\\{$`, 'du');
 export const NODE = new RegExp(`^(${ID_PATTERN})\\s*\\[(.*)\\]${MARKS}(\\{)?$`, 'du');
 export const FIELD = /^(id|text)\s*:\s*(.*)$/d;
@@ -109,6 +114,10 @@ const UNKNOWN_RELATION = new RegExp(
   `^${END_PATTERN}\\s+${END_LABEL}-([\\p{L}\\p{N}_]+)->\\s*${END_LABEL}${END_PATTERN}`,
   'du',
 );
+/** @ の後に書く、塗りの色。 */
+const PAINT = new RegExp(`^${FILL}\\s*\\((.*)\\)$`, 'u');
+/** 逆の順に書いた印。 */
+const SWAPPED = /@collapsed\s+(@fill\s*\([^(){]*\))/du;
 /** @ の後に書く、見本の指定。 */
 export const LIKE = new RegExp(`^like\\((${ID_PATTERN})\\)$`, 'u');
 export const REF = new RegExp(`^${ID_PATTERN}$`, 'du');
@@ -146,13 +155,46 @@ export function parse(text: string): ParseResult {
   const fail = (line: number, start: number, length: number, message: string, fix?: string) =>
     errors.push({ line, start, end: start + length, message, ...(fix && { fix }) });
 
+  /** 塗りの色を読む。 */
+  // @trace SPEC-DSL-025
+  const paint = (node: DiagramNode, found: RegExpExecArray, line: number, indent: number) => {
+    const written = found[4];
+    if (written === undefined) return;
+    const at = indent + (found.indices?.[4]?.[0] ?? 0) - 1;
+    const color = PAINT.exec(written)?.[1]?.trim();
+    const wrong = (message: string, fix?: string) =>
+      fail(line, at, written.length + 1, message, fix);
+    if (!color) {
+      wrong(t().fillForm);
+      return;
+    }
+    const fill = readColor(color);
+    if (fill === undefined) {
+      const close = closestColor(color);
+      const message = t().unknownColor(color, close, COLOR_NAMES.join(', '));
+      wrong(message, close && `@${FILL}(${close})`);
+    } else if (!isPaintable(node.shape)) wrong(t().notPaintable(node.shape as string));
+    else if (fill) node.fill = fill;
+  };
   /** 折りたたみの印を読む。ほかの言葉なら書き間違いにする。 */
   const mark = (node: DiagramNode, found: RegExpExecArray, line: number, indent: number) => {
-    const written = found[4];
+    paint(node, found, line, indent);
+    const written = found[5];
     if (written === COLLAPSED) node.collapsed = true;
     else if (written !== undefined) {
-      const at = indent + (found.indices?.[4]?.[0] ?? 0) - 1;
-      const fix = isNearCollapsed(written) ? `@${COLLAPSED}` : undefined;
+      const at = indent + (found.indices?.[5]?.[0] ?? 0) - 1;
+      const color = found.indices?.[4];
+      if (color && found[3] === undefined && resolveShape(written)) {
+        const from = indent + color[0] - 1;
+        const fix = `@${written} @${found[4]}`;
+        fail(line, from, at + written.length + 1 - from, t().markOrder(fix), fix);
+        return;
+      }
+      const fix = isNearCollapsed(written)
+        ? `@${COLLAPSED}`
+        : color
+          ? undefined
+          : nearFill(written);
       fail(line, at, written.length + 1, t().unknownMark(written), fix);
     }
   };
@@ -224,7 +266,11 @@ export function parse(text: string): ParseResult {
       else if (written !== undefined) {
         const at = indent + (group.indices?.[3]?.[0] ?? 0) - 1;
         const isPackage = closestShape(written) === 'package';
-        const fix = isPackage ? '@package' : isNearCollapsed(written) ? `@${COLLAPSED}` : undefined;
+        const fix = isPackage
+          ? '@package'
+          : isNearCollapsed(written)
+            ? `@${COLLAPSED}`
+            : nearFill(written);
         fail(line, at, written.length + 1, t().groupShape(written), fix);
       }
       mark(found, group, line, indent);
@@ -318,9 +364,10 @@ export function parse(text: string): ParseResult {
           fail(line, start, written.length + 1, t().likeForm);
           return;
         }
-        const close = isNearCollapsed(written) ? COLLAPSED : closestShape(written);
-        const message = t().unknownShape(written, close);
-        fail(line, start, written.length + 1, message, close && `@${close}`);
+        const color = nearFill(written);
+        const near = isNearCollapsed(written) ? COLLAPSED : closestShape(written);
+        const close = color ?? (near && `@${near}`);
+        fail(line, start, written.length + 1, t().unknownShape(written, close), close);
         return;
       }
       const found: DiagramNode = { id, label: unescapeLabel(node[2] ?? ''), parent, group: false };
@@ -333,11 +380,11 @@ export function parse(text: string): ParseResult {
         likes.push({ id: like, line, start, node: found });
       }
       if (hasRows(shape)) found.members = [];
-      else if ((shape === 'requirement') !== Boolean(node[5])) {
+      else if ((shape === 'requirement') !== Boolean(node[6])) {
         fail(line, indent, body.length, t().requirementBody);
         return;
       }
-      if (node[5]) card = { node: found, line, start: indent };
+      if (node[6]) card = { node: found, line, start: indent };
       define(found, line, indent);
       return;
     }
@@ -348,6 +395,12 @@ export function parse(text: string): ParseResult {
         members.push({ id: body, line, start: indent, group: parent });
         places.push({ line: index, lastLine: index, id: body, isDefinition: false });
       }
+      return;
+    }
+    const swapped = SWAPPED.exec(body);
+    if (swapped && /\]\s*@/.test(body)) {
+      const fix = `${swapped[1]} @${COLLAPSED}`;
+      fail(line, indent + swapped.index, swapped[0].length, t().markOrder(fix), fix);
       return;
     }
     fail(line, indent, body.length, t().unreadableLine);
@@ -439,7 +492,7 @@ export function insideCards(lines: string[]): boolean[] {
       isInside = body !== '}';
       return isInside;
     }
-    isInside = !body.startsWith('#') && NODE.exec(body)?.[5] !== undefined;
+    isInside = !body.startsWith('#') && NODE.exec(body)?.[6] !== undefined;
     return false;
   });
 }

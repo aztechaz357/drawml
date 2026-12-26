@@ -115,7 +115,7 @@ npm install -g https://github.com/aztechaz357/drawml/releases/latest/download/dr
 - run: drawml check docs
 ```
 
-違いがあれば、`docs/foo.drawml:3: 「web」のラベルが違います: テキスト「Web」、図「Site」` のように出し、終了コード 1 で終わります。比べるのは構造・ラベル・折りたたみだけで、位置・色・コメント・空白・書く順の違いは数えません。見出しのないテキストは、図の最初のページだけと比べます。
+違いがあれば、`docs/foo.drawml:3: 「web」のラベルが違います: テキスト「Web」、図「Site」` のように出し、終了コード 1 で終わります。比べるのは構造・ラベル・塗りの色・折りたたみだけで、位置・線の色・コメント・空白・書く順の違いは数えません。見出しのないテキストは、図の最初のページだけと比べます。
 
 直すときは、変更したパソコンで `drawml apply` を実行します。前回のテキストを覚えているので、どちらにした変更も残ります。覚えていないパソコンではテキストの方が使われ、図だけにした変更は消えます。図の方が正しいときは、表示された行のテキストを直してください。
 
@@ -142,6 +142,7 @@ npm install -g https://github.com/aztechaz357/drawml/releases/latest/download/dr
 | ER 図の多重度    | `a 1--0..* b`。[ER 図の多重度](https://aztechaz357.github.io/drawml/ja/syntax.html#er-図の多重度)を参照                           |
 | 端のラベル       | `a "1" -> "0..*" b : ラベル`。[矢印の端のラベル](https://aztechaz357.github.io/drawml/ja/syntax.html#矢印の端のラベル)を参照      |
 | つながらない端   | `a -> ?`。[つながっていない矢印](https://aztechaz357.github.io/drawml/ja/syntax.html#つながっていない矢印)を参照                  |
+| 色               | `id [ラベル] @cylinder @fill(red)`。[色](https://aztechaz357.github.io/drawml/ja/syntax.html#色)を参照                            |
 | 折りたたみ       | `id [ラベル] @rounded @collapsed`。[折りたたみ](https://aztechaz357.github.io/drawml/ja/syntax.html#折りたたみ)を参照             |
 | SysML の要求     | `id [名前] @requirement { … }`。[SysML の要求図](https://aztechaz357.github.io/drawml/ja/syntax.html#sysml-の要求図)を参照        |
 | UML のクラス     | `id [名前] @class { … }`。[UML のクラス](https://aztechaz357.github.io/drawml/ja/syntax.html#uml-のクラス)を参照                  |

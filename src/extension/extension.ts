@@ -1,12 +1,13 @@
 import * as vscode from 'vscode';
 import { alignText } from '../core/align';
+import { COLOR_NAMES, hexOf } from '../core/color';
 import { completeId } from '../core/complete';
 import { DIAGRAM } from '../core/files';
 import { hashOf, RenameHistory, type Saved } from '../core/history';
 import { ICONS } from '../core/icons';
 import { lineEdits } from '../core/lines';
 import { t, useLanguage } from '../core/messages';
-import { COLLAPSED, ID_PATTERN, LOOSE, SHAPES } from '../core/model';
+import { COLLAPSED, FILL, ID_PATTERN, LOOSE, SHAPES } from '../core/model';
 import {
   checkBook,
   extractBook,
@@ -85,6 +86,7 @@ export function activate(context: vscode.ExtensionContext): Api {
       { provideCompletionItems: suggestShapes },
       '@',
       '.',
+      '(',
     ),
     vscode.languages.registerCompletionItemProvider(
       LANGUAGE,
@@ -154,8 +156,12 @@ function suggestShapes(
   position: vscode.Position,
 ): vscode.CompletionItem[] {
   const before = doc.lineAt(position).text.slice(0, position.character);
-  const at = /^\s*(?!#).*\]\s*(?:@\S+\s+)?(@\S*)$/.exec(before)?.[1];
+  const color = /^\s*(?!#).*\]\s*(?:@\S+\s+)?@fill\(([\w#]*)$/.exec(before)?.[1];
+  if (color !== undefined) return suggestColors(doc, position, color);
+  const at = /^\s*(?!#).*\]\s*(?:@\S+\s+){0,2}(@\S*)$/.exec(before)?.[1];
   if (at === undefined || at.includes('(')) return [];
+  // 折りたたみの印は最後に書くので、その後ろには何も書けない
+  if (/\]\s*(?:@\S+\s+){0,2}@collapsed\s+@\S*$/.test(before)) return [];
   const range = new vscode.Range(position.translate(0, -at.length), position);
   const item = (label: string, detail: string, name = label) => {
     const found = new vscode.CompletionItem(`@${label}`, vscode.CompletionItemKind.EnumMember);
@@ -165,15 +171,20 @@ function suggestShapes(
     return found;
   };
   const folded = item(COLLAPSED, t().collapsedMark);
-  // 形の後ろに書けるのは、折りたたみの印だけ
-  if (/\]\s*@\S+\s+@\S*$/.test(before)) return [folded];
+  const fill = item(FILL, t().fillDetail);
+  fill.insertText = new vscode.SnippetString(`@${FILL}($1)`);
+  fill.command = { command: 'editor.action.triggerSuggest', title: '' };
+  // 形の後ろに書けるのは、塗りの色と折りたたみの印だけ
+  if (/\]\s*(?:@\S+\s+)?@fill\S*\s+@\S*$/.test(before)) return [folded];
+  if (/\]\s*@\S+\s+@\S*$/.test(before)) return [fill, folded];
   // グループに付けられる形はパッケージだけ
-  if (/^\s*group\s+[^\s[]/.test(before)) return [item('package', ''), folded];
+  if (/^\s*group\s+[^\s[]/.test(before)) return [item('package', ''), fill, folded];
   const like = item('like', t().likeDetail);
   like.insertText = new vscode.SnippetString('@like($1)');
   like.command = { command: 'editor.action.triggerSuggest', title: '' };
   return [
     folded,
+    fill,
     like,
     ...SHAPES.map((name) => {
       const found = item(name, '');
@@ -198,6 +209,25 @@ function suggestShapes(
       [name, ...aliases].map((label) => item(label, title, name)),
     ),
   ];
+}
+
+/** @fill( の中に書く色。VS Code が、値の色を一覧に添える。 */
+// @trace SPEC-VSC-031
+function suggestColors(
+  doc: vscode.TextDocument,
+  position: vscode.Position,
+  typed: string,
+): vscode.CompletionItem[] {
+  const rest = /^\w*/.exec(doc.lineAt(position).text.slice(position.character))?.[0] ?? '';
+  const inserting = new vscode.Range(position.translate(0, -typed.length), position);
+  const replacing = new vscode.Range(inserting.start, position.translate(0, rest.length));
+  return COLOR_NAMES.map((name, i) => {
+    const item = new vscode.CompletionItem(name, vscode.CompletionItemKind.Color);
+    item.documentation = hexOf(name);
+    item.range = { inserting, replacing };
+    item.sortText = String(i);
+    return item;
+  });
 }
 
 // @trace SPEC-VSC-012

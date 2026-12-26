@@ -32,6 +32,9 @@ export type Shape = (typeof SHAPES)[number] | IconShape;
 /** 折りたたんだ図形に、形の後ろに付ける印。 */
 // @trace SPEC-DSL-023
 export const COLLAPSED = 'collapsed';
+/** 塗りの色を書く印。@fill(red) か @fill(#0f62fe) と書く。 */
+// @trace SPEC-DSL-025
+export const FILL = 'fill';
 
 /** SysML の要求図の関係。図では、点線の矢印に <<satisfy>> などのラベルを付ける。 */
 // @trace SPEC-DSL-012
@@ -103,6 +106,8 @@ export interface DiagramNode {
   group: boolean;
   /** 書いていないときは undefined（図の形を変えない）。グループなら package だけ。 */
   shape?: Shape;
+  /** 塗りの色。red などの名前か、小文字の #rrggbb。色を付けていなければ持たない。 */
+  fill?: string;
   /** 図で折りたたんでいるか。開いていれば持たない。 */
   collapsed?: true;
   /** @like(id) と書いた見本の id。図に反映したら、テキストから消す。形とは一緒に書けない。 */

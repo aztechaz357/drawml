@@ -2,12 +2,13 @@
   "scopeName": "source.drawml",
   "patterns": [
     {
-      "begin": "^\\s*([\\p{L}\\p{N}_]+(?:-[\\p{L}\\p{N}_]+)*)\\s*(\\[.*\\])\\s*(@class)(?:\\s+(@collapsed))?\\s*\\{\\s*$",
+      "begin": "^\\s*([\\p{L}\\p{N}_]+(?:-[\\p{L}\\p{N}_]+)*)\\s*(\\[.*\\])\\s*(@class)(?:\\s+(@fill(?:\\s*\\([^(){]*\\)|(?![^\\s{]))))?(?:\\s+(@collapsed))?\\s*\\{\\s*$",
       "beginCaptures": {
         "1": { "name": "variable.other.drawml" },
         "2": { "name": "string.unquoted.drawml" },
         "3": { "name": "support.type.drawml" },
-        "4": { "name": "keyword.other.drawml" }
+        "4": { "name": "constant.other.color.drawml" },
+        "5": { "name": "keyword.other.drawml" }
       },
       "end": "^\\s*\\}\\s*$|^(?=\\s*===)",
       "patterns": [
@@ -16,12 +17,13 @@
       ]
     },
     {
-      "begin": "^\\s*([\\p{L}\\p{N}_]+(?:-[\\p{L}\\p{N}_]+)*)\\s*(\\[.*\\])\\s*(@table)(?:\\s+(@collapsed))?\\s*\\{\\s*$",
+      "begin": "^\\s*([\\p{L}\\p{N}_]+(?:-[\\p{L}\\p{N}_]+)*)\\s*(\\[.*\\])\\s*(@table)(?:\\s+(@fill(?:\\s*\\([^(){]*\\)|(?![^\\s{]))))?(?:\\s+(@collapsed))?\\s*\\{\\s*$",
       "beginCaptures": {
         "1": { "name": "variable.other.drawml" },
         "2": { "name": "string.unquoted.drawml" },
         "3": { "name": "support.type.drawml" },
-        "4": { "name": "keyword.other.drawml" }
+        "4": { "name": "constant.other.color.drawml" },
+        "5": { "name": "keyword.other.drawml" }
       },
       "end": "^\\s*\\}\\s*$|^(?=\\s*===)",
       "patterns": [
@@ -51,7 +53,7 @@
       "name": "comment.line.number-sign.drawml"
     },
     {
-      "match": "^\\s*(group)\\s+([\\p{L}\\p{N}_]+(?:-[\\p{L}\\p{N}_]+)*)\\s*(?:(\\[.*\\])\\s*)?(@(?!collapsed(?![^\\s{]))[^\\s{]+)?\\s*(@collapsed)?\\s*\\{",
+      "match": "^\\s*(group)\\s+([\\p{L}\\p{N}_]+(?:-[\\p{L}\\p{N}_]+)*)\\s*(?:(\\[.*\\])\\s*)?(@(?!collapsed(?![^\\s{])|fill(?![\\p{L}\\p{N}_]))[^\\s{]+)?\\s*(@fill(?:\\s*\\([^(){]*\\)|(?![^\\s{])))?\\s*(@collapsed)?\\s*\\{",
       "captures": {
         "1": {
           "name": "keyword.control.drawml"
@@ -66,12 +68,15 @@
           "name": "support.type.drawml"
         },
         "5": {
+          "name": "constant.other.color.drawml"
+        },
+        "6": {
           "name": "keyword.other.drawml"
         }
       }
     },
     {
-      "match": "^\\s*([\\p{L}\\p{N}_]+(?:-[\\p{L}\\p{N}_]+)*)\\s*(\\[.*\\])\\s*(@(?!collapsed(?![^\\s{]))[^\\s{]+)?\\s*(@collapsed)?\\s*\\{?\\s*$",
+      "match": "^\\s*([\\p{L}\\p{N}_]+(?:-[\\p{L}\\p{N}_]+)*)\\s*(\\[.*\\])\\s*(@(?!collapsed(?![^\\s{])|fill(?![\\p{L}\\p{N}_]))[^\\s{]+)?\\s*(@fill(?:\\s*\\([^(){]*\\)|(?![^\\s{])))?\\s*(@collapsed)?\\s*\\{?\\s*$",
       "captures": {
         "1": {
           "name": "variable.other.drawml"
@@ -83,6 +88,9 @@
           "name": "support.type.drawml"
         },
         "4": {
+          "name": "constant.other.color.drawml"
+        },
+        "5": {
           "name": "keyword.other.drawml"
         }
       }

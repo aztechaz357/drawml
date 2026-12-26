@@ -82,8 +82,9 @@ function alignPage(lines: string[], isBroken: (line: number) => boolean): string
     if (body === '') flush(here);
     const group = GROUP.exec(body);
     if (group) {
-      const [, id, label, shape, mark] = group;
+      const [, id, label, shape, fill, mark] = group;
       const parts = ['group', id, label !== undefined && `[${label}]`, shape && `@${shape}`];
+      if (fill) parts.push(`@${fill}`);
       if (mark) parts.push(`@${mark}`);
       parts.push('{');
       out[line] = parts.filter(Boolean).join(' ');
@@ -96,7 +97,7 @@ function alignPage(lines: string[], isBroken: (line: number) => boolean): string
       if (edge) here.edges.push({ line, cells: edgeCells(body, edge) });
       if (node) here.nodes.push({ line, cells: nodeCells(body, node) });
     }
-    if (node?.[5])
+    if (node?.[6])
       open.push(opened(resolveShape(node[3] ?? '') === 'requirement' ? 'requirement' : 'rows'));
   });
   if (open.length > 1) isMatched = false;
@@ -119,11 +120,11 @@ const cellAt = (body: string, from: number, start: number, end: number): Cell =>
 });
 
 function nodeCells(body: string, found: RegExpExecArray): Row['cells'] {
-  const [, id, label, shape, mark, brace] = found.indices ?? [];
+  const [, id, label, shape, fill, mark, brace] = found.indices ?? [];
   if (!id || !label) return [];
   const end = label[1] + 1;
-  // 形と折りたたみの印は、1 つの列にまとめる
-  const [first, last] = [shape ?? mark, mark ?? shape];
+  // 形と、色と、折りたたみの印は、1 つの列にまとめる
+  const [first, last] = [shape ?? fill ?? mark, mark ?? fill ?? shape];
   const marks = first && last && cellAt(body, end, first[0] - 1, last[1]);
   if (marks) marks.text = marks.text.replace(/\s+/g, ' ');
   return [

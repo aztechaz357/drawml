@@ -62,7 +62,7 @@ describe('図とテキストの比較', () => {
   it('UT-DIF-04 位置と色は比べず、テキストに出せないものは違いとしない', () => {
     const figure = wrap(
       [
-        box('a', 'A', [500, 300], 'rounded=0;fillColor=#FF0000;'),
+        box('a', 'A', [500, 300], 'rounded=0;fillColor=crimson;'),
         box('b', 'B', [0, 0], 'shape=mxgraph.electrical.resistor;'),
         line('e1', 'a', 'b', 'x'),
         line('e2', 'a', 'e1'),

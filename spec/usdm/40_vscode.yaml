@@ -92,6 +92,9 @@ requirements:
       - id: SPEC-VSC-030
         text: "矢印に書いた列から、表の中の行へ移れるようにし、使っている場所を一覧に出す。列の名前を変えると、その列を書いた矢印も書き換える"
         text_en: "Go from a column in an arrow to its line in the table, and list everywhere it is used. Renaming a column rewrites the arrows that name it"
+      - id: SPEC-VSC-031
+        text: "@fill( の中で、色の名前を、その色の見本と一緒に候補に出す"
+        text_en: "Inside @fill(, suggest the names of colors together with a sample of each"
       - id: SPEC-VSC-009
         text: "@ を打つと、使える形とアイコンの名前を候補に出す"
         text_en: "Typing @ lists the shapes and icons that can be used"

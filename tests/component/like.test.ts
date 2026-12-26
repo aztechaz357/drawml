@@ -12,7 +12,7 @@ const FIGURE = wrap(
   [
     box('r1', 'R1', [40, 40, 100, 20], RESISTOR),
     box('b', '<b>B</b>', [40, 200, 120, 60], 'rounded=0;whiteSpace=wrap;html=1;'),
-    box('db', 'DB', [300, 200, 70, 90], 'shape=cylinder3;html=1;fillColor=#00FF00;'),
+    box('db', 'DB', [300, 200, 70, 90], 'shape=cylinder3;html=1;fillColor=lime;'),
     box('plain', 'P', [500, 200, 50, 50], 'shape=mxgraph.basic.star;'),
   ].join('\n'),
 );

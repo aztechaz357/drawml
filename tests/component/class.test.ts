@@ -26,7 +26,7 @@ const members = (text: string) => diagram(text).nodes[0]?.members;
 
 // パレットの Class。新規作成の実装を使わずに組み立てる。
 const FRAME =
-  'swimlane;swimlaneCorners=1;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;';
+  'swimlane;swimlaneCorners=1;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=lightblue;';
 const ROW =
   'text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;';
 const RULE = 'line;strokeWidth=1;fillColor=none;align=left;strokeColor=inherit;';
@@ -308,7 +308,7 @@ describe('UML のクラス', () => {
     const plain = DrawioFile.parse(
       patch(source, diagram('Dog [Dog] @rounded\n'), diagram(TEXT)).xml,
     );
-    expect(plain.cells.get('Dog')?.style).toContain('fillColor=#dae8fc');
+    expect(plain.cells.get('Dog')?.style).toContain('fillColor=lightblue');
     expect(plain.cells.get('Dog')?.rect).toMatchObject({ x: 40, y: 60 });
   });
 });

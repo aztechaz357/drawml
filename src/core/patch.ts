@@ -1,4 +1,5 @@
 import { updateClass } from './classes';
+import { withFill } from './color';
 import { findColumn, followColumns } from './columns';
 import { type Cell, DrawioFile, type Rect } from './drawio';
 import { addEnd, alignEnds, labelsOf } from './ends';
@@ -276,7 +277,8 @@ class Patcher {
         : newNodeStyle(node.shape);
     const size = node.group ? { width: 200, height: 120 } : defaultSize(node);
     const { value } = replaceLabel('', node.label, true);
-    const cell = this.file.addVertex(node.id, value, style, this.parentId(node), {
+    const painted = withFill(style, node.fill);
+    const cell = this.file.addVertex(node.id, value, painted, this.parentId(node), {
       x: 0,
       y: 0,
       ...size,
@@ -312,6 +314,7 @@ class Patcher {
       const attached = this.attached(cell.id);
       this.updateCard(cell, card, node, before);
       this.reattach(attached, cell.id);
+      this.paint(cell, node, before);
       if (node.parent !== (before?.parent ?? null)) this.move(cell, this.parentId(node));
       return;
     }
@@ -342,7 +345,20 @@ class Patcher {
         this.changed = true;
       }
     }
+    this.paint(cell, node, before);
     if (node.parent !== (before?.parent ?? null)) this.move(cell, this.parentId(node));
+  }
+
+  /** 塗りを変える。前回のテキストが分からなければ、書いていない色は消さない。 */
+  // @trace SPEC-PAT-050
+  private paint(cell: Cell, node: DiagramNode, before: DiagramNode | undefined): void {
+    const isChanged = node.fill !== before?.fill && (this.base !== undefined || node.fill);
+    // 形を変えると塗りも変わることがあるので、書いてある色に合わせ直す
+    if (!isChanged && !(node.fill && node.shape !== before?.shape)) return;
+    const style = withFill(cell.style, node.fill);
+    if (style === cell.style) return;
+    cell.style = style;
+    this.changed = true;
   }
 
   /** @like と書いた図形の、スタイルと大きさを見本に合わせる。見本も @like なら、そちらを先に済ませる。 */
@@ -370,7 +386,8 @@ class Patcher {
     const { width, height } = sample.rect;
     // 畳んでいる図形は、Draw.io の ⊞ で開けるように残す
     const isFolded = cell.isCollapsed && !isBox(this.file, cell);
-    const style = isFolded ? withStyles(sample.style, { treeFolding: '1' }) : sample.style;
+    const look = node.fill ? withFill(sample.style, node.fill) : sample.style;
+    const style = isFolded ? withStyles(look, { treeFolding: '1' }) : look;
     const isSameSize = cell.rect.width === width && cell.rect.height === height;
     if (cell.style === style && isSameSize) return;
     if (cell.isHtml !== sample.isHtml) {

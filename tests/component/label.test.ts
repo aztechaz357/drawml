@@ -175,10 +175,10 @@ describe('スタイル', () => {
     'note',
     'text',
   ] as const)('UT-STY-02 %s に変えると、その形と読める。色は残る', (shape) => {
-    const changed = withShape('shape=hexagon;size=0.2;html=1;fillColor=#fff2cc;', shape);
+    const changed = withShape('shape=hexagon;size=0.2;html=1;fillColor=cornsilk;', shape);
     expect(shapeOf(changed)).toBe(shape);
     // text は塗りのない形なので、色を持たない
-    if (shape !== 'text') expect(changed).toContain('fillColor=#fff2cc;');
+    if (shape !== 'text') expect(changed).toContain('fillColor=cornsilk;');
     expect(shapeOf(withShape(changed, 'rect'))).toBeUndefined();
   });
 

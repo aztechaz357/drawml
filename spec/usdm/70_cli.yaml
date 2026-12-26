@@ -41,8 +41,8 @@ requirements:
     since: 0.36.0
     specs:
       - id: SPEC-CLI-008
-        text: テキストと図を、前回のテキストを使わずに比べ、どちらだけにあるか、どこが違うかを、テキストの行と一緒に示す。比べるのは構造とラベルで、位置・色・コメント・空白・書く順は比べない。テキストに出せないものは、違いとしない
-        text_en: "Compare the text and the diagram without the previous text, and show what is only in one of them and what differs, with the line in the text. Structure and labels are compared, not positions, colors, comments, spacing or the order of lines. Items that cannot be shown in the text do not count as differences"
+        text: テキストと図を、前回のテキストを使わずに比べ、どちらだけにあるか、どこが違うかを、テキストの行と一緒に示す。比べるのは構造・ラベル・塗りの色・折りたたみで、位置・線の色・コメント・空白・書く順は比べない。テキストに出せないものは、違いとしない
+        text_en: "Compare the text and the diagram without the previous text, and show what is only in one of them and what differs, with the line in the text. Structure, labels, fill colors and the collapsed state are compared, not positions, line colors, comments, spacing or the order of lines. Items that cannot be shown in the text do not count as differences"
       - id: SPEC-CLI-009
         text: drawml check は、書き間違いと、図とテキストの違いを調べ、図も、テキストも、前回のテキストの記憶も書き換えない。テキストがあって図がなければ、違いとする
         text_en: "drawml check reports errors in the text and differences from the diagram, and changes neither the files nor the remembered text. A text without a diagram counts as a difference"
