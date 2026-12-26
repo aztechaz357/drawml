@@ -45,6 +45,7 @@ const pages = renderSite({
   results: readResults(),
   coverage: readCoverage(),
   docs: {
+    syntax: doc('docs/syntax'),
     architecture: doc('docs/design/architecture'),
     testDesign: doc('docs/design/test-design'),
     glossary: doc('GLOSSARY'),

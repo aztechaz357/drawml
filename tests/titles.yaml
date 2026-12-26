@@ -262,7 +262,7 @@ UT-FMT-04: "Lines with mistakes stay as they are, and indentation stays when bra
 UT-FMT-05: "Spaces inside labels and rows do not change"
 UT-FMT-06: "Pages are formatted one by one, and line endings stay"
 UT-FMT-07: "However the spaces are, formatting changes neither the content nor the diagram, and formatting again changes nothing"
-UT-FMT-08: "Text created from a diagram and the examples in the README are already formatted"
+UT-FMT-08: "Text created from a diagram and the examples in the documents are already formatted, and the examples have no mistakes"
 SIT-19: An id leads to its definition and its uses on the same page
 UT-FIX-01: A misspelled shape or relationship with a close match can be fixed by changing only that part
 UT-FIX-02: Offers no fix without a close match, or for other mistakes
@@ -404,3 +404,4 @@ AT-04: "Text becomes a diagram and a diagram becomes text without VS Code"
 AT-05: "watch creates a diagram on save and keeps running until stopped"
 SA-20: "The command line does not depend on VS Code"
 SA-21: "The packed command has the same version as the extension and no dependencies"
+SA-22: "The syntax page and the README have the same overview, and links from the README work"
