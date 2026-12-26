@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { isAbsolute, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Memory, stateDir } from '../../src/cli/memory';
 import { run } from '../../src/cli/run';
@@ -19,7 +19,7 @@ function drawml(...args: string[]): Promise<number> {
   lines = [];
   errors = [];
   return run(
-    args.map((a) => (/\.\w+$/.test(a) ? at(a) : a)),
+    args.map((a) => (/\.\w+$/.test(a) && !isAbsolute(a) ? at(a) : a)),
     {
       out: (l) => lines.push(l),
       error: (l) => errors.push(l),
@@ -193,6 +193,51 @@ describe('コマンドライン', () => {
       expect(await drawml('apply', ...option, 'a.drawml')).toBe(0);
       expect(`${position()}` !== `${before}`, option.join()).toBe(isMoved);
     }
+  });
+
+  // @verifies SPEC-CLI-009 SPEC-CLI-010
+  it('UT-CLI-14 check は、違いと書き間違いを場所と一緒に出して 1 で終わり、何も書き換えない', async () => {
+    mkdirSync(at('docs'));
+    mkdirSync(at('node_modules'));
+    write('docs/a.drawml', '# memo\nweb   [Web]\n');
+    write('docs/b.drawml', 'b [B]\n');
+    write('node_modules/x.drawml', 'broken [');
+    await drawml('apply', 'docs/a.drawml', 'docs/b.drawml');
+    rmSync(at('state'), { recursive: true });
+    const folder = at('docs');
+    expect(await drawml('check', folder, 'docs/a.drawml', 'docs/b.drawio')).toBe(0);
+    expect(lines).toHaveLength(1);
+    expect(errors).toEqual([]);
+
+    editDiagram('Web', 'Site', 'docs/a.drawio');
+    write('docs/b.drawml', 'b [B]\nb -> c\n');
+    write('docs/c.drawml', 'c [C]\n');
+    const all = () =>
+      ['a.drawml', 'a.drawio', 'b.drawml', 'b.drawio'].map((f) => read(`docs/${f}`));
+    const before = all();
+    expect(await drawml('check', folder)).toBe(1);
+    expect(lines).toEqual([]);
+    expect(errors).toHaveLength(4);
+    expect(errors[0]).toMatch(/a\.drawml:2: 「web」のラベル.*Web.*Site/);
+    expect(errors[1]).toMatch(/b\.drawml:2:6: /);
+    expect(errors[2]).toContain('c.drawio');
+    expect(errors[3]).toContain('3 件のうち 3 件');
+    expect(all()).toEqual(before);
+    expect(existsSync(at('state'))).toBe(false);
+    expect(existsSync(at('docs/c.drawio'))).toBe(false);
+  });
+
+  // @verifies SPEC-CLI-010
+  it('UT-CLI-15 check は、調べるものがなければ失敗にする', async () => {
+    mkdirSync(at('empty'));
+    write('only.drawio', '<mxfile/>');
+    write('note.txt', '');
+    for (const args of [[at('empty')], ['none.drawml'], ['only.drawio'], ['note.txt']]) {
+      expect(await drawml('check', ...args), args[0]).toBe(1);
+      expect(lines, args[0]).toEqual([]);
+      expect(errors.length, args[0]).toBeGreaterThan(0);
+    }
+    expect(await drawml('check', '--no-make-room', 'only.drawio')).toBe(2);
   });
 
   // @verifies SPEC-CLI-004

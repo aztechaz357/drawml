@@ -166,6 +166,8 @@ const en = {
                                     Draw.io, then write edits made in the text
   drawml watch [file or folder]...  Do the same each time a file is saved
                                     (current folder by default, Ctrl+C to stop)
+  drawml check [file or folder]...  Report errors in text and differences from the
+                                    diagrams, without writing anything
 
 Options:
   --force          extract: replace existing text. Comments in it are lost
@@ -185,6 +187,20 @@ Options:
   upToDate: (file: string) => `${file} is up to date`,
   keepsChanging: (file: string) => `${file} kept changing, so it was not synced. Try again`,
   watching: (what: string) => `Watching ${what}. Press Ctrl+C to stop`,
+  onlyInText: (name: string) => `Only in the text: ${name}`,
+  onlyInDiagram: (name: string) => `Only in the diagram: ${name}`,
+  different: (name: string, part: Part, text: string, diagram: string) =>
+    `The ${PARTS_EN[part]} of "${name}" differs: text "${text}", diagram "${diagram}"`,
+  pageOf: (name: string) => `page "${name}"`,
+  differentPageName: (text: string, diagram: string) =>
+    `The name of the page differs: text "${text}", diagram "${diagram}"`,
+  differentPageOrder: 'The order of the pages differs',
+  noDiagram: (file: string) => `There is no ${file}. Create it with "drawml apply"`,
+  noTexts: (folder: string) => `There are no .drawml files in ${folder}`,
+  allInStep: (n: number) =>
+    `${count(n, 'text')} checked. ${n === 1 ? 'It matches its diagram' : 'All match their diagrams'}`,
+  notInStep: (bad: number, n: number) =>
+    `${bad} of ${count(n, 'text')} ${bad === 1 ? 'has' : 'have'} errors or ${bad === 1 ? 'does' : 'do'} not match the diagram`,
 };
 
 const ja: typeof en = {
@@ -292,6 +308,8 @@ const ja: typeof en = {
                                       取り込んでから、テキストの変更を図に書く
   drawml watch [ファイルかフォルダ]...  保存するたびに、同じことをする
                                       （省くと今のフォルダ。Ctrl+C で終わる）
+  drawml check [ファイルかフォルダ]...  書き間違いと、図とテキストの違いを調べる。
+                                      何も書き換えない
 
 オプション:
   --force          extract: 今あるテキストを作り直す。コメントは消える
@@ -311,6 +329,18 @@ const ja: typeof en = {
   keepsChanging: (file) =>
     `${file} が変わり続けているため、そろえられませんでした。もう一度実行してください`,
   watching: (what) => `${what} を見ています。Ctrl+C で終わります`,
+  onlyInText: (name) => `テキストにだけあります: ${name}`,
+  onlyInDiagram: (name) => `図にだけあります: ${name}`,
+  different: (name, part, text, diagram) =>
+    `「${name}」の${PARTS_JA[part]}が違います: テキスト「${text}」、図「${diagram}」`,
+  pageOf: (name) => `ページ「${name}」`,
+  differentPageName: (text, diagram) =>
+    `ページの名前が違います: テキスト「${text}」、図「${diagram}」`,
+  differentPageOrder: 'ページの順番が違います',
+  noDiagram: (file) => `${file} がありません。drawml apply で作れます`,
+  noTexts: (folder) => `${folder} に .drawml のファイルがありません`,
+  allInStep: (n) => `${n} 件を調べました。図とテキストはそろっています`,
+  notInStep: (bad, n) => `${n} 件のうち ${bad} 件に、書き間違いか、図との違いがあります`,
 };
 
 export const messages = { en, ja };

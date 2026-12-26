@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { compareBook, type Difference } from '../core/compare';
 import { t } from '../core/messages';
 import { checkBook, extractBook, patchBook, pullBook } from '../core/pages';
 import type { ParseError } from '../core/parser';
@@ -125,6 +126,21 @@ function trySync(
   outcome.notes.push(...pulled.conflicts, ...patched.warnings);
   if (patched.pushed > 0) outcome.notes.push(t().pushedDown(patched.pushed));
   return outcome;
+}
+
+/** 書き間違いと、図とテキストの違いを調べる。ファイルも記憶も使わず、何も書かない。 */
+// @trace SPEC-CLI-009
+export function checkFile(file: string): { errors: ParseError[]; differences: Difference[] } {
+  const path = textOf(file);
+  if (!TEXT.test(path)) throw new Error(t().needText(file));
+  const raw = read(path);
+  if (raw === undefined) throw new Error(t().notFound(path));
+  const text = withoutBom(raw);
+  const errors = checkBook(text);
+  if (errors.length > 0) return { errors, differences: [] };
+  const source = withoutBom(read(diagramOf(path)) ?? '');
+  if (source.trim() === '') throw new Error(t().noDiagram(diagramOf(path)));
+  return { errors, differences: compareBook(source, text) };
 }
 
 /** 記憶がなく、図とテキストがそろっていれば、今のテキストを覚える。 */
