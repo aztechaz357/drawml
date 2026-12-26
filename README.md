@@ -104,7 +104,21 @@ npm install -g https://github.com/aztechaz357/drawml/releases/latest/download/dr
 | ER table          | `id [Name] @table { … }`. See [ER diagrams: tables](#er-diagrams-tables)                                                     |
 | Page              | A heading: `=== Name`. See [Pages](#pages)                                                                                   |
 | Line break        | `\n`                                                                                                                         |
+| Backslash         | `\\`, as in `C:\\new`                                                                                                        |
 | Comment           | `#` at the start of a line                                                                                                   |
+
+- An id can use letters (including non-English ones), digits, `_`, and `-` in the middle. It cannot start or end with `-`, or have two in a row
+- A group's `[Label]` can be left out. `group backend { … }` uses the id, `backend`, as the label
+- To put a shape defined on another line in a group, write just its id inside the group. A shape can be in only one group
+
+```text
+api [API]
+
+group backend {
+  api
+  db [Orders]  @cylinder
+}
+```
 
 Shapes: `rect` `rounded` `ellipse` `diamond` `hexagon` `cylinder` `cloud` `actor` `document` `note` `text` `start` `end` `package` `component` `subprocess` `parallelogram`
 

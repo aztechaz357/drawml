@@ -104,7 +104,21 @@ npm install -g https://github.com/aztechaz357/drawml/releases/latest/download/dr
 | ER 図の表        | `id [名前] @table { … }`。[ER 図の表](#er-図の表)を参照                                                      |
 | ページ           | `=== 名前` の見出し。[複数ページ](#複数ページ)を参照                                                         |
 | 改行             | `\n`                                                                                                         |
+| `\` そのもの     | `\\`。例: `C:\\new`                                                                                          |
 | コメント         | 行頭の `#`                                                                                                   |
+
+- id には、日本語などの文字・数字・`_` と、途中の `-` を使えます。`-` は、先頭と末尾に置くことも、2 つ続けることもできません
+- グループの `[ラベル]` は省けます。`group backend { … }` と書くと、id の `backend` がラベルになります
+- 別の行で定義した図形は、グループの中に id だけを書いても入れられます。入れられるグループは 1 つだけです
+
+```text
+api [API]
+
+group backend {
+  api
+  db [注文]  @cylinder
+}
+```
 
 形: `rect` `rounded` `ellipse` `diamond` `hexagon` `cylinder` `cloud` `actor` `document` `note` `text` `start` `end` `package` `component` `subprocess` `parallelogram`
 
