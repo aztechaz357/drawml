@@ -13,6 +13,7 @@ import {
   PADDING,
   PAGE_ORIGIN,
 } from './layout';
+import { isLoose } from './model';
 import { hasFlag, styleValue, withoutStyles } from './style';
 import { isLocked, wire } from './wiring';
 
@@ -72,6 +73,7 @@ export function rearrange(file: DrawioFile): boolean {
   for (const [box, kids] of boxes) {
     const group = file.cells.get(box);
     const links = diagram.edges
+      .filter((e) => !isLoose(e))
       .map((e): Link => ({ source: lift(e.source, box), target: lift(e.target, box) }))
       .filter((l) => l.source !== l.target);
     const left = group ? PADDING : PAGE_ORIGIN;

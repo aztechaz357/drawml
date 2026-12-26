@@ -33,7 +33,7 @@ describe('図からテキストを作る', () => {
   });
 
   // @verifies SPEC-EXT-004
-  it('UT-EXT-04 ラベルのない図形も出す。つながっていない線は出さず、数を知らせる', () => {
+  it('UT-EXT-04 ラベルのない図形も出す。ほかの線につながる線は出さず、数を知らせる', () => {
     const r = extract(
       wrap(
         [
@@ -42,7 +42,7 @@ describe('図からテキストを作る', () => {
           box('image', '', [0, 0], 'shape=mxgraph.basic.star;html=1;'),
           box('junction', ''),
           line('e1', 'a', 'junction'),
-          line('e2', 'a', ''),
+          line('e2', 'a', 'e1'),
         ].join('\n'),
       ),
     );

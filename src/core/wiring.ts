@@ -221,7 +221,8 @@ export function isLocked(file: DrawioFile, from: Cell): boolean {
   return false;
 }
 
-function originOf(file: DrawioFile, edge: Cell): Point {
+/** 線の位置の基準になる点。 */
+export function originOf(file: DrawioFile, edge: Cell): Point {
   const parent = file.cells.get(edge.ref('parent') ?? '');
   return parent?.isVertex ? file.absolute(parent) : { x: 0, y: 0 };
 }

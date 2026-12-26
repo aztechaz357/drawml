@@ -38,6 +38,12 @@ requirements:
       - id: SPEC-PAT-022
         text: id を書き換えても、ラベルと所属が同じなら同じ図形とみなし（ラベルがなければ形も比べる）、位置・見た目・つながる線を残す。図の id は新しい名前に付け替える
         text_en: "If an id is changed but the label and parent stay the same, treat it as the same shape (without a label, the shape must match too). Keep its position, look and connected lines, and give the diagram the new id"
+      - id: SPEC-PAT-045
+        text: "id を ? に書き換えたら、線の端を、今見えているところに残して図形から外す。? のある行を足したら、つながっていない端を、ほかの図形や線になるべく重ならないところに置いて線を作る"
+        text_en: "When an id is changed to ?, detach that end of the line and leave it where it is drawn. When a line with ? is added, create the line with the unattached end placed clear of other shapes and lines where possible"
+      - id: SPEC-PAT-044
+        text: "? を id に書き換えたら、その行の線の端を図形につなぎ、見た目とラベルを残す。同じ書き方の行が並んでいても、ほかの線と取り違えない。ラベルや矢印を変えても、つながっていない端の位置は変えない。前回のテキストに書かれていなかった線は消さない"
+        text_en: "When ? is changed to an id, attach that end of the line to the shape and keep its look and labels. Do not mix it up with other lines written the same way. Changing the label or the arrow does not move an unattached end. Never delete lines that the previous text did not show"
       - id: SPEC-PAT-043
         text: "@package の付いたグループを、Draw.io の UML 2.5 のパレットと同じ、名前をタブに出すパッケージで作る。名前が収まるようにタブを広げ、中の図形と重ねない。ほかのグループや図形から変えても、色と中の図形のページ上の位置を残す。図ですでに中身のあるパッケージの見た目は変えない"
         text_en: "Create a group with @package as the package in the UML 2.5 palette of Draw.io, with its name in the tab. Widen the tab to fit the name, and keep it clear of the shapes inside. When changing another group or shape into one, keep its colors and the place of the shapes inside on the page. Do not change the look of a package that already has shapes inside in the diagram"

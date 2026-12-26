@@ -62,6 +62,9 @@ requirements:
       - id: SPEC-DSL-019
         text: "中に図形を入れた UML のパッケージを「group sales [販売] @package { … }」で書く。group に付けられる形は package だけで、ほかの形は書き間違いとして知らせる"
         text_en: "Write a UML package with shapes inside as group sales [Sales] @package { … }. A group can have no other shape, and one is reported as a mistake"
+      - id: SPEC-DSL-021
+        text: "矢印の、どの図形にもつながっていない端を ? と書く。? は id ではないので、定義しなくてよく、ほかの場所には書けない。インターフェースの接続には使えない"
+        text_en: "Write ? for an end of an arrow that is not attached to any shape. It is not an id, so it needs no definition and cannot be written anywhere else. Interface connections cannot have it"
       - id: SPEC-DSL-020
         text: "頼まれたときは、字下げとラベルの桁をそろえる。形と矢印の桁は、そろえて書いてあるところだけをそろえ、ほかは詰める。桁は空行までのまとまりごとにそろえる。ラベルの外の空白だけを変え、書き間違いのある行はそのまま残す。{ と } が合わないページは、字下げを変えない。続けて整形しても結果は同じになる"
         text_en: "On request, line up the indentation and the labels. Line up shapes and arrows only where they already were, and close up the rest. Align lines in blocks separated by blank lines. Change only spaces outside labels, and leave lines with mistakes as they are. Keep the indentation of a page whose braces do not match. Formatting again gives the same result"

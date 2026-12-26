@@ -19,7 +19,7 @@ UT-DSL-13: Empty diagram
 UT-EXT-01: Creates the same text from compressed and uncompressed files
 UT-EXT-02: Reads a file with only an mxGraphModel
 UT-EXT-03: Does not change the diagram if every id is already readable
-UT-EXT-04: Shows shapes without a label, leaves out unconnected lines, and reports how many
+UT-EXT-04: "Shapes without a label are shown, and lines attached to other lines are left out and counted"
 UT-EXT-05: Replaces unreadable ids and updates parent and arrow references
 UT-EXT-06: Replaced ids do not clash with existing ids
 UT-EXT-07: { en: Shapes wrapped in UserObject or object, ja: UserObject・object で包まれた図形 }
@@ -376,3 +376,14 @@ SIT-38: "The list of requirements opens without changing or saving anything, and
 SIT-39: "Selecting a requirement in the list goes to its line, and running the command again updates the list"
 SIT-40: "In Draw.io, shapes are inside a package written as text, and moving its frame moves them too"
 SIT-41: "Format Document lines up the text, and the diagram does not change when it is saved"
+SIT-42: "An unattached line shows as ? in the text, attaching it there shows in an open Draw.io editor, and a line left behind there becomes ?"
+UT-LSE-01: "Unattached ends are written as ?, one line each, and saving without changes keeps every character"
+UT-LSE-02: "? is only allowed at the ends of an arrow, and not in interface connections"
+UT-LSE-03: "Deleting one of several identical lines deletes only one line in the diagram"
+UT-LSE-04: "Replacing ? with an id attaches the line on that row, keeping its look and label"
+UT-LSE-05: "Changing the label or the arrow does not move an unattached end"
+UT-LSE-06: "Replacing an id with ? detaches the end where it is drawn"
+UT-LSE-07: "Adding rows with ? creates lines clear of other shapes"
+UT-LSE-08: "Attaching an end in the diagram turns ? into the id, and detaching it turns the id into ?"
+UT-LSE-09: "Saving text from an earlier version keeps the lines it does not show, and adds rows for them"
+UT-LSE-10: "? is not treated as an id, ids are still suggested on it, and its row finds the line in the diagram"
