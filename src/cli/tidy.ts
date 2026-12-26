@@ -1,8 +1,9 @@
-import { writeFileSync } from 'node:fs';
+import { DIAGRAM, TEXT } from '../core/files';
 import { t } from '../core/messages';
 import { pageNames, rearrangeBook, rerouteBook } from '../core/pages';
+import { rawOf, read, write, xmlOf } from './figure';
 import type { Memory } from './memory';
-import { BOM, DIAGRAM, diagramOf, read, TEXT, withoutBom } from './sync';
+import { diagramOf } from './sync';
 
 /** 図そのものか、テキストと同じ名前の図。どちらでもないか、図がなければ例外。 */
 export function figureOf(file: string): string {
@@ -39,7 +40,7 @@ export const arrangeFile = (diagram: string, page: number, memory: Memory): bool
  */
 // @trace SPEC-CLI-012
 export function choosePage(diagram: string, wanted?: string): { page?: number; names: string[] } {
-  const names = pageNames(withoutBom(read(diagram) ?? ''));
+  const names = pageNames(xmlOf(diagram, read(diagram) ?? ''));
   if (wanted === undefined) return names.length > 1 ? { names } : { page: 0, names };
   const found = names.flatMap((name, i) => (name === wanted ? [i] : []));
   if (found.length === 1) return { page: found[0], names };
@@ -54,7 +55,7 @@ export function undoFile(diagram: string, memory: Memory): void {
   const before = memory.before(diagram);
   if (!before) throw new Error(t().nothingToUndo(diagram));
   if (!before.isFor(read(diagram) ?? '')) throw new Error(t().cannotUndo(diagram));
-  writeFileSync(diagram, before.source);
+  write(diagram, before.source);
   memory.forget(diagram);
 }
 
@@ -64,14 +65,14 @@ function change(diagram: string, memory: Memory, edit: (source: string) => strin
   for (let i = 0; i < 10; i++) {
     const raw = read(diagram);
     if (raw === undefined) throw new Error(t().notFound(diagram));
-    const source = withoutBom(raw);
+    const source = xmlOf(diagram, raw);
     const xml = edit(source);
     if (xml === source) return false;
+    const after = rawOf(diagram, raw, xml);
     if (read(diagram) !== raw) continue;
-    const after = raw.startsWith(BOM) ? BOM + xml : xml;
     // 先に覚える。書いた後に止まっても、戻せるようにするため
     memory.keep(diagram, raw, after);
-    writeFileSync(diagram, after);
+    write(diagram, after);
     return true;
   }
   throw new Error(t().keepsChanging(diagram));

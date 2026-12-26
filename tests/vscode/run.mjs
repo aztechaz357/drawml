@@ -1,5 +1,6 @@
 // 本物の VS Code を起動して拡張機能を確かめる。
 // DRAWIO_EXTENSION に Draw.io 拡張機能のフォルダを渡すと、一緒に動かすテストもする。
+// DRAWIO_APP に Draw.io のデスクトップアプリの場所も渡すと、絵を描き直すテストもする。
 // VSCODE_PATH があればそれを使い、なければ検証用の VS Code をダウンロードする。
 import { cpSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';

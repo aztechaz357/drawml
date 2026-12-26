@@ -2,7 +2,7 @@
   "name": "drawml",
   "displayName": "drawml",
   "description": "%description%",
-  "version": "0.40.0",
+  "version": "0.41.0",
   "preview": true,
   "publisher": "aztechaz357",
   "icon": "docs/images/icon.png",
@@ -87,6 +87,12 @@
           "type": "boolean",
           "default": true,
           "description": "%config.makeRoom%"
+        },
+        "drawml.drawioPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "%config.drawioPath%"
         }
       }
     },
@@ -123,14 +129,14 @@
       "explorer/context": [
         {
           "command": "drawml.extract",
-          "when": "resourceExtname =~ /^\\.(drawio|dio)$/",
+          "when": "resourceFilename =~ /\\.(drawio|dio|drawio\\.svg|drawio\\.png)$/",
           "group": "navigation@50"
         }
       ],
       "editor/title": [
         {
           "command": "drawml.extract",
-          "when": "resourceExtname =~ /^\\.(drawio|dio)$/",
+          "when": "resourceFilename =~ /\\.(drawio|dio|drawio\\.svg|drawio\\.png)$/",
           "group": "navigation"
         },
         {
@@ -140,12 +146,12 @@
         },
         {
           "command": "drawml.reroute",
-          "when": "resourceExtname =~ /^\\.(drawml|drawio|dio)$/",
+          "when": "resourceFilename =~ /\\.(drawml|drawio|dio|drawio\\.svg|drawio\\.png)$/",
           "group": "1_drawml"
         },
         {
           "command": "drawml.rearrange",
-          "when": "resourceExtname =~ /^\\.(drawml|drawio|dio)$/",
+          "when": "resourceFilename =~ /\\.(drawml|drawio|dio|drawio\\.svg|drawio\\.png)$/",
           "group": "1_drawml"
         },
         {

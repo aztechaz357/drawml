@@ -99,6 +99,21 @@ const en = {
   noRoot: 'The diagram has no content (no root element)',
   cannotInflate: 'Cannot decompress the diagram',
 
+  // 図のデータを持つ画像
+  noFigureIn: (file: string) =>
+    `${file} has no Draw.io diagram inside, only a picture. Export it from Draw.io again with "Include a copy of my diagram"`,
+  needApp:
+    'Updating an SVG or PNG diagram needs the Draw.io desktop app to redraw the picture, and it was not found. Nothing was written. Install it, or set where it is (setting drawml.drawioPath, or DRAWML_DRAWIO for the command)',
+  noAppAt: (path: string) =>
+    `There is no Draw.io app at ${path}. Nothing was written. Check the setting drawml.drawioPath, or DRAWML_DRAWIO for the command`,
+  cannotDraw: (reason: string) =>
+    `The Draw.io app could not redraw the picture, so nothing was written: ${reason}`,
+  drawing: 'drawml: Redrawing the picture',
+  unsavedPicture: (file: string) =>
+    `${file} has unsaved changes in the Draw.io editor, so it was not updated. Save it, and both changes will be combined`,
+  otherDiagram: (file: string, used: string) =>
+    `The text would be synced with ${used}, not ${file}. Move or rename one of them first`,
+
   // テキスト → 図
   idOfEdge: (id: string) =>
     `"${id}" was not added: a connector in the diagram already uses this id`,
@@ -147,11 +162,12 @@ const en = {
   errorsNotPulled: 'The text has errors, so changes in the diagram were not applied to it',
   updated: (file: string) => `Updated ${file}`,
   noChanges: 'No changes to the diagram',
-  openDiagramFirst: 'Open a .drawio file, or right-click one in the Explorer',
+  openDiagramFirst:
+    'Open a .drawio, .drawio.svg or .drawio.png file, or right-click one in the Explorer',
   confirmRecreate: (file: string) =>
     `Recreate ${file} from the diagram? Comments in it will be lost.`,
   recreate: 'Recreate',
-  openEitherFirst: 'Open a .drawml or .drawio file first',
+  openEitherFirst: 'Open a .drawml file or a diagram first',
   rerouted: (n: number) => `Rerouted ${count(n, 'arrow')} around shapes`,
   notRerouted: (n: number) =>
     `${count(n, 'arrow')} still ${n === 1 ? 'crosses' : 'cross'} a shape: there is no way around, or the line is curved or of a type that cannot be rerouted`,
@@ -179,6 +195,7 @@ const en = {
   // コマンドライン
   usage: `Usage:
   drawml extract <file.drawio>...   Create text (.drawml) from diagrams
+                                    (.drawio.svg and .drawio.png also work)
   drawml apply <file.drawml>...     Sync text and diagrams: bring in edits made in
                                     Draw.io, then write edits made in the text
   drawml watch [file or folder]...  Do the same each time a file is saved
@@ -203,13 +220,14 @@ Options:
   noFiles: (command: string) => `Name the files, as in: drawml ${command} <file>`,
   wrongOption: (option: string, command: string) =>
     `${option} cannot be used with drawml ${command}`,
-  needEither: (file: string) => `${file} is not a .drawio, .dio or .drawml file`,
+  needEither: (file: string) =>
+    `${file} is not a .drawio, .dio, .drawio.svg, .drawio.png or .drawml file`,
   choosePage: (wanted?: string) =>
     `${wanted === undefined ? 'There are two or more pages' : `"${wanted}" does not name one page`}. Choose one with --page, by name or number`,
   howToUndo: (file: string) => `To undo: drawml undo "${file}"`,
   undone: (file: string) => `Restored ${file}`,
   nothingToUndo: (file: string) => `There is no reroute or arrange to undo for ${file}`,
-  needDiagram: (file: string) => `${file} is not a .drawio or .dio file`,
+  needDiagram: (file: string) => `${file} is not a .drawio, .dio, .drawio.svg or .drawio.png file`,
   needText: (file: string) => `${file} is not a .drawml file`,
   notFound: (file: string) => `${file} does not exist`,
   textExists: (file: string) =>
@@ -283,6 +301,20 @@ const ja: typeof en = {
   noRoot: '図の中身（root）がありません',
   cannotInflate: '圧縮された図を展開できません',
 
+  noFigureIn: (file) =>
+    `${file} は絵だけで、中に Draw.io の図がありません。Draw.io で「ダイアグラムのコピーを含める」を選んで、書き出し直してください`,
+  needApp:
+    'SVG や PNG の図を書き換えるには、絵を描き直すために Draw.io のデスクトップアプリが要りますが、見つかりません。何も書き換えていません。アプリを入れるか、場所を指定してください（設定 drawml.drawioPath、コマンドでは環境変数 DRAWML_DRAWIO）',
+  noAppAt: (path) =>
+    `${path} に Draw.io のアプリがありません。何も書き換えていません。設定 drawml.drawioPath（コマンドでは環境変数 DRAWML_DRAWIO）を確かめてください`,
+  cannotDraw: (reason) =>
+    `Draw.io のアプリで絵を描き直せなかったため、何も書き換えていません: ${reason}`,
+  drawing: 'drawml: 絵を描き直しています',
+  unsavedPicture: (file) =>
+    `${file} は Draw.io の画面に保存前の変更があるため、書き換えていません。図を保存すると、両方の変更を合わせます`,
+  otherDiagram: (file, used) =>
+    `テキストは ${file} ではなく ${used} とそろいます。先に、どちらかを移すか名前を変えてください`,
+
   idOfEdge: (id) => `「${id}」は図の中で線の id に使われているため、反映しませんでした`,
   cardConflict: (id) =>
     `「${id}」を安全に反映できません。図の中の、この図形と部品を確認してください`,
@@ -320,10 +352,11 @@ const ja: typeof en = {
   errorsNotPulled: '書き間違いがあるため、図の変更を取り込んでいません',
   updated: (file) => `${file} を更新しました`,
   noChanges: '図に変更はありません',
-  openDiagramFirst: '.drawio を開くか、エクスプローラーで右クリックして実行してください',
+  openDiagramFirst:
+    '.drawio・.drawio.svg・.drawio.png を開くか、エクスプローラーで右クリックして実行してください',
   confirmRecreate: (file) => `${file} を図の内容で作り直しますか？ 書いたコメントは消えます。`,
   recreate: '作り直す',
-  openEitherFirst: '.drawml か .drawio を開いてから実行してください',
+  openEitherFirst: '.drawml か図を開いてから実行してください',
   rerouted: (n) => `矢印 ${n} 本を、図形を避けて引き直しました`,
   notRerouted: (n) =>
     `図形の上を通る矢印が ${n} 本残っています。避けて通れるところがないか、曲線など引き直せない種類の線です`,
@@ -350,6 +383,7 @@ const ja: typeof en = {
 
   usage: `使い方:
   drawml extract <file.drawio>...     図からテキスト（.drawml）を作る
+                                      （.drawio.svg・.drawio.png も使える）
   drawml apply <file.drawml>...       テキストと図をそろえる。Draw.io での変更を
                                       取り込んでから、テキストの変更を図に書く
   drawml watch [ファイルかフォルダ]...  保存するたびに、同じことをする
@@ -372,13 +406,15 @@ const ja: typeof en = {
   unknownCommand: (name) => `「${name}」というコマンドはありません`,
   noFiles: (command) => `ファイルを指定してください（例: drawml ${command} <ファイル>）`,
   wrongOption: (option, command) => `${option} は、drawml ${command} では使えません`,
-  needEither: (file) => `${file} は .drawio・.dio・.drawml のファイルではありません`,
+  needEither: (file) =>
+    `${file} は .drawio・.dio・.drawio.svg・.drawio.png・.drawml のファイルではありません`,
   choosePage: (wanted) =>
     `${wanted === undefined ? 'ページが 2 つ以上あります' : `「${wanted}」ではページが 1 つに決まりません`}。--page に名前か番号を書いてください`,
   howToUndo: (file) => `元に戻すには: drawml undo "${file}"`,
   undone: (file) => `${file} を元に戻しました`,
   nothingToUndo: (file) => `${file} に、元に戻せる引き直しや並べ直しはありません`,
-  needDiagram: (file) => `${file} は、.drawio・.dio のファイルではありません`,
+  needDiagram: (file) =>
+    `${file} は、.drawio・.dio・.drawio.svg・.drawio.png のファイルではありません`,
   needText: (file) => `${file} は、.drawml のファイルではありません`,
   notFound: (file) => `${file} がありません`,
   textExists: (file) =>

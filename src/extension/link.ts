@@ -1,9 +1,13 @@
 import { randomUUID } from 'node:crypto';
+import { readFileSync, statSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import * as vscode from 'vscode';
+import { DIAGRAM } from '../core/files';
 import { cellsAt, findLinks, type Link, linesOf } from '../core/links';
-import { DIAGRAM, sibling } from './files';
+import { pictureOf } from '../core/picture';
+import { xmlOf } from './figure';
+import { sibling } from './files';
 import { type Marks, type Picked, pluginCode } from './screen';
 
 const MAX_BODY = 1_000_000;
@@ -224,19 +228,30 @@ export class SelectionLink implements vscode.Disposable {
   private links(figure: vscode.Uri): Link[] {
     const docOf = (uri: vscode.Uri) =>
       vscode.workspace.textDocuments.find((d) => d.uri.toString() === uri.toString());
-    const [source, text] = [docOf(figure), docOf(sibling(figure, '.drawml'))];
+    const doc = docOf(figure);
+    const source = doc ? { version: doc.version, read: () => doc.getText() } : pngOf(figure);
+    const text = docOf(sibling(figure, '.drawml'));
     if (!source || !text) return [];
-    const key = source.uri.toString();
+    const key = figure.toString();
     const version = `${source.version} ${text.version}`;
     const known = this.found.get(key);
     if (known?.version === version) return known.links;
     let links: Link[] = [];
     try {
-      links = findLinks(source.getText(), text.getText());
+      links = findLinks(xmlOf(figure, source.read()), text.getText());
     } catch {
       // 読めない図とは連動しない。理由は、保存したときに知らせる
     }
     this.found.set(key, { version, links });
     return links;
   }
+}
+
+/** PNG は文字のファイルとして開かれないので、ディスクから読む。 */
+function pngOf(uri: vscode.Uri): { version: number; read(): string } | undefined {
+  const picture = pictureOf(uri.path);
+  if (picture?.format !== 'png' || uri.scheme !== 'file') return undefined;
+  const version = statSync(uri.fsPath, { throwIfNoEntry: false })?.mtimeMs;
+  if (version === undefined) return undefined;
+  return { version, read: () => readFileSync(uri.fsPath, picture.encoding) };
 }

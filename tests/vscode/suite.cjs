@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const { existsSync, readFileSync, writeFileSync } = require('node:fs');
 const { join } = require('node:path');
+const { crc32, deflateRawSync } = require('node:zlib');
 const vscode = require('vscode');
 
 const folder = () => vscode.workspace.workspaceFolders[0].uri.fsPath;
@@ -123,6 +124,40 @@ async function openedDrawio() {
   const type = (text) => send('Input.insertText', { text });
   return { find, count, pathsOf, click, key, type, close };
 }
+
+const FIGURE = `<mxfile><diagram name="Page-1" id="p1"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+<mxCell id="web" value="Web" style="html=1;" parent="1" vertex="1"><mxGeometry width="120" height="60" as="geometry"/></mxCell>
+<mxCell id="db" value="DB" style="html=1;" parent="1" vertex="1"><mxGeometry x="300" width="120" height="60" as="geometry"/></mxCell>
+</root></mxGraphModel></diagram></mxfile>`;
+
+/** 図のデータを中に持つ SVG。 */
+const svgOf = (xml) => {
+  const names = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\n': '&#10;' };
+  const content = xml.replace(/[&<>"\n]/g, (c) => names[c]);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="420px" height="60px" content="${content}"><g><text>old</text></g></svg>`;
+};
+/** 図のデータを中に持つ、1 x 1 の PNG。 */
+const pngOf = (xml) => {
+  const chunk = (type, data) => {
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const [size, sum] = [Buffer.alloc(4), Buffer.alloc(4)];
+    size.writeUInt32BE(data.length);
+    sum.writeUInt32BE(crc32(body));
+    return Buffer.concat([size, body, sum]);
+  };
+  const packed = deflateRawSync(encodeURIComponent(xml));
+  return Buffer.concat([
+    Buffer.from('\x89PNG\r\n\x1a\n', 'latin1'),
+    chunk('IHDR', Buffer.from([0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0, 0, 0])),
+    chunk('zTXt', Buffer.concat([Buffer.from('mxfile\0\0'), packed])),
+    chunk('IDAT', Buffer.from('789c63f8ffff3f0005fe02fe', 'hex')),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+};
+const setApp = (path) =>
+  vscode.workspace
+    .getConfiguration('drawml')
+    .update('drawioPath', path, vscode.ConfigurationTarget.Global);
 
 const tests = {
   // @verifies SPEC-VSC-002
@@ -329,6 +364,33 @@ const tests = {
       assert.equal(doc.getText(), saved);
     } finally {
       await settings.update('formatOnSave', undefined, vscode.ConfigurationTarget.Global);
+    }
+  },
+
+  // @verifies SPEC-PIC-001 SPEC-PIC-002 SPEC-PIC-004 SPEC-PIC-005
+  async 'SIT-46 .drawio.svg と .drawio.png からテキストを作れ、アプリがなければ書き換えない'() {
+    await setApp(path('no-app.exe'));
+    try {
+      const files = {
+        'pic1.drawio.svg': Buffer.from(svgOf(FIGURE)),
+        'pic2.drawio.png': pngOf(FIGURE),
+      };
+      for (const [name, raw] of Object.entries(files)) {
+        const text = name.replace('.drawio.svg', '.drawml').replace('.drawio.png', '.drawml');
+        writeFileSync(path(name), raw);
+        await vscode.commands.executeCommand('drawml.extract', vscode.Uri.file(path(name)));
+        const doc = await open(text);
+        assert.match(doc.getText(), /^web \[Web\]\r?\ndb {2}\[DB\]/);
+        await replace(doc, '[DB]', '[Aurora]');
+        await doc.save();
+        await new Promise((r) => setTimeout(r, 1000));
+        assert.ok(readFileSync(path(name)).equals(raw), name);
+        assert.ok(!existsSync(path(text.replace('.drawml', '.drawio'))), '別の図を作らない');
+        await screenshot(`picture-${name}.png`);
+      }
+    } finally {
+      await setApp(undefined);
+      await vscode.commands.executeCommand('notifications.clearAll');
     }
   },
 
@@ -580,7 +642,8 @@ tests['SIT-21 テキストの選択が図の画面に届き、画面での選択
   const figure = await vscode.workspace.openTextDocument(path('link.drawio'));
   const saved = read('link.drawio');
 
-  assert.deepEqual(await pluginsOf(vscode.Uri.file(path('x.drawio.svg'))), []);
+  assert.deepEqual(await pluginsOf(vscode.Uri.file(path('x.svg'))), []);
+  assert.equal((await pluginsOf(vscode.Uri.file(path('x.drawio.svg')))).length, 1);
   const { marks, shows, pick, close } = await connectAsScreen(figure.uri);
   // 合言葉がなければ断る
   assert.equal((await fetch(marks.replace(/token=[^&]*/, 'token=x'))).status, 403);
@@ -1793,6 +1856,116 @@ if (process.env.DRAWIO_EXTENSION) {
     assert.equal(doc.getText(), text);
     screen.close();
   };
+
+  // DRAWIO_APP に Draw.io のアプリの場所を渡したときだけ、本物で絵を描き直す
+  if (process.env.DRAWIO_APP) {
+    const tabOf = (uri) =>
+      vscode.window.tabGroups.all
+        .flatMap((g) => g.tabs)
+        .find((t) => t.input?.uri?.toString() === uri.toString());
+    const start = async (name, raw, type) => {
+      await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+      await vscode.commands.executeCommand('notifications.clearAll');
+      await setApp(process.env.DRAWIO_APP);
+      writeFileSync(path(name), raw);
+      const uri = vscode.Uri.file(path(name));
+      await vscode.commands.executeCommand('drawml.extract', uri);
+      const text = name.replace(/\.drawio\..*/, '.drawml');
+      await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+      const doc = await open(text);
+      const beside = vscode.ViewColumn.Beside;
+      await vscode.commands.executeCommand('vscode.openWith', uri, type, {
+        viewColumn: beside,
+        preserveFocus: true,
+      });
+      await new Promise((r) => setTimeout(r, 6000)); // 画面の読み込みを待つ
+      return { doc, uri };
+    };
+    /** 描き直しには数秒かかる。 */
+    const settle = async (check, what) => {
+      for (let i = 0; i < 4; i++) {
+        if (await check()) return;
+        await until(check, what).catch(() => {});
+      }
+      assert.ok(await check(), what);
+    };
+
+    // @verifies SPEC-PIC-001 SPEC-PIC-002 SPEC-PIC-003
+    tests[
+      'SIT-47 SVG の図をテキストで直すと、データ・絵・Draw.io の画面がそろい、画面での編集も入る'
+    ] = async () => {
+      const name = 'live1.drawio.svg';
+      const { doc, uri } = await start(name, svgOf(FIGURE), 'hediet.vscode-drawio-text');
+      const drawn = () => read(name).replace(/ content="[^"]*"/, '');
+      await replace(doc, '[DB]', '[Aurora]');
+      await doc.save();
+      await settle(() => drawn().includes('Aurora'), '絵が変わる');
+      assert.match(read(name), /content="[^"]*Aurora/);
+      assert.ok(!drawn().includes('old'));
+      const screen = await openedDrawio();
+      await until(() => screen.find('Aurora'), '画面に出る');
+      await new Promise((r) => setTimeout(r, 2000));
+      assert.ok(drawn().includes('Aurora') && !doc.isDirty, '書き戻されない');
+      await screenshot('picture-svg.png');
+
+      await screen.click(await screen.find('Web'), 2);
+      await screen.type('Site');
+      await screen.key('Escape', 27);
+      const figure = await vscode.workspace.openTextDocument(uri);
+      await until(() => figure.isDirty, '画面での編集が図に入る');
+      await figure.save();
+      await until(() => doc.getText().includes('[Site]') && !doc.isDirty, 'テキストに入る');
+      assert.ok(drawn().includes('Site') && drawn().includes('Aurora'));
+      screen.close();
+      await setApp(undefined);
+    };
+
+    // @verifies SPEC-PIC-002 SPEC-PIC-006
+    tests['SIT-48 PNG の図を開いたままテキストで直すと開き直し、画面に保存前の変更があれば待つ'] =
+      async () => {
+        const name = 'live2.drawio.png';
+        const { doc, uri } = await start(name, pngOf(FIGURE), 'hediet.vscode-drawio');
+        const size = () => readFileSync(path(name)).length;
+        const first = size();
+        const column = tabOf(uri).group.viewColumn;
+        await replace(doc, '[DB]', '[Aurora]');
+        await doc.save();
+        await settle(() => size() !== first && tabOf(uri), '図が変わり、開き直す');
+        await new Promise((r) => setTimeout(r, 6000));
+        assert.equal(tabOf(uri).group.viewColumn, column);
+        assert.equal(vscode.window.activeTextEditor?.document, doc, 'カーソルはテキストのまま');
+        const screen = await openedDrawio();
+        assert.ok(await screen.find('Aurora'), '画面に出る');
+        await screenshot('picture-png-1.png');
+
+        await screen.click(await screen.find('Web'), 2);
+        await screen.type('Site');
+        await screen.key('Escape', 27);
+        await until(() => tabOf(uri).isDirty, '画面で編集中');
+        const before = readFileSync(path(name));
+        await vscode.window.showTextDocument(doc, vscode.ViewColumn.One);
+        await replace(doc, '[Aurora]', '[Redis]');
+        await doc.save();
+        await new Promise((r) => setTimeout(r, 5000));
+        assert.ok(readFileSync(path(name)).equals(before), '保存前の変更があれば書かない');
+        assert.ok(tabOf(uri).isDirty);
+        await screenshot('picture-png-2.png');
+        screen.close();
+
+        await vscode.workspace.saveAll();
+        await vscode.commands.executeCommand('vscode.open', uri, { viewColumn: column });
+        await vscode.commands.executeCommand('workbench.action.files.save');
+        await settle(() => doc.getText().includes('[Site]'), 'テキストに入る');
+        assert.match(doc.getText(), /\[Redis\]/);
+        await new Promise((r) => setTimeout(r, 12000)); // 描き直しと、画面の読み込みを待つ
+        const again = await openedDrawio();
+        assert.ok((await again.find('Site')) && (await again.find('Redis')), '両方が残る');
+        assert.equal(tabOf(uri).isDirty, false);
+        await screenshot('picture-png-3.png');
+        again.close();
+        await setApp(undefined);
+      };
+  }
 }
 
 exports.run = async () => {

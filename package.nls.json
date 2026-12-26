@@ -6,5 +6,6 @@
   "command.rearrange": "Rearrange Shapes on This Page",
   "command.listRequirements": "List Requirements",
   "config.linkSelection": "Link the selection between the text and an open Draw.io editor. After turning this on, reopen any diagram that was opened while it was off.",
-  "config.makeRoom": "When rows added to a class or a table make it overlap the shapes below, move those shapes down. When off, they stay where they are."
+  "config.makeRoom": "When rows added to a class or a table make it overlap the shapes below, move those shapes down. When off, they stay where they are.",
+  "config.drawioPath": "Where the Draw.io desktop app is (the program file). It is needed to redraw the picture when a .drawio.svg or .drawio.png diagram is updated. Leave it empty to look in the usual places."
 }
