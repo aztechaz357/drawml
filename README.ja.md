@@ -367,6 +367,8 @@ git tag v1.2.3
 git push origin v1.2.3
 ```
 
+公開用の鍵は保存しません。鍵の管理と、困ったときの復帰の手順は、[鍵の管理と復帰](docs/operations/keys.ja.md)にあります。
+
 ## ライセンス
 
 [MIT](LICENSE)

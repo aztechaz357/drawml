@@ -368,6 +368,8 @@ git tag v1.2.3
 git push origin v1.2.3
 ```
 
+No publishing key is stored. For managing keys and recovering from problems, see [Managing and recovering keys](docs/operations/keys.md).
+
 ## License
 
 [MIT](LICENSE)
