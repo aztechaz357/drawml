@@ -93,10 +93,14 @@ npm install -g https://github.com/aztechaz357/drawml/releases/latest/download/dr
 | `drawml apply foo.drawml`   | Brings changes in the diagram into the text, then writes changes in the text to the diagram. Creates the diagram if there is none |
 | `drawml watch [folder]`     | Does the same as `apply` each time either side is saved                                                                           |
 | `drawml check [folder]`     | Reports errors in the text and differences from the diagrams. Changes nothing                                                     |
+| `drawml reroute foo.drawio` | Reroutes only the arrows that cross a shape                                                                                       |
+| `drawml arrange foo.drawio` | Lays out the shapes of one page again. If there are two or more pages, choose one with `--page "Overview"`, or by number          |
+| `drawml undo foo.drawio`    | Undoes the last `reroute` or `arrange`                                                                                            |
 
 - If the text has errors, it shows where, as in `foo.drawml:3:8: …`, changes nothing and exits with code 1
 - `apply` and `watch` move shapes down to make room. Add `--no-make-room` to keep them in place
-- The text as of the last sync is remembered in your own folder: `%LOCALAPPDATA%\drawml` on Windows, `~/Library/Application Support/drawml` on macOS and `~/.local/state/drawml` on Linux. Set `DRAWML_STATE_DIR` to change it
+- `reroute`, `arrange` and `undo` also accept `foo.drawml` in place of `foo.drawio`. The results are the same as with the VS Code commands. Only the last change can be undone, and only if the diagram has not changed since
+- The text as of the last sync, and the diagram that `undo` restores, are kept in your own folder: `%LOCALAPPDATA%\drawml` on Windows, `~/Library/Application Support/drawml` on macOS and `~/.local/state/drawml` on Linux. Set `DRAWML_STATE_DIR` to change it
 - When the previous text is unknown, such as right after cloning, `apply` uses what the text says and deletes nothing from the diagram. If you want lines you delete from the text to disappear from the diagram too, run `drawml apply` once **before editing**
 - In a folder where you use the VS Code extension, you do not need `watch`: the extension syncs on every save
 

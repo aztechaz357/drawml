@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.40.0 (2026-12-26)
+
+- Tidy diagrams without VS Code: `drawml reroute` reroutes arrows that cross a shape, and `drawml arrange` lays out the shapes of one page again. Choose the page with `--page` if there are several
+- `drawml undo` restores the diagram as it was before the last `reroute` or `arrange`
+
 ## 0.39.0 (2026-12-26)
 
 - Arrows between tables can name the columns they are attached to: `orders.user_id 0..*--1 users.id`. Lines attached to a column in Draw.io appear like this, and changing the column in the text moves only that end. Completion, Go to Definition and Rename Symbol work on columns too

@@ -3,6 +3,7 @@ import { parseArgs } from 'node:util';
 import { t } from '../core/messages';
 import { Memory } from './memory';
 import { checkFile, extractFile, type Outcome, syncFile, textOf } from './sync';
+import { arrangeFile, choosePage, figureOf, rerouteFile, undoFile } from './tidy';
 import { textsIn, Watcher } from './watch';
 
 export interface Io {
@@ -14,7 +15,7 @@ export interface Io {
   stopped?: Promise<void>;
 }
 
-const COMMANDS = ['extract', 'apply', 'watch', 'check'];
+const COMMANDS = ['extract', 'apply', 'watch', 'check', 'reroute', 'arrange', 'undo'];
 /** ファイルを省くと、今のフォルダに働くもの。 */
 const FOLDER_COMMANDS = ['watch', 'check'];
 
@@ -50,12 +51,24 @@ export async function run(argv: string[], io: Io): Promise<number> {
   if (values['no-make-room'] && !['apply', 'watch'].includes(command)) {
     return misused(t().wrongOption('--no-make-room', command));
   }
+  if (values.page !== undefined && command !== 'arrange') {
+    return misused(t().wrongOption('--page', command));
+  }
   if (files.length === 0 && !FOLDER_COMMANDS.includes(command))
     return misused(t().noFiles(command));
 
   if (command === 'check') return check(io, files.length > 0 ? files : ['.']);
 
   const memory = io.memory ?? new Memory();
+  if (command === 'arrange') return arrange(io, files, memory, values.page);
+  if (command === 'reroute' || command === 'undo') {
+    return each(io, files, (file) => {
+      const diagram = figureOf(file);
+      if (command === 'reroute') return reroute(io, diagram, memory);
+      undoFile(diagram, memory);
+      io.out(t().undone(diagram));
+    });
+  }
   const makeRoom = !values['no-make-room'];
   const failed = (e: unknown) => io.error(`drawml: ${(e as Error).message}`);
   if (command === 'watch') {
@@ -76,22 +89,62 @@ export async function run(argv: string[], io: Io): Promise<number> {
     watcher.close();
     return 0;
   }
+  return each(io, files, (file) => {
+    const outcome =
+      command === 'extract'
+        ? extractFile(file, memory, values.force)
+        : syncFile(file, memory, { makeRoom });
+    show(io, file, outcome, t().upToDate(file));
+    return outcome.errors.length === 0;
+  });
+}
+
+/** ファイルごとに行う。1 つが失敗しても、残りは続ける。false が返るか例外なら、終了コードは 1。 */
+function each(io: Io, files: string[], work: (file: string) => unknown): number {
   let code = 0;
   for (const file of files) {
-    // 1 つが失敗しても、残りは続ける
     try {
-      const outcome =
-        command === 'extract'
-          ? extractFile(file, memory, values.force)
-          : syncFile(file, memory, { makeRoom });
-      show(io, file, outcome, t().upToDate(file));
-      if (outcome.errors.length > 0) code = 1;
+      if (work(file) === false) code = 1;
     } catch (e) {
-      failed(e);
+      io.error(`drawml: ${(e as Error).message}`);
       code = 1;
     }
   }
   return code;
+}
+
+function reroute(io: Io, diagram: string, memory: Memory): void {
+  const { moved, left } = rerouteFile(diagram, memory);
+  if (moved > 0) {
+    io.out(`${diagram}: ${t().rerouted(moved)}`);
+    io.out(t().howToUndo(diagram));
+  } else if (left === 0) io.out(`${diagram}: ${t().nothingToReroute}`);
+  if (left > 0) io.error(`drawml: ${diagram}: ${t().notRerouted(left)}`);
+}
+
+/** どのファイルのページも決まってから、並べ直す。決まらないものがあれば、何も書かずに 2 を返す。 */
+// @trace SPEC-CLI-012
+function arrange(io: Io, files: string[], memory: Memory, wanted?: string): number {
+  const pages = new Map<string, number>();
+  let isUnclear = false;
+  const code = each(io, files, (file) => {
+    const diagram = figureOf(file);
+    const { page, names } = choosePage(diagram, wanted);
+    if (page !== undefined) {
+      pages.set(diagram, page);
+      return;
+    }
+    isUnclear = true;
+    io.error(`drawml: ${diagram}: ${t().choosePage(wanted)}`);
+    for (const [i, name] of names.entries()) io.error(`  ${i + 1}: ${name}`);
+  });
+  if (isUnclear) return 2;
+  const arranged = each(io, [...pages.keys()], (diagram) => {
+    const isChanged = arrangeFile(diagram, pages.get(diagram) ?? 0, memory);
+    io.out(`${diagram}: ${isChanged ? t().rearranged : t().alreadyArranged}`);
+    if (isChanged) io.out(t().howToUndo(diagram));
+  });
+  return Math.max(code, arranged);
 }
 
 /** すべてを調べてから、違いのあったものがあれば 1 を返す。 */
@@ -136,6 +189,7 @@ const parse = (args: string[]) =>
     options: {
       force: { type: 'boolean' },
       'no-make-room': { type: 'boolean' },
+      page: { type: 'string' },
       help: { type: 'boolean', short: 'h' },
       version: { type: 'boolean', short: 'v' },
     },

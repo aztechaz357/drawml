@@ -87,16 +87,20 @@ VS Code がなくても、`drawml` コマンドで同じことができます。
 npm install -g https://github.com/aztechaz357/drawml/releases/latest/download/drawml-cli.tgz
 ```
 
-| コマンド                    | すること                                                                               |
-| --------------------------- | -------------------------------------------------------------------------------------- |
-| `drawml extract foo.drawio` | 図から `foo.drawml` を作る。もうあれば止まる。`--force` で作り直す（コメントは消える） |
-| `drawml apply foo.drawml`   | 図の変更をテキストに取り込んでから、テキストの変更を図に書く。図がなければ作る         |
-| `drawml watch [フォルダ]`   | どちらかが保存されるたびに、`apply` と同じことをする                                   |
-| `drawml check [フォルダ]`   | 書き間違いと、図とテキストの違いを調べる。何も書き換えない                             |
+| コマンド                    | すること                                                                                           |
+| --------------------------- | -------------------------------------------------------------------------------------------------- |
+| `drawml extract foo.drawio` | 図から `foo.drawml` を作る。もうあれば止まる。`--force` で作り直す（コメントは消える）             |
+| `drawml apply foo.drawml`   | 図の変更をテキストに取り込んでから、テキストの変更を図に書く。図がなければ作る                     |
+| `drawml watch [フォルダ]`   | どちらかが保存されるたびに、`apply` と同じことをする                                               |
+| `drawml check [フォルダ]`   | 書き間違いと、図とテキストの違いを調べる。何も書き換えない                                         |
+| `drawml reroute foo.drawio` | 図形の上を通る矢印だけを引き直す                                                                   |
+| `drawml arrange foo.drawio` | 1 つのページの図形を並べ直す。ページが 2 つ以上あれば `--page "全体"` のように選ぶ（番号でもよい） |
+| `drawml undo foo.drawio`    | 最後の `reroute` か `arrange` を元に戻す                                                           |
 
 - 書き間違いがあると、`foo.drawml:3:8: …` のように場所を出し、何も書き換えずに終了コード 1 で終わります
 - `apply` と `watch` は、下の図形をよけます。動かしたくないときは `--no-make-room` を付けます
-- 前回のテキストは、利用者のフォルダに覚えます（Windows は `%LOCALAPPDATA%\drawml`、macOS は `~/Library/Application Support/drawml`、Linux は `~/.local/state/drawml`。環境変数 `DRAWML_STATE_DIR` で変えられます）
+- `reroute`・`arrange`・`undo` には、`foo.drawio` の代わりに `foo.drawml` も書けます。結果は VS Code のコマンドと同じです。戻せるのは最後の 1 回だけで、その後に図を変えていれば戻しません
+- 前回のテキストと、`undo` で戻す図は、利用者のフォルダに覚えます（Windows は `%LOCALAPPDATA%\drawml`、macOS は `~/Library/Application Support/drawml`、Linux は `~/.local/state/drawml`。環境変数 `DRAWML_STATE_DIR` で変えられます）
 - クローンした直後など、前回のテキストが分からないときは、`apply` はテキストに書いてある方を使い、図からは何も消しません。テキストで消した行を図からも消したいときは、**編集の前に**一度 `drawml apply` を実行してください
 - VS Code の拡張機能を使っているフォルダでは、保存のたびに拡張機能がそろえるので、`watch` は要りません
 

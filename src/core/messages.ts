@@ -185,16 +185,30 @@ const en = {
                                     (current folder by default, Ctrl+C to stop)
   drawml check [file or folder]...  Report errors in text and differences from the
                                     diagrams, without writing anything
+  drawml reroute <file>...          Reroute only the arrows that cross a shape
+  drawml arrange <file>...          Lay out the shapes of one page again, by the same
+                                    rules as a new diagram
+  drawml undo <file>...             Undo the last reroute or arrange
+                                    (for these three, <file> is a .drawio, or the
+                                    .drawml next to it)
 
 Options:
   --force          extract: replace existing text. Comments in it are lost
   --no-make-room   apply, watch: do not move shapes below a class or table that grew
+  --page <name>    arrange: the page to lay out, by name or number. Needed if the
+                   diagram has two or more pages
   -h, --help       Show this help
   -v, --version    Show the version`,
   unknownCommand: (name: string) => `Unknown command "${name}"`,
   noFiles: (command: string) => `Name the files, as in: drawml ${command} <file>`,
   wrongOption: (option: string, command: string) =>
     `${option} cannot be used with drawml ${command}`,
+  needEither: (file: string) => `${file} is not a .drawio, .dio or .drawml file`,
+  choosePage: (wanted?: string) =>
+    `${wanted === undefined ? 'There are two or more pages' : `"${wanted}" does not name one page`}. Choose one with --page, by name or number`,
+  howToUndo: (file: string) => `To undo: drawml undo "${file}"`,
+  undone: (file: string) => `Restored ${file}`,
+  nothingToUndo: (file: string) => `There is no reroute or arrange to undo for ${file}`,
   needDiagram: (file: string) => `${file} is not a .drawio or .dio file`,
   needText: (file: string) => `${file} is not a .drawml file`,
   notFound: (file: string) => `${file} does not exist`,
@@ -342,15 +356,28 @@ const ja: typeof en = {
                                       （省くと今のフォルダ。Ctrl+C で終わる）
   drawml check [ファイルかフォルダ]...  書き間違いと、図とテキストの違いを調べる。
                                       何も書き換えない
+  drawml reroute <ファイル>...        図形の上を通る矢印だけを引き直す
+  drawml arrange <ファイル>...        1 つのページの図形を、新しく作ったときと同じ
+                                      規則で並べ直す
+  drawml undo <ファイル>...           最後の reroute か arrange を元に戻す
+                                      （この 3 つには、.drawio か、同じ名前の
+                                      .drawml を書く）
 
 オプション:
   --force          extract: 今あるテキストを作り直す。コメントは消える
   --no-make-room   apply, watch: クラスや表が伸びても、下の図形をずらさない
+  --page <名前>    arrange: 並べ直すページの名前か番号。ページが 2 つ以上あれば要る
   -h, --help       この説明を出す
   -v, --version    版を出す`,
   unknownCommand: (name) => `「${name}」というコマンドはありません`,
   noFiles: (command) => `ファイルを指定してください（例: drawml ${command} <ファイル>）`,
   wrongOption: (option, command) => `${option} は、drawml ${command} では使えません`,
+  needEither: (file) => `${file} は .drawio・.dio・.drawml のファイルではありません`,
+  choosePage: (wanted) =>
+    `${wanted === undefined ? 'ページが 2 つ以上あります' : `「${wanted}」ではページが 1 つに決まりません`}。--page に名前か番号を書いてください`,
+  howToUndo: (file) => `元に戻すには: drawml undo "${file}"`,
+  undone: (file) => `${file} を元に戻しました`,
+  nothingToUndo: (file) => `${file} に、元に戻せる引き直しや並べ直しはありません`,
   needDiagram: (file) => `${file} は、.drawio・.dio のファイルではありません`,
   needText: (file) => `${file} は、.drawml のファイルではありません`,
   notFound: (file) => `${file} がありません`,
