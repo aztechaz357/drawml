@@ -754,6 +754,19 @@ const pressButton = async () => {
   await new Promise((r) => setTimeout(r, 500));
   await vscode.commands.executeCommand('notification.acceptPrimaryAction');
 };
+/** ボタンで元に戻し、保存が終わるまで待つ。ディスクに書かれた直後は保存の途中で、編集すると保存が失敗する。 */
+const undoByButton = async (name, before) => {
+  let isSaved = false;
+  const saving = vscode.workspace.onDidSaveTextDocument((doc) => {
+    if (doc.uri.path.endsWith(`/${name}`)) isSaved = true;
+  });
+  try {
+    await pressButton();
+    await until(() => isSaved && read(name) === before, '元に戻る');
+  } finally {
+    saving.dispose();
+  }
+};
 
 // @verifies SPEC-VSC-021
 tests['SIT-28 図がなければ作って横に開き、書き間違いがあれば理由を知らせる'] = async () => {
@@ -859,8 +872,7 @@ tests['SIT-33 カーソルのあるページか選んだページを並べ直し
   assert.equal(pages()[0], old[0]);
   assert.match(pages()[1], /x="260" y="40"/);
   assert.ok(!figure.isDirty && !doc.isDirty);
-  await pressButton();
-  await until(() => read('tidy.drawio') === messy, '元に戻る');
+  await undoByButton('tidy.drawio', messy);
   await vscode.commands.executeCommand('notifications.clearAll');
 
   // 図を文字で開いていると、どのページか分からないので、選んでもらう
@@ -980,8 +992,7 @@ tests['SIT-24 コマンドで矢印を引き直し、通知のボタンで元に
   await reroute();
   assert.match(read('cross.drawio'), /<Array as="points">/);
   assert.equal(read('cross.drawml'), text);
-  await pressButton();
-  await until(() => read('cross.drawio') === CROSSING, '元に戻る');
+  await undoByButton('cross.drawio', CROSSING);
 
   // 図から。保存前の図は、変えても保存しない
   const figure = await open('cross.drawio');

@@ -91,10 +91,19 @@ describe('図形を避ける線', () => {
   });
 
   // @verifies SPEC-PAT-014
-  it('UT-RTE-07 先に引いた線が多くても、すぐに終わる', () => {
+  it('UT-RTE-07 先に引いた線が多くても、進むたびに全部を調べない', () => {
     const many = Array.from({ length: 100 }, (_, i) =>
       rect((i % 10) * 220, Math.floor(i / 10) * 160),
     );
+    // かかる時間はパソコンの混み具合で変わるので、線の座標を読んだ回数を数える
+    let reads = 0;
+    const counted = ({ x, y }: Point): Point => ({
+      get x() {
+        reads++;
+        return x;
+      },
+      y,
+    });
     // 図形の間を、縦と横に走る線
     const lines = Array.from({ length: 300 }, (_, i): Line => {
       const at = (i % 9) * 220 + 110 + (i % 13) * 7;
@@ -111,9 +120,9 @@ describe('図形を避ける線', () => {
     });
     const [source, target] = [many[0], many[99]] as [Rect, Rect];
     const others = many.slice(1, -1);
-    const start = Date.now();
-    const line = routeLine(source, target, others, { lines }) as Line;
-    expect(Date.now() - start).toBeLessThan(1500);
+    const around = { lines: lines.map((l) => l.map(counted)) };
+    const line = routeLine(source, target, others, around) as Line;
+    expect(reads).toBeLessThan(10_000_000);
     for (const r of others) expect(hits(line, r)).toBe(false);
   });
 });
