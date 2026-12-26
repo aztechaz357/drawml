@@ -18,7 +18,7 @@ export interface SiteInput {
   results: Map<string, Result>;
   coverage: Coverage[];
   /** 文書の Markdown。 */
-  docs: Record<'architecture' | 'testDesign' | 'glossary', Text>;
+  docs: Record<'syntax' | 'architecture' | 'testDesign' | 'glossary', Text>;
   /** リンク先のソースの版。 */
   commit: string;
   version: string;
@@ -28,6 +28,7 @@ export interface SiteInput {
 const REPO = 'https://github.com/aztechaz357/drawml';
 const NAV = {
   index: { en: 'Overview', ja: '概要' },
+  syntax: { en: 'Syntax', ja: '文法' },
   requirements: { en: 'Requirements', ja: '要求仕様書' },
   architecture: { en: 'Architecture', ja: 'アーキテクチャ設計書' },
   tests: { en: 'Tests', ja: 'テスト仕様書' },
@@ -154,7 +155,8 @@ ${body.includes('class="mermaid"') ? MERMAID : ''}
     return { passed: count('passed'), failed: count('failed'), notRun: count(undefined) };
   }
 
-  private markdown(text: string): string {
+  /** folder は、文書のあるフォルダ。中のリンクの起点になる。 */
+  private markdown(text: string, folder = 'docs/design'): string {
     const used = new Set<string>();
     const html = marked
       .parse(text, { async: false })
@@ -162,7 +164,10 @@ ${body.includes('class="mermaid"') ? MERMAID : ''}
         const base = inner
           .replace(/<[^>]+>|&\w+;/g, '')
           .trim()
-          .replace(/[^\p{L}\p{N}]+/gu, '-');
+          // GitHub と同じ付け方。どちらで開いても、ページの中のリンクが働く
+          .toLowerCase()
+          .replace(/[^\p{L}\p{N}\s_-]/gu, '')
+          .replace(/\s/g, '-');
         let id = base;
         for (let n = 2; used.has(id); n++) id = `${base}-${n}`;
         used.add(id);
@@ -175,7 +180,10 @@ ${body.includes('class="mermaid"') ? MERMAID : ''}
       .replaceAll('<table>', '<div class="scroll"><table>')
       .replaceAll('</table>', '</table></div>');
     // リポジトリの中へのリンクは、GitHub に向ける
-    return html.replace(/href="(?!https?:|#)([^"]+)"/g, `href="${REPO}/blob/main/docs/design/$1"`);
+    return html.replace(/href="(?!https?:|#)([^"]+)"/g, (_, href: string) => {
+      const url = new URL(href, `${REPO}/blob/main/${folder}/`);
+      return `href="${url}"`;
+    });
   }
 
   private index(): string {
@@ -207,6 +215,7 @@ ${stat('coverage', total ? percent(total.lines) : '–', this.say('line coverage
 </section>
 <h2 id="documents">${this.say('Documents', '文書')}</h2>
 <ul class="cards">
+${card('syntax', 'How to write a .drawml file, with examples.', '.drawml の書き方と例。')}
 ${card('requirements', 'What drawml must do, and why. Requirements, reasons and specs.', '何を、なぜ満たすか。要求・理由・仕様。')}
 ${card('architecture', 'Layers, the three-way comparison, and design decisions.', '層の分け方、3 点の比較、設計の判断。')}
 ${card('tests', 'Test levels, and every test case with its latest result.', 'テストレベルと、全テストケースの最新の結果。')}
@@ -240,6 +249,12 @@ ${table(['ID', this.say('Spec', '仕様')], rows)}
 ${groups.join('\n')}`;
   }
 
+  // @trace SPEC-DEV-009
+  private syntax(): string {
+    // 言語の切り替えは、ページの上にある
+    const text = this.input.docs.syntax[this.lang].replace(/^.*\]\(syntax(\.ja)?\.md\).*\n\n/m, '');
+    return this.markdown(text, 'docs');
+  }
   private architecture(): string {
     return this.markdown(this.input.docs.architecture[this.lang]);
   }

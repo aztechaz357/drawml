@@ -1,0 +1,265 @@
+# Syntax
+
+English | [日本語](syntax.ja.md)
+
+How to write a `.drawml` file. To install and use drawml, see the [README](../README.md).
+
+## Overview
+
+| Element           | How to write it                                                                                                              |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Node              | `id [Label]`, or `id [Label] @cylinder` to set a shape                                                                       |
+| Group             | `group id [Label] { … }` (groups can be nested). For a UML package, `group id [Label] @package { … }`                        |
+| Arrow             | `a -> b : Label`. Also `<-`, `<->` and `--` (no arrowhead). Add one more dash for a dashed line: `-->`, `<--`, `<-->`, `---` |
+| Interface         | `a -(o- b : Label`: `a` requires (half circle) and `b` provides (circle). The reverse is `a -o)- b`                          |
+| Multiplicity (ER) | `a 1--0..* b`. See [ER diagrams](#er-diagrams-multiplicity)                                                                  |
+| End labels        | `a "1" -> "0..*" b : Label`. See [Labels at the ends of an arrow](#labels-at-the-ends-of-an-arrow)                           |
+| Unattached ends   | `a -> ?`. See [Unattached arrows](#unattached-arrows)                                                                        |
+| Requirement       | `id [Name] @requirement { … }`. See [SysML requirement diagrams](#sysml-requirement-diagrams)                                |
+| Class             | `id [Name] @class { … }`. See [UML classes](#uml-classes)                                                                    |
+| ER table          | `id [Name] @table { … }`. See [ER diagrams: tables](#er-diagrams-tables)                                                     |
+| Page              | A heading: `=== Name`. See [Pages](#pages)                                                                                   |
+| Line break        | `\n`                                                                                                                         |
+| Backslash         | `\\`, as in `C:\\new`                                                                                                        |
+| Comment           | `#` at the start of a line                                                                                                   |
+
+## Ids and groups
+
+- An id can use letters (including non-English ones), digits, `_`, and `-` in the middle. It cannot start or end with `-`, or have two in a row
+- A group's `[Label]` can be left out. `group backend { … }` uses the id, `backend`, as the label
+- To put a shape defined on another line in a group, write just its id inside the group. A shape can be in only one group
+
+```text
+api [API]
+
+group backend {
+  api
+  db [Orders]  @cylinder
+}
+```
+
+## Shapes
+
+Basic shapes: `rect` `rounded` `ellipse` `diamond` `hexagon` `cylinder` `cloud` `actor` `document` `note` `text` `start` `end` `package` `component` `subprocess` `parallelogram`
+
+The names of all shapes and icons are in the [full list](https://aztechaz357.github.io/drawml/shapes.html).
+
+`start` and `end` are the start and end points, with the label shown below. `subprocess` is a predefined process, a box with double lines at the sides. A state machine looks like this:
+
+```text
+begin   []         @start
+idle    [Idle]     @rounded
+running [Running]  @rounded
+done    []         @end
+
+begin -> idle
+idle -> running : start
+running -> idle : pause
+running -> done : finish
+```
+
+## UML packages
+
+A UML package with shapes inside is a `group` with `@package`. Its name appears in the tab, and moving the frame in Draw.io moves the shapes inside with it. For a package with nothing inside, one line such as `sales [Sales] @package` is enough.
+
+```text
+group sales [Sales] @package {
+  Order [Order]
+  Item  [Order item]
+}
+group stock [Stock] @package {
+  Product [Product]
+}
+
+Order -> Item
+Item  -> Product
+```
+
+Packages with shapes inside drawn in Draw.io are read in this form too. Lines from earlier versions such as `group sales [Sales] {` get `@package` the next time you save, and the diagram does not change. `@package` is the only shape a `group` can have.
+
+## Pages
+
+Start each page with a heading: `=== Name`.
+
+```text
+=== Overview
+web [Web]
+api [API]
+
+web -> api
+
+=== Inside the API
+api   [API Server]
+cache [Cache]  @cylinder
+
+api -> cache
+```
+
+- Ids are independent on each page, so the same id can be used on different pages. Arrows cannot cross pages
+- Add a heading to create a page, change it to rename the page, or remove it with its contents to delete the page. A page with shapes or lines not shown in the text is kept, and drawml tells you
+- Move a heading with its contents to reorder the pages in the diagram. Reordering them in the diagram reorders the text too. Comments directly above a heading, after a blank line, move with that page
+- Text without headings is read as the first page. If the diagram has other pages, the next save adds headings and brings every page into the text
+
+## AWS and Azure icons
+
+Write `@aws.` or `@azure.` and the service name. About 1,000 icons are available. In VS Code, type `@` to search them, or see the [full list](https://aztechaz357.github.io/drawml/shapes.html).
+
+```text
+group vpc [VPC] {
+  fn [Order Function]  @aws.lambda
+  db [Orders]          @aws.dynamodb
+}
+
+fn -> db
+```
+
+Draw.io draws the icons. drawml only writes their names into the diagram, so an older Draw.io may show the newest icons as a plain colored square.
+
+## SysML requirement diagrams
+
+Inside a requirement, write one `id:` line and one `text:` line. `R1` is the name used by arrows, and `id:` is the requirement number shown in the diagram. Write a line break as `\n`.
+
+```text
+R1    [Hold speed]  @requirement {
+  id: REQ-001
+  text: Hold 3000 rpm at rated load
+}
+T1    [Speed Test]  @testCase
+Motor [Motor]       @block
+
+Motor -satisfy-> R1
+T1    -verify->  R1
+```
+
+| Relationship | How to write it                                                             |
+| ------------ | --------------------------------------------------------------------------- |
+| With a kind  | `a -satisfy-> b`. Also `verify`, `deriveReqt`, `refine`, `trace` and `copy` |
+| Containment  | `parent +-- child` (the circled plus is on the parent side)                 |
+
+A relationship with a kind cannot have a label. `a --> b : <<satisfy>>`, written as a label, is treated as the same relationship.
+
+Requirements and test cases placed from the SysML palette of Draw.io are read in this form too. If parts were added or removed in the diagram, the shape appears as a group that lists its parts.
+
+## UML classes
+
+Write one attribute or operation per line. A line with only `--` is a dividing line.
+
+```text
+Dog    [Dog]  @class {
+  + name: String
+  # age: int
+  --
+  + bark(): void
+}
+Animal [<<interface>>\nAnimal]  @class
+```
+
+Everything between `{` and `}` is a row of the class, so a line starting with `#` is a protected member, not a comment. Leave out the braces when there are no rows.
+
+Adding, deleting or reordering lines does the same to the rows in the diagram, and the class stays where it is. Classes placed from the UML palette of Draw.io are read in this form too. If other shapes were mixed in, the class appears as a group that lists its parts.
+
+## UML class relationships
+
+Read them from left to right: `Dog -inherit-> Animal` means that Dog inherits from Animal.
+
+```text
+Animal [Animal]  @class
+Dog    [Dog]     @class
+Tail   [Tail]    @class
+
+Dog -inherit-> Animal
+Dog -compose-> Tail : 1
+```
+
+| Relationship | How to write it              | In the diagram                    |
+| ------------ | ---------------------------- | --------------------------------- |
+| Inheritance  | `child -inherit-> parent`    | Hollow triangle at the parent     |
+| Realization  | `class -realize-> interface` | Dashed line and a hollow triangle |
+| Aggregation  | `whole -aggregate-> part`    | Hollow diamond at the whole       |
+| Composition  | `whole -compose-> part`      | Filled diamond at the whole       |
+
+They can also be written the other way round, as in `part <-compose- whole`. Lines placed from the Draw.io palette are read in this form, in the direction they were drawn.
+
+## ER diagrams: tables
+
+Write one column per line. A key such as `PK`, `FK1` or `PK,FK1` at the start goes into the left cell of the row.
+
+```text
+Order [Order]  @table {
+  PK  id
+  FK1 customer_id
+  # including tax
+  total: int
+}
+```
+
+- The keys are `PK` `FK` `UK` `AK` `UQ` `NN` `IX`. They can be numbered, and listed with `,` or spaces. Any other word is part of the column name
+- `_` is a column without a name yet. Rows you add in Draw.io appear like this
+- Lines starting with `#` are comments. Leave out the braces when there are no columns
+- Adding, deleting or reordering columns does the same to the rows in the diagram, and the table stays where it is
+- Arrows attached to a column in Draw.io appear as arrows between the tables. The text does not say which column, but they stay attached in the diagram. If you delete the column, they are attached to the table instead
+
+Tables placed from the ER palette of Draw.io are read in this form too. A table with three or more cells in a row, or with other words in the left cell, appears as a group that lists its parts. Text from earlier versions that lists a table as groups still works, and rewriting it as `@table` does not change the diagram.
+
+## ER diagrams: multiplicity
+
+Write how many of each side there are at the two ends of the line. `Customer 1--0..* Order` means that one customer has any number of orders.
+
+```text
+Customer [Customer]
+Order    [Order]
+Item     [Order item]
+
+Customer 1--0..*    Order : places
+Order    1..1--1..* Item
+```
+
+| At the end | Meaning      | In the diagram         |
+| ---------- | ------------ | ---------------------- |
+| `1`        | One          | One bar                |
+| `1..1`     | Exactly one  | Two bars               |
+| `0..1`     | Zero or one  | Circle and bar         |
+| `*`        | Many         | Crow's foot            |
+| `0..*`     | Zero or more | Circle and crow's foot |
+| `1..*`     | One or more  | Bar and crow's foot    |
+
+You can write only one end, as in `a --0..* b`, and one more dash makes the line dashed, as in `a 1---0..* b`. Put spaces on both sides: `a --1` is an arrow to the id `1`. Lines placed from the ER palette of Draw.io are read in this form too.
+
+## Labels at the ends of an arrow
+
+Text at the ends of an arrow, such as role names and multiplicities in class diagrams, goes in quotes on either side of the arrow. This is the same form as class diagrams in Mermaid and PlantUML.
+
+```text
+Company [Company]
+Person  [Person]
+
+Company "employer" -> "0..*" Person : hires
+```
+
+- You can write only one end, or combine them with the label in the middle (`: hires`). Write a quote itself as `\"`
+- The text appears in the diagram as written. For crow's foot line ends in ER diagrams, leave out the quotes: `a 1--0..* b`
+- In the diagram, a label closer to an end than to the middle of the line is read as an end label. If one end has several, only the one closest to the end is shown, and the others stay in the diagram
+- Interface connections (`-(o-`) cannot have them
+
+End labels are added to text from earlier versions the next time you save.
+
+## Unattached arrows
+
+An arrow can look as if it touches a shape without being attached to it. Such an end is written as `?`, so you can spot arrows you forgot to connect.
+
+```text
+note [No changes after the deadline]  @note
+idle [Waiting for orders]
+
+note -- ?
+? -> idle : Order received
+```
+
+- Replace `?` with an id to attach that end to the shape. The line keeps its look and labels
+- Replace an id with `?` to detach that end. It stays where it is drawn
+- You can also add lines with `?`. The unattached end is placed near the shape, and you can move it in Draw.io
+- It cannot be used with interface connections (`-(o-`)
+
+These lines are added to text from earlier versions the next time you save. The diagram does not change.
+
+Shapes not covered here stay in the diagram as they are. See [what to expect for each kind of diagram](../README.md#other-shapes-uml-electrical-and-more).

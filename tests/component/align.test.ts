@@ -195,18 +195,18 @@ describe('テキストの整形', () => {
     }
   });
 
-  // @verifies SPEC-DSL-020
-  it('UT-FMT-08 図から作ったテキストと README の例は、整形しても変わらない', () => {
+  // @verifies SPEC-DSL-020 SPEC-DEV-009
+  it('UT-FMT-08 図から作ったテキストと文書の例は、整形しても変わらず、例に書き間違いがない', () => {
     const made = format(parse('longer [L]\ngroup g {\n}\na [A]\nbc [B]\n').diagram);
     expect(made).toBe('longer [L]\n\ngroup g [g] {\n}\n\na  [A]\nbc [B]\n');
     expect(alignText(made)).toBe(made);
-    for (const path of ['README.md', 'README.ja.md']) {
+    for (const path of ['README.md', 'README.ja.md', 'docs/syntax.md', 'docs/syntax.ja.md']) {
       const examples = [...readFileSync(path, 'utf8').matchAll(/```text\r?\n([\s\S]*?)```/g)];
-      expect(examples.length).toBeGreaterThan(5);
+      expect(examples.length).toBeGreaterThan(path.startsWith('docs/') ? 5 : 0);
       for (const [, example = ''] of examples) {
         expect(alignText(example)).toBe(example);
         expect(readBook(example).length).toBeGreaterThan(0);
-        expect(checkBook(example).filter((e) => e.fix)).toEqual([]);
+        expect(checkBook(example), example).toEqual([]);
       }
     }
   });

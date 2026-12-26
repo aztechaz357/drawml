@@ -17,6 +17,7 @@ const input: SiteInput = {
   ]),
   coverage: [{ path: 'total', lines: 98.76, branches: 90, functions: 99 }],
   docs: {
+    syntax: doc('docs/syntax'),
     architecture: doc('docs/design/architecture'),
     testDesign: doc('docs/design/test-design'),
     glossary: doc('GLOSSARY'),
@@ -33,7 +34,7 @@ describe('文書サイト', () => {
   // @verifies SPEC-DEV-003
   it('SA-12 すべての文書が両方の言語にあり、サイトの中のリンクが切れていない', () => {
     const names = ['index', 'requirements', 'architecture', 'tests', 'traceability', 'coverage'];
-    for (const name of [...names, 'shapes', 'glossary']) {
+    for (const name of [...names, 'syntax', 'shapes', 'glossary']) {
       const [en, ja] = [page(`${name}.html`), page(`ja/${name}.html`)];
       expect(en).toContain(`href="ja/${name}.html" lang="ja"`);
       expect(ja).toContain(`href="../${name}.html" lang="en"`);
@@ -82,6 +83,34 @@ describe('文書サイト', () => {
       const names = new Set([...page(path).matchAll(/<code>@([\w.]+)<\/code>/g)].map((m) => m[1]));
       for (const name of [...SHAPES, ...ICONS.map((i) => i.name)]) {
         expect(names.has(name), name).toBe(true);
+      }
+    }
+  });
+
+  // @verifies SPEC-DEV-009
+  it('SA-22 文法のページと README の一覧がそろい、README からのリンクが切れていない', () => {
+    const site = 'https://aztechaz357.github.io/drawml/';
+    for (const [lang, suffix] of [
+      ['', ''],
+      ['ja/', '.ja'],
+    ]) {
+      const path = `${lang}syntax.html`;
+      const readme = read(`README${suffix}.md`);
+      const table = (text: string) =>
+        /(?:^\|.*\n)+/m.exec(text.slice(text.search(/^## (Syntax|書き方|Overview|一覧)$/m)))?.[0];
+      // 桁そろえの空白と罫線の長さは、比べない
+      const plain = (s = '') => s.replace(/ +\|/g, ' |').replace(/-{3,}/g, '---');
+      const overview = table(read(`docs/syntax${suffix}.md`));
+      expect(overview?.split('\n').length).toBeGreaterThan(10);
+      expect(plain(table(readme)?.replaceAll(`${site}${path}#`, '#'))).toBe(plain(overview));
+      const links = [
+        ...readme.matchAll(/\]\(https:\/\/aztechaz357\.github\.io\/drawml\/([^)]+)\)/g),
+      ];
+      expect(links.some(([, to]) => to === path)).toBe(true);
+      for (const [, to = ''] of links) {
+        const [target = '', id] = to.split('#');
+        expect(pages.has(target), to).toBe(true);
+        if (id) expect(page(target).includes(`id="${id}"`), to).toBe(true);
       }
     }
   });
