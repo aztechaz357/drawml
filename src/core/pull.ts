@@ -1,19 +1,24 @@
 import { mergeMembers } from './classes';
+import { followColumns } from './columns';
 import { DrawioFile } from './drawio';
 import { friendlyIds, readDiagram } from './extract';
 import { format } from './formatter';
 import { alignJoints, writtenBalls } from './joint';
-import { matchEdges, samePair } from './match';
+import { matchEdges, samePlace } from './match';
 import { t } from './messages';
 import {
   type Arrow,
+  arrowText,
   canonical,
   type Diagram,
   type DiagramEdge,
   type DiagramNode,
   drawnLabel,
   END_LABELS,
+  ENDS,
+  type End,
   type EndLabel,
+  endText,
   flipArrow,
   isRelation,
   LOOSE,
@@ -168,8 +173,17 @@ class Merger {
     return { text: this.outline.toString(), conflicts: this.conflicts };
   }
 
+  /** 取り込んだ後の、クラスの行か表の列。 */
+  private mergedMembers(id: string): string[] | undefined {
+    const [before, mine, after] = [this.oldNodes, this.currentNodes, this.nowNodes].map((nodes) =>
+      nodes.get(id),
+    );
+    if (!mine) return before ? undefined : after?.members;
+    return (before && after && this.merge(before, mine, after)) ?? mine.members;
+  }
+
   /** 今ある矢印の行を直す。ノードがそろってから行う変更は、後で呼ぶ関数にして返す。 */
-  // @trace SPEC-PUL-001 SPEC-PUL-005 SPEC-PUL-009 SPEC-PUL-012 SPEC-PUL-016 SPEC-PUL-018
+  // @trace SPEC-PUL-001 SPEC-PUL-005 SPEC-PUL-009 SPEC-PUL-012 SPEC-PUL-016 SPEC-PUL-018 SPEC-PUL-021
   private mergeEdges(): () => void {
     const lines = [...this.outline.edges];
     const toNow = matchEdges(this.old.edges, this.now.edges, true);
@@ -179,6 +193,19 @@ class Merger {
     const later: (() => void)[] = [];
     /** 両端が変わる行の、変わった後の姿。 */
     const ends = new Map<number, DiagramEdge>();
+    /** 端の列を、今のテキストか、取り込んだ後のテキストでの書き方に直す。 */
+    const inText = (edge: DiagramEdge) =>
+      followColumns(
+        edge,
+        (id) => this.oldNodes.get(id)?.members,
+        (id) => this.currentNodes.get(id)?.members,
+      );
+    const inMerged = (edge: DiagramEdge) =>
+      followColumns(
+        edge,
+        (id) => this.nowNodes.get(id)?.members,
+        (id) => this.mergedMembers(id),
+      );
 
     this.old.edges.forEach((old, o) => {
       const c = toCurrent.get(o);
@@ -186,10 +213,10 @@ class Merger {
       if (c === undefined) return;
       const line = lines[c] as (typeof lines)[number];
       let [before, mine] = [old, this.current.edges[c] as DiagramEdge];
-      const name = `${mine.source} ${mine.arrow} ${mine.target}`;
+      const name = arrowText(mine);
       if (!after) {
         if (!this.canRemove) return;
-        if (sameEdge(mine, before)) {
+        if (sameEdge(mine, inText(before))) {
           this.outline.removeEdge(line);
           toOld.set(c, -1);
         } else {
@@ -220,7 +247,22 @@ class Merger {
         } else this.conflicts.push(t().bothChanged(name, 'arrow'));
       }
       const [was, is, written] = [before, after, mine];
-      for (const part of ['source', 'arrow', 'target', 'label', ...END_LABELS] as const) {
+      for (const end of ENDS) {
+        const value = endText(is, end);
+        if (value === endText(was, end)) continue;
+        const next = endText(inMerged(is), end);
+        if (endText(written, end) === next) continue;
+        if (endText(written, end) !== endText(inText(was), end)) {
+          this.conflicts.push(t().bothChanged(name, end));
+          continue;
+        }
+        later.push(() => {
+          if (this.hasEnd(is[end])) this.setEdge(line, end, next, this.isFlipped[c] ?? false);
+        });
+        // 図でつなぎ替えたら、前の相手は使われなくなる
+        if (this.willHave(is[end])) ends.set(c, { ...(ends.get(c) ?? mine), [end]: is[end] });
+      }
+      for (const part of ['arrow', 'label', ...END_LABELS] as const) {
         if (isKind && (part === 'arrow' || part === 'label')) continue;
         const value = is[part] ?? '';
         const mineValue = written[part] ?? '';
@@ -229,14 +271,7 @@ class Merger {
           this.conflicts.push(t().bothChanged(name, part));
           continue;
         }
-        later.push(() => {
-          const isEnd = part === 'source' || part === 'target';
-          if (!isEnd || this.hasEnd(value))
-            this.setEdge(line, part, value, this.isFlipped[c] ?? false);
-        });
-        // 図でつなぎ替えたら、前の相手は使われなくなる
-        if ((part === 'source' || part === 'target') && this.willHave(value))
-          ends.set(c, { ...(ends.get(c) ?? mine), [part]: value });
+        later.push(() => this.setEdge(line, part, value, this.isFlipped[c] ?? false));
       }
     });
     this.current.edges.forEach((e, c) => {
@@ -247,10 +282,11 @@ class Merger {
 
     const mineOnly = this.current.edges.filter((_, c) => !toOld.has(c));
     const matched = new Set(toNow.values());
-    this.now.edges.forEach((edge, n) => {
+    this.now.edges.forEach((drawn, n) => {
       if (matched.has(n)) return;
+      const edge = inMerged(drawn);
       const same = mineOnly.findIndex(
-        (e) => samePair(e, edge) && drawnLabel(e) === drawnLabel(edge) && sameEnds(e, edge),
+        (e) => samePlace(e, edge) && drawnLabel(e) === drawnLabel(edge) && sameEnds(e, edge),
       );
       if (same >= 0) {
         mineOnly.splice(same, 1);
@@ -279,7 +315,12 @@ class Merger {
   }
 
   /** 矢印の行の一部を変える。-o)- と書いた行では、向きを合わせる。 */
-  private setEdge(line: Item, part: keyof DiagramEdge, value: string, isFlipped: boolean): void {
+  private setEdge(
+    line: Item,
+    part: End | EndLabel | 'label' | 'arrow',
+    value: string,
+    isFlipped: boolean,
+  ): void {
     const other = {
       source: 'target',
       target: 'source',
@@ -354,12 +395,18 @@ class Merger {
     }
   }
 
+  private merge(before: DiagramNode, mine: DiagramNode, after: DiagramNode) {
+    if (!before.members || !mine.members || !after.members) return undefined;
+    if (before.shape !== mine.shape || before.shape !== after.shape) return undefined;
+    return mergeMembers(before.members, mine.members, after.members);
+  }
+
   /** クラスの行と表の列を合わせる。テキストと図で別の行を変えていれば、両方を残す。 */
   // @trace SPEC-PUL-013 SPEC-PUL-015
   private mergeMembers(before: DiagramNode, mine: DiagramNode, after: DiagramNode): void {
     if (!before.members || !mine.members || !after.members) return;
     if (before.shape !== mine.shape || before.shape !== after.shape) return;
-    const merged = mergeMembers(before.members, mine.members, after.members);
+    const merged = this.merge(before, mine, after);
     if (merged) this.outline.setMembers({ ...mine, members: merged });
     else {
       const part = after.shape === 'table' ? 'columns' : 'members';
@@ -423,7 +470,7 @@ const sameContent = (a: DiagramNode, b: DiagramNode) =>
 
 const sameMark = (a: DiagramEdge, b: DiagramEdge) => a.label === b.label && a.arrow === b.arrow;
 const sameEdge = (a: DiagramEdge, b: DiagramEdge) =>
-  samePair(a, b) && sameMark(a, b) && sameEnds(a, b);
+  samePlace(a, b) && sameMark(a, b) && sameEnds(a, b);
 
 /** 中央に書いていたラベルが、図では端にあるなら、その端。前の版は、端に 1 つだけあるラベルを中央に書いていた。 */
 function movedToEnd(before: DiagramEdge, after: DiagramEdge): EndLabel | undefined {

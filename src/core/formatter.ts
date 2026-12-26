@@ -1,4 +1,4 @@
-import { COLLAPSED, type Diagram, type DiagramEdge, type DiagramNode } from './model';
+import { COLLAPSED, type Diagram, type DiagramEdge, type DiagramNode, endText } from './model';
 
 export function escapeLabel(label: string): string {
   return label.replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n');
@@ -9,9 +9,10 @@ export const quoteLabel = (label: string) => `"${escapeLabel(label).replace(/"/g
 
 // @trace SPEC-DSL-018
 export function formatEdge(edge: DiagramEdge): string {
-  const { source, target, label, arrow, sourceLabel, targetLabel } = edge;
+  const { label, arrow, sourceLabel, targetLabel } = edge;
   const start = sourceLabel ? ` ${quoteLabel(sourceLabel)}` : '';
   const end = targetLabel ? ` ${quoteLabel(targetLabel)}` : '';
+  const [source, target] = [endText(edge, 'source'), endText(edge, 'target')];
   return `${source}${start} ${arrow}${end} ${target}${label ? ` : ${escapeLabel(label)}` : ''}`;
 }
 

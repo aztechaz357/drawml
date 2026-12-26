@@ -86,6 +86,12 @@ requirements:
       - id: SPEC-VSC-028
         text: "@like( の後で、見本にできる図形の id をラベル付きで出す。見本の id は、名前の変更・定義への移動・参照の検索の対象になる"
         text_en: "After @like(, list the ids of the shapes that can be copied, with their labels. Renaming, going to the definition and finding references also work on that id"
+      - id: SPEC-VSC-029
+        text: "矢印の端で、表の id の後に . を打つと、その表の列を候補に出す"
+        text_en: "Typing a dot after the id of a table at an end of an arrow lists the columns of that table"
+      - id: SPEC-VSC-030
+        text: "矢印に書いた列から、表の中の行へ移れるようにし、使っている場所を一覧に出す。列の名前を変えると、その列を書いた矢印も書き換える"
+        text_en: "Go from a column in an arrow to its line in the table, and list everywhere it is used. Renaming a column rewrites the arrows that name it"
       - id: SPEC-VSC-009
         text: "@ を打つと、使える形とアイコンの名前を候補に出す"
         text_en: "Typing @ lists the shapes and icons that can be used"

@@ -19,6 +19,7 @@ How to write a `.drawml` file. To install and use drawml, see the [README](../RE
 | Requirement       | `id [Name] @requirement { … }`. See [SysML requirement diagrams](#sysml-requirement-diagrams)                                |
 | Class             | `id [Name] @class { … }`. See [UML classes](#uml-classes)                                                                    |
 | ER table          | `id [Name] @table { … }`. See [ER diagrams: tables](#er-diagrams-tables)                                                     |
+| Arrow to a column | `orders.user_id 0..*--1 users.id`. See [ER diagrams: arrows to columns](#er-diagrams-arrows-to-columns)                      |
 | Copy of a shape   | `id [Label] @like(other_id)`. See [Copies of a shape](#copies-of-a-shape)                                                    |
 | Page              | A heading: `=== Name`. See [Pages](#pages)                                                                                   |
 | Line break        | `\n`                                                                                                                         |
@@ -219,9 +220,39 @@ Order [Order]  @table {
 - `_` is a column without a name yet. Rows you add in Draw.io appear like this
 - Lines starting with `#` are comments. Leave out the braces when there are no columns
 - Adding, deleting or reordering columns does the same to the rows in the diagram, and the table stays where it is
-- Arrows attached to a column in Draw.io appear as arrows between the tables. The text does not say which column, but they stay attached in the diagram. If you delete the column, they are attached to the table instead
+- To attach an arrow to a column, see [ER diagrams: arrows to columns](#er-diagrams-arrows-to-columns)
 
 Tables placed from the ER palette of Draw.io are read in this form too. A table with three or more cells in a row, or with other words in the left cell, appears as a group that lists its parts. Text from earlier versions that lists a table as groups still works, and rewriting it as `@table` does not change the diagram.
+
+## ER diagrams: arrows to columns
+
+To show which columns are related, as with a foreign key, write the id of the table and the name of the column joined with a dot. In the diagram, the line is attached to the row of that column.
+
+```text
+users  [Users]  @table {
+  PK id
+  name: text
+}
+orders [Orders]  @table {
+  PK  id
+  FK1 user_id: int
+  FK2 agent_id
+}
+
+orders.user_id 0..*--1 users.id : places
+orders         -> users
+```
+
+- Write only the name of the column, without a key such as `PK` and without the type after `:`
+- Put a name with spaces or symbols in double quotes, as in `orders."user id"`. If columns share a name, add the order from the top to the second and later ones, as in `orders.id#2`
+- You can name a column at one end only. An end without a column is attached to the table itself
+- Changing the column changes only the row the line is attached to. The look and labels of the line stay
+- A column that is not in the table is an error. When you delete a column in the text, change the arrows that name it too
+- Rename a column with Rename Symbol (F2) in VS Code to change the arrows with it. Renaming it in Draw.io updates the arrows too
+- Typing `orders.` lists the columns
+- Interface connections (`-(o-`) cannot be attached to a column
+
+Arrows attached to a column in Draw.io appear in this form too. Text from earlier versions gets the columns on the next save, and the diagram does not change.
 
 ## ER diagrams: multiplicity
 

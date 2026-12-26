@@ -1,4 +1,5 @@
 import { updateClass } from './classes';
+import { findColumn, followColumns } from './columns';
 import { type Cell, DrawioFile, type Rect } from './drawio';
 import { addEnd, alignEnds, labelsOf } from './ends';
 import { readDiagram } from './extract';
@@ -8,15 +9,20 @@ import { addJoint, alignJoints, findJoints, Joint, writtenBalls } from './joint'
 import { labelToText, replaceLabel } from './label';
 import { defaultSize, fitTab, header, place } from './layout';
 import { detachEnd, endIdOf, placeLoose } from './loose';
-import { matchEdges, samePair } from './match';
+import { matchEdges, samePair, samePlace } from './match';
 import { t } from './messages';
 import {
+  arrowText,
+  COLUMN_OF,
   canonical,
   type Diagram,
   type DiagramEdge,
   type DiagramNode,
   drawnLabel,
   END_LABELS,
+  ENDS,
+  type End,
+  endText,
   isJoint,
   isLoose,
   LOOSE,
@@ -50,7 +56,7 @@ import {
   partsOf,
   writtenGroups,
 } from './sysml';
-import { updateTable } from './tables';
+import { readColumns, rowIndex, updateTable } from './tables';
 import { crossingEdges, drawnLines, reroute, wire } from './wiring';
 
 export interface PatchResult {
@@ -528,9 +534,17 @@ class Patcher {
   /** 矢印を反映し、テキストから消された線と接続を返す。 */
   private updateEdges(): (Cell | Joint)[] {
     const now = this.now.diagram.edges;
-    const base = this.base?.edges ?? now;
+    const old = this.base?.edges ?? now;
     const next = this.next.edges;
-    const baseToNow = this.base ? matchEdges(base, now) : new Map(now.map((_, i) => [i, i]));
+    const baseToNow = this.base ? matchEdges(old, now) : new Map(now.map((_, i) => [i, i]));
+    // テキストで列の名前や順を変えていても、同じ行につながる線は変わっていないとみなす
+    const base = old.map((edge) =>
+      followColumns(
+        edge,
+        (id) => this.baseNodes.get(id)?.members,
+        (id) => this.nextNodes.get(id)?.members,
+      ),
+    );
     const nextToBase = matchEdges(next, base, true);
     const usedNow = new Set(baseToNow.values());
     const restNow = now.map((e, i) => ({ e, i })).filter(({ i }) => !usedNow.has(i));
@@ -538,7 +552,7 @@ class Patcher {
     const replaced = new Set<number>();
 
     next.forEach((edge, i) => {
-      const name = `${edge.source} ${edge.arrow} ${edge.target}`;
+      const name = arrowText(edge);
       const b = nextToBase.get(i);
       const missing = this.skipped.has(edge.source) || this.skipped.has(edge.target);
       if (b !== undefined) {
@@ -563,7 +577,7 @@ class Patcher {
       // 同じ線が Draw.io 側でも足されていれば、二重に作らない
       const same = restNow.findIndex(
         ({ e }) =>
-          samePair(e, edge) &&
+          samePlace(e, edge) &&
           drawnLabel(e) === drawnLabel(edge) &&
           isJoint(e) === isJoint(edge) &&
           sameEnds(e, edge),
@@ -589,8 +603,8 @@ class Patcher {
     }
     const { value } = replaceLabel('', drawnLabel(edge), true);
     const style = newEdgeStyle(edge.arrow);
-    const [source, target] = [edge.source, edge.target].map((id) =>
-      id === LOOSE ? undefined : id,
+    const [source, target] = ENDS.map((end) =>
+      edge[end] === LOOSE ? undefined : this.cellAt(edge, end),
     );
     const cell = this.file.addEdge(value, style, source, target);
     if (isLoose(edge)) this.newLoose.push(cell);
@@ -598,6 +612,27 @@ class Patcher {
     for (const end of END_LABELS) {
       if (edge[end]) this.newEnds.push(addEnd(this.file, cell, end, edge[end]));
     }
+  }
+
+  /** 端をつなぐもの。列を書いていれば、図の中のその行。 */
+  // @trace SPEC-PAT-049
+  private cellAt(edge: DiagramEdge, end: End): string {
+    const [id, column] = [edge[end], edge[COLUMN_OF[end]]];
+    const table = column === undefined ? undefined : this.columnsOf(id);
+    return table?.rows[findColumn(table.members, column as string)]?.id ?? id;
+  }
+
+  private columnsOf(id: string) {
+    const cell = this.file.cells.get(id);
+    return cell && readColumns(cell, (c) => this.file.children(c.id));
+  }
+
+  /** 図で、もうそこにつながっているか。行の中の欄につながっていてもよい。 */
+  private isAt(id: string, edge: DiagramEdge, end: End): boolean {
+    const place = this.cellAt(edge, end);
+    if (id === place) return true;
+    const row = this.file.cells.get(place);
+    return edge[end] !== place && row !== undefined && rowIndex(this.file, [row], id) === 0;
   }
 
   // @trace SPEC-PAT-023
@@ -635,14 +670,17 @@ class Patcher {
       cell.style = withArrow(cell.style, edge.arrow);
       this.changed = true;
     }
-    for (const end of ['source', 'target'] as const) {
-      if (edge[end] === before[end] || endIdOf(this.file, cell, end) === edge[end]) continue;
+    for (const end of ENDS) {
+      if (endText(edge, end) === endText(before, end)) continue;
+      if (this.isAt(endIdOf(this.file, cell, end), edge, end)) continue;
+      // 前回のテキストが分からなければ、書いていない列は、消したのではなく前の版の書き方とみなす
+      if (!this.base && edge[end] === before[end] && edge[COLUMN_OF[end]] === undefined) continue;
       this.changed = true;
       if (edge[end] === LOOSE) {
         detachEnd(this.file, cell, end);
         continue;
       }
-      cell.setRef(end, edge[end]);
+      cell.setRef(end, this.cellAt(edge, end));
       cell.clearPoints();
       this.looseEdges.add(cell);
     }

@@ -11,6 +11,7 @@ import {
   type DiagramEdge,
   type DiagramNode,
   END_LABELS,
+  endText,
 } from './model';
 import { pageNames, pairPages } from './pages';
 import { type Place, parse } from './parser';
@@ -150,8 +151,8 @@ function partsOfNode(node: DiagramNode): Parts {
 
 function partsOfEdge(edge: DiagramEdge): Parts {
   return [
-    ['source', edge.source],
-    ['target', edge.target],
+    ['source', endText(edge, 'source')],
+    ['target', endText(edge, 'target')],
     ['arrow', edge.arrow],
     ['label', edge.label],
     ...END_LABELS.map((end): Parts[number] => [end, edge[end] ?? '']),

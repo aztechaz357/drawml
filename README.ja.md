@@ -115,24 +115,25 @@ npm install -g https://github.com/aztechaz357/drawml/releases/latest/download/dr
 
 ## 書き方
 
-| 書くもの         | 書き方                                                                                                                       |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| ノード           | `id [ラベル]`、形を付けるなら `id [ラベル] @cylinder`                                                                        |
-| グループ         | `group id [ラベル] { … }`（入れ子にできる）。UML のパッケージにするなら `group id [ラベル] @package { … }`                   |
-| 矢印             | `a -> b : ラベル`。`<-`・`<->`・`--`（矢じりなし）。ダッシュを 1 本足すと点線（`-->`・`<--`・`<-->`・`---`）                 |
-| インターフェース | `a -(o- b : ラベル`。`a` が要求（半円）、`b` が提供（丸）。逆向きは `a -o)- b`                                               |
-| ER 図の多重度    | `a 1--0..* b`。[ER 図の多重度](https://aztechaz357.github.io/drawml/ja/syntax.html#er-図の多重度)を参照                      |
-| 端のラベル       | `a "1" -> "0..*" b : ラベル`。[矢印の端のラベル](https://aztechaz357.github.io/drawml/ja/syntax.html#矢印の端のラベル)を参照 |
-| つながらない端   | `a -> ?`。[つながっていない矢印](https://aztechaz357.github.io/drawml/ja/syntax.html#つながっていない矢印)を参照             |
-| 折りたたみ       | `id [ラベル] @rounded @collapsed`。[折りたたみ](https://aztechaz357.github.io/drawml/ja/syntax.html#折りたたみ)を参照        |
-| SysML の要求     | `id [名前] @requirement { … }`。[SysML の要求図](https://aztechaz357.github.io/drawml/ja/syntax.html#sysml-の要求図)を参照   |
-| UML のクラス     | `id [名前] @class { … }`。[UML のクラス](https://aztechaz357.github.io/drawml/ja/syntax.html#uml-のクラス)を参照             |
-| ER 図の表        | `id [名前] @table { … }`。[ER 図の表](https://aztechaz357.github.io/drawml/ja/syntax.html#er-図の表)を参照                   |
-| 見本と同じ図形   | `id [ラベル] @like(見本の id)`。[見本と同じ図形](https://aztechaz357.github.io/drawml/ja/syntax.html#見本と同じ図形)を参照   |
-| ページ           | `=== 名前` の見出し。[複数ページ](https://aztechaz357.github.io/drawml/ja/syntax.html#複数ページ)を参照                      |
-| 改行             | `\n`                                                                                                                         |
-| `\` そのもの     | `\\`。例: `C:\\new`                                                                                                          |
-| コメント         | 行頭の `#`                                                                                                                   |
+| 書くもの         | 書き方                                                                                                                            |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| ノード           | `id [ラベル]`、形を付けるなら `id [ラベル] @cylinder`                                                                             |
+| グループ         | `group id [ラベル] { … }`（入れ子にできる）。UML のパッケージにするなら `group id [ラベル] @package { … }`                        |
+| 矢印             | `a -> b : ラベル`。`<-`・`<->`・`--`（矢じりなし）。ダッシュを 1 本足すと点線（`-->`・`<--`・`<-->`・`---`）                      |
+| インターフェース | `a -(o- b : ラベル`。`a` が要求（半円）、`b` が提供（丸）。逆向きは `a -o)- b`                                                    |
+| ER 図の多重度    | `a 1--0..* b`。[ER 図の多重度](https://aztechaz357.github.io/drawml/ja/syntax.html#er-図の多重度)を参照                           |
+| 端のラベル       | `a "1" -> "0..*" b : ラベル`。[矢印の端のラベル](https://aztechaz357.github.io/drawml/ja/syntax.html#矢印の端のラベル)を参照      |
+| つながらない端   | `a -> ?`。[つながっていない矢印](https://aztechaz357.github.io/drawml/ja/syntax.html#つながっていない矢印)を参照                  |
+| 折りたたみ       | `id [ラベル] @rounded @collapsed`。[折りたたみ](https://aztechaz357.github.io/drawml/ja/syntax.html#折りたたみ)を参照             |
+| SysML の要求     | `id [名前] @requirement { … }`。[SysML の要求図](https://aztechaz357.github.io/drawml/ja/syntax.html#sysml-の要求図)を参照        |
+| UML のクラス     | `id [名前] @class { … }`。[UML のクラス](https://aztechaz357.github.io/drawml/ja/syntax.html#uml-のクラス)を参照                  |
+| ER 図の表        | `id [名前] @table { … }`。[ER 図の表](https://aztechaz357.github.io/drawml/ja/syntax.html#er-図の表)を参照                        |
+| 矢印がつながる列 | `orders.user_id 0..*--1 users.id`。[矢印がつながる列](https://aztechaz357.github.io/drawml/ja/syntax.html#矢印がつながる列)を参照 |
+| 見本と同じ図形   | `id [ラベル] @like(見本の id)`。[見本と同じ図形](https://aztechaz357.github.io/drawml/ja/syntax.html#見本と同じ図形)を参照        |
+| ページ           | `=== 名前` の見出し。[複数ページ](https://aztechaz357.github.io/drawml/ja/syntax.html#複数ページ)を参照                           |
+| 改行             | `\n`                                                                                                                              |
+| `\` そのもの     | `\\`。例: `C:\\new`                                                                                                               |
+| コメント         | 行頭の `#`                                                                                                                        |
 
 例を付けた詳しい説明は[文法](https://aztechaz357.github.io/drawml/ja/syntax.html)のページに、`@` の後ろに書ける名前は[形の一覧](https://aztechaz357.github.io/drawml/ja/shapes.html)にあります。
 

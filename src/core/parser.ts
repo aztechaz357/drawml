@@ -1,5 +1,7 @@
+import { columnName, columnRefs, findColumn, readRef, unquote } from './columns';
 import {
   closestCount,
+  closestName,
   closestRelation,
   closestShape,
   isNearCollapsed,
@@ -11,12 +13,15 @@ import {
   ARROW_PATTERN,
   type Arrow,
   COLLAPSED,
+  COLUMN_OF,
   COUNTS,
   DIVIDER,
   type Diagram,
   type DiagramEdge,
   type DiagramNode,
   END_LABELS,
+  ENDS,
+  type End,
   hasRows,
   ID_PATTERN,
   isJoint,
@@ -68,22 +73,32 @@ const QUOTED = '(?:[^"\\\\]|\\\\.)*';
 /** 端のラベルを、あってもなくてもよいものとして書く、正規表現の一部。 */
 export const END_LABEL = `(?:"${QUOTED}"\\s*)?`;
 const END_LABEL_PART = `(?:"(${QUOTED})"\\s*)?`;
-/** 矢印の端に書けるもの。id か、つながっていない印。 */
-export const END_PATTERN = `(?:${ID_PATTERN}|\\${LOOSE})`;
-// @trace SPEC-DSL-018 SPEC-DSL-021
+/** 表の id と . の後に書く、列。同じ名前の列が 2 つ以上あれば、上から何番目かを # で付ける。 */
+const COLUMN = `(?:${ID_PATTERN}|"${QUOTED}")(?:#\\d+)?`;
+/** 矢印の端に書けるもの。id か、表の列か、つながっていない印。 */
+export const END_PATTERN = `(?:${ID_PATTERN}(?:\\.${COLUMN})?|\\${LOOSE})`;
+const END_PART = `(${ID_PATTERN}|\\${LOOSE})(?:(?<!\\${LOOSE})\\.(${COLUMN}))?`;
+// @trace SPEC-DSL-018 SPEC-DSL-021 SPEC-DSL-024
 export const EDGE = new RegExp(
-  `^(${END_PATTERN})\\s*${END_LABEL_PART}(${ARROW_PATTERN})\\s*${END_LABEL_PART}(${END_PATTERN})\\s*(?::\\s*(.*))?$`,
+  `^${END_PART}\\s*${END_LABEL_PART}(${ARROW_PATTERN})\\s*${END_LABEL_PART}${END_PART}\\s*(?::\\s*(.*))?$`,
   'du',
 );
 /** EDGE の何番目が、矢印のどの部分か。 */
 export const EDGE_PARTS = {
   source: 1,
-  sourceLabel: 2,
-  arrow: 3,
-  targetLabel: 4,
-  target: 5,
-  label: 6,
+  sourceColumn: 2,
+  sourceLabel: 3,
+  arrow: 4,
+  targetLabel: 5,
+  target: 6,
+  targetColumn: 7,
+  label: 8,
 } as const;
+/** 矢印の端が書いてある範囲。列も含む。 */
+export function endSpan(found: RegExpExecArray, end: End): [number, number] | undefined {
+  const [id, column] = [end, COLUMN_OF[end]].map((part) => found.indices?.[EDGE_PARTS[part]]);
+  return id && [id[0], (column ?? id)[1]];
+}
 /** 多重度を書こうとしたらしい行。 */
 const NEAR_COUNT = '[\\d.*nmNM|{}o]*';
 const UNKNOWN_COUNT = new RegExp(
@@ -108,9 +123,6 @@ export function unescapeLabel(label: string): string {
   return label.replace(/\\([n\\])/g, (_, c: string) => (c === 'n' ? '\n' : '\\'));
 }
 
-const unquoteLabel = (label: string) =>
-  label.replace(/\\([n\\"])/g, (_, c: string) => (c === 'n' ? '\n' : c));
-
 // @trace SPEC-DSL-001 SPEC-DSL-002 SPEC-DSL-003 SPEC-DSL-004 SPEC-DSL-006
 export function parse(text: string): ParseResult {
   const nodes = new Map<string, DiagramNode>();
@@ -124,6 +136,8 @@ export function parse(text: string): ParseResult {
     | { node: DiagramNode; line: number; start: number; id?: string; text?: string }
     | undefined;
   const edgeEnds: Mention[] = [];
+  /** 矢印の端に書いた列。id は列の書き方。 */
+  const columns: (Mention & { edge: DiagramEdge; end: End })[] = [];
   const members: (Mention & { group: string })[] = [];
   /** @like(id) の id と、それを書いた図形。 */
   const likes: (Mention & { node: DiagramNode })[] = [];
@@ -242,6 +256,12 @@ export function parse(text: string): ParseResult {
         fail(line, start, LOOSE.length, t().looseJoint);
         return;
       }
+      const attached = ENDS.filter((end) => partOf(COLUMN_OF[end]) !== '');
+      if (isJoint({ arrow }) && attached[0]) {
+        const part = COLUMN_OF[attached[0]];
+        fail(line, startOf(part), partOf(part).length, t().jointColumn);
+        return;
+      }
       const ends = END_LABELS.filter((end) => partOf(end) !== '');
       if (isJoint({ arrow }) && ends[0]) {
         fail(line, startOf(ends[0]) - 1, partOf(ends[0]).length + 2, t().jointEndLabel);
@@ -250,8 +270,12 @@ export function parse(text: string): ParseResult {
       places.push({ line: index, lastLine: index, edge: edges.length, isDefinition: true });
       const found: DiagramEdge = { source, target, label: unescapeLabel(label), arrow };
       for (const end of ends) {
-        const text = unquoteLabel(partOf(end)).trim();
+        const text = unquote(partOf(end)).trim();
         if (text !== '') found[end] = text;
+      }
+      for (const end of attached) {
+        const part = COLUMN_OF[end];
+        columns.push({ id: partOf(part), line, start: startOf(part), edge: found, end });
       }
       edges.push(found);
       return;
@@ -358,6 +382,23 @@ export function parse(text: string): ParseResult {
   for (const e of edgeEnds) {
     if (e.id !== LOOSE && !nodes.has(e.id))
       fail(e.line, e.start, e.id.length, t().undefinedId(e.id));
+  }
+
+  for (const { id, line, start, edge, end } of columns) {
+    const table = nodes.get(edge[end]);
+    if (!table) continue;
+    if (table.shape !== 'table') {
+      fail(line, start, id.length, t().notTable(table.id));
+      continue;
+    }
+    const refs = columnRefs(table.members ?? []);
+    const ref = refs[findColumn(table.members ?? [], id)];
+    if (ref !== undefined) edge[COLUMN_OF[end]] = ref;
+    else {
+      const names = (table.members ?? []).map(columnName);
+      const close = refs[names.indexOf(closestName(readRef(id).name, names) ?? '')];
+      fail(line, start, id.length, t().undefinedColumn(id, table.id, close), close);
+    }
   }
 
   for (const { id, line, start, node } of likes) {

@@ -222,6 +222,14 @@ export function closestCount(written: string): Count | '' | undefined {
   return key === '' ? '' : (COUNTS.find((c) => c === key) ?? COUNT_NAMES[key]);
 }
 
+/** 書き間違いに近い名前。 */
+export function closestName(written: string, names: string[]): string | undefined {
+  const key = written.toLowerCase();
+  const near = names.map((name) => ({ name, score: distance(name.toLowerCase(), key, 4) }));
+  near.sort((a, b) => a.score - b.score);
+  return near.find(({ score }) => score < 4 && score < key.length / 2)?.name;
+}
+
 /** 1 文字の追加・削除・置き換えで数えた違い。limit 以上なら数えきらずに limit を返す。 */
 function distance(a: string, b: string, limit: number): number {
   if (Math.abs(a.length - b.length) >= limit) return limit;

@@ -115,24 +115,25 @@ To fix it, run `drawml apply` on the computer where the change was made. It reme
 
 ## Syntax
 
-| Element           | How to write it                                                                                                                                    |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Node              | `id [Label]`, or `id [Label] @cylinder` to set a shape                                                                                             |
-| Group             | `group id [Label] { … }` (groups can be nested). For a UML package, `group id [Label] @package { … }`                                              |
-| Arrow             | `a -> b : Label`. Also `<-`, `<->` and `--` (no arrowhead). Add one more dash for a dashed line: `-->`, `<--`, `<-->`, `---`                       |
-| Interface         | `a -(o- b : Label`: `a` requires (half circle) and `b` provides (circle). The reverse is `a -o)- b`                                                |
-| Multiplicity (ER) | `a 1--0..* b`. See [ER diagrams](https://aztechaz357.github.io/drawml/syntax.html#er-diagrams-multiplicity)                                        |
-| End labels        | `a "1" -> "0..*" b : Label`. See [Labels at the ends of an arrow](https://aztechaz357.github.io/drawml/syntax.html#labels-at-the-ends-of-an-arrow) |
-| Unattached ends   | `a -> ?`. See [Unattached arrows](https://aztechaz357.github.io/drawml/syntax.html#unattached-arrows)                                              |
-| Collapsed shapes  | `id [Label] @rounded @collapsed`. See [Collapsed shapes](https://aztechaz357.github.io/drawml/syntax.html#collapsed-shapes)                        |
-| Requirement       | `id [Name] @requirement { … }`. See [SysML requirement diagrams](https://aztechaz357.github.io/drawml/syntax.html#sysml-requirement-diagrams)      |
-| Class             | `id [Name] @class { … }`. See [UML classes](https://aztechaz357.github.io/drawml/syntax.html#uml-classes)                                          |
-| ER table          | `id [Name] @table { … }`. See [ER diagrams: tables](https://aztechaz357.github.io/drawml/syntax.html#er-diagrams-tables)                           |
-| Copy of a shape   | `id [Label] @like(other_id)`. See [Copies of a shape](https://aztechaz357.github.io/drawml/syntax.html#copies-of-a-shape)                          |
-| Page              | A heading: `=== Name`. See [Pages](https://aztechaz357.github.io/drawml/syntax.html#pages)                                                         |
-| Line break        | `\n`                                                                                                                                               |
-| Backslash         | `\\`, as in `C:\\new`                                                                                                                              |
-| Comment           | `#` at the start of a line                                                                                                                         |
+| Element           | How to write it                                                                                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Node              | `id [Label]`, or `id [Label] @cylinder` to set a shape                                                                                                  |
+| Group             | `group id [Label] { … }` (groups can be nested). For a UML package, `group id [Label] @package { … }`                                                   |
+| Arrow             | `a -> b : Label`. Also `<-`, `<->` and `--` (no arrowhead). Add one more dash for a dashed line: `-->`, `<--`, `<-->`, `---`                            |
+| Interface         | `a -(o- b : Label`: `a` requires (half circle) and `b` provides (circle). The reverse is `a -o)- b`                                                     |
+| Multiplicity (ER) | `a 1--0..* b`. See [ER diagrams](https://aztechaz357.github.io/drawml/syntax.html#er-diagrams-multiplicity)                                             |
+| End labels        | `a "1" -> "0..*" b : Label`. See [Labels at the ends of an arrow](https://aztechaz357.github.io/drawml/syntax.html#labels-at-the-ends-of-an-arrow)      |
+| Unattached ends   | `a -> ?`. See [Unattached arrows](https://aztechaz357.github.io/drawml/syntax.html#unattached-arrows)                                                   |
+| Collapsed shapes  | `id [Label] @rounded @collapsed`. See [Collapsed shapes](https://aztechaz357.github.io/drawml/syntax.html#collapsed-shapes)                             |
+| Requirement       | `id [Name] @requirement { … }`. See [SysML requirement diagrams](https://aztechaz357.github.io/drawml/syntax.html#sysml-requirement-diagrams)           |
+| Class             | `id [Name] @class { … }`. See [UML classes](https://aztechaz357.github.io/drawml/syntax.html#uml-classes)                                               |
+| ER table          | `id [Name] @table { … }`. See [ER diagrams: tables](https://aztechaz357.github.io/drawml/syntax.html#er-diagrams-tables)                                |
+| Arrow to a column | `orders.user_id 0..*--1 users.id`. See [ER diagrams: arrows to columns](https://aztechaz357.github.io/drawml/syntax.html#er-diagrams-arrows-to-columns) |
+| Copy of a shape   | `id [Label] @like(other_id)`. See [Copies of a shape](https://aztechaz357.github.io/drawml/syntax.html#copies-of-a-shape)                               |
+| Page              | A heading: `=== Name`. See [Pages](https://aztechaz357.github.io/drawml/syntax.html#pages)                                                              |
+| Line break        | `\n`                                                                                                                                                    |
+| Backslash         | `\\`, as in `C:\\new`                                                                                                                                   |
+| Comment           | `#` at the start of a line                                                                                                                              |
 
 The [syntax page](https://aztechaz357.github.io/drawml/syntax.html) explains all of it with examples, and the names after `@` are in the [list of shapes](https://aztechaz357.github.io/drawml/shapes.html).
 

@@ -1,3 +1,4 @@
+import { columnRefs } from './columns';
 import { type Cell, DrawioFile } from './drawio';
 import { hasText, labelsOf } from './ends';
 import { format } from './formatter';
@@ -5,17 +6,20 @@ import { findJoints, Joint } from './joint';
 import { labelToText } from './label';
 import { endIdOf } from './loose';
 import {
+  COLUMN_OF,
   canonical,
   type Diagram,
   type DiagramEdge,
   type DiagramNode,
   END_LABELS,
+  ENDS,
   ID_PATTERN,
   LOOSE,
 } from './model';
 import { arrowOf, hasFlag, shapeOf, styleValue } from './style';
 
 import { type Card, partsOf, readCards } from './sysml';
+import { rowIndex } from './tables';
 
 export interface ExtractResult {
   text: string;
@@ -56,7 +60,7 @@ export function readDiagram(
   const joined = new Set(joints.flatMap((j) => [j.source, j.target]));
   const cards = readCards(file, expanded, joined);
   const owners = partsOf(cards);
-  // 表の列につながる線は、表につながる矢印として読む
+  // 表の列につながる線は、表につながる矢印として読み、列の名前を添える
   const endOf = (c: Cell, end: 'source' | 'target') => {
     const id = endIdOf(file, c, end);
     return owners.get(id) ?? id;
@@ -85,6 +89,12 @@ export function readDiagram(
       label: textOf(labels.center),
       arrow: arrowOf(w.style),
     };
+    for (const end of ENDS) {
+      const { rows, members } = cards.get(edge[end]) ?? {};
+      const at = rows ? rowIndex(file, rows, endIdOf(file, w, end)) : -1;
+      const column = columnRefs(members ?? [])[at];
+      if (column !== undefined) edge[COLUMN_OF[end]] = column;
+    }
     for (const end of END_LABELS) {
       const cell = labels[end];
       if (cell) edge[end] = textOf(cell);

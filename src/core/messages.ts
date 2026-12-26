@@ -69,6 +69,11 @@ const en = {
   relationLabel: 'A relationship such as -satisfy-> cannot have a label',
   looseJoint: 'Both ends of an interface connection (-(o-) must be attached to a shape',
   jointEndLabel: 'An interface connection (-(o-) cannot have labels at its ends',
+  jointColumn: 'An interface connection (-(o-) cannot be attached to a column',
+  notTable: (id: string) => `"${id}" is not a table. Only a @table has columns`,
+  undefinedColumn: (column: string, table: string, close: string | undefined) =>
+    `Table "${table}" has no column ${column}${close ? `. Did you mean ${close}?` : ''}`,
+  badColumn: (name: string) => `"${name}" cannot be used as a column name`,
   outsidePage: 'Write this under a page heading (=== Name)',
   idOutsideGroup: 'A line with only an id must be inside a group',
   unreadableLine: 'Cannot understand this line',
@@ -236,6 +241,11 @@ const ja: typeof en = {
   relationLabel: '「-satisfy->」などの関係には、ラベルを付けられません',
   looseJoint: '「-(o-」の接続は、両端を図形につないで書きます',
   jointEndLabel: '「-(o-」の接続には、端のラベルを付けられません',
+  jointColumn: '「-(o-」の接続は、表の列にはつなげません',
+  notTable: (id) => `「${id}」は表ではありません。列を書けるのは @table だけです`,
+  undefinedColumn: (column, table, close) =>
+    `表「${table}」に「${column}」という列はありません${close ? `。「${close}」のことですか？` : ''}`,
+  badColumn: (name) => `「${name}」は列の名前に使えません`,
   outsidePage: 'ページの見出し（=== 名前）の下に書いてください',
   idOutsideGroup: 'id だけの行は、グループの中で使います',
   unreadableLine: '読み取れない行です',

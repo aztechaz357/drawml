@@ -102,7 +102,7 @@ export function buildClass(
  * 今の行を、新しい行に割り当てる（新しい行と同じ順。なければ undefined）。
  * 同じ文字の行はそのまま使い、同じ場所で文字だけが変わった行は書き換えて使うと、下線などの見た目が残る。
  */
-export function reuse(rows: Cell[], before: string[], after: string[]): (Cell | undefined)[] {
+export function reuse<T>(rows: T[], before: string[], after: string[]): (T | undefined)[] {
   const rest = new Set(rows.keys());
   const found = after.map((text) => {
     const at = [...rest].find((i) => before[i] === text);
