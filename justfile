@@ -23,6 +23,10 @@ test-vscode:
 package:
     npm run package
 
+# VS Code なしで使うコマンドを drawml-cli.tgz にまとめる
+package-cli:
+    npm run package:cli
+
 install: package
     code --install-extension drawml.vsix --force
 

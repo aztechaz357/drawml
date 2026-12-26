@@ -10,6 +10,7 @@ Instead of recreating the diagram from the text, drawml **writes only what a per
 ```mermaid
 flowchart TD
     E["extension<br>VS Code commands, saving, underlines"] --> C["core<br>syntax, diagram reading and writing, applying changes"]
+    L["cli<br>the drawml command, watching files"] --> C
 ```
 
 `core` only takes strings and returns strings. It does not touch `vscode` or files.
@@ -55,6 +56,10 @@ flowchart TD
 | `extension/link.ts`               | Exchanges the selection and the page in view between the text and the Draw.io editor                      |
 | `extension/screen.ts`             | The program that runs inside the Draw.io editor                                                           |
 | `extension/requirements.ts`       | Opens the list of requirements to the side and goes to the line of the one selected                       |
+| `cli/run.ts` / `main.ts`          | Reads the arguments of the `drawml` command, and gives the results and the exit code                      |
+| `cli/sync.ts`                     | Reads the files and syncs them by the same steps as saving in VS Code                                     |
+| `cli/memory.ts`                   | Remembers the text as of the last sync in the user's own folder                                           |
+| `cli/watch.ts`                    | Watches files, waits until they are fully written, and syncs them                                         |
 
 ## 3. Applying changes (three-way comparison)
 
@@ -73,6 +78,10 @@ So drawml adds a third version, **the text as of the last sync** (the base).
 If the base is unknown, the current diagram is treated as the base and only deletion is held back.
 
 The extension keeps the base in VS Code's workspace storage (`workspaceState`). If there is none, it uses the content of the `.drawml` file when it was opened.
+
+The command line (`cli`) keeps one per file in the user's own folder. If there is none, `apply` skips pulling and writes what the text says to the diagram.
+Unlike VS Code, it never sees the file being opened. Taking text that has already been edited as the base would undo those edits with the old content of the diagram.
+`watch` remembers the text at the start if it matches the diagram.
 
 ### Pulling (diagram → text)
 
@@ -112,6 +121,7 @@ Rules:
 | An id change is recognized when the label and group stay the same (`core/rename.ts`); without a label, the shape must match too, and if the numbers do not match, the nodes are treated as new                                                                           | Ids retyped by hand leave no record (`core/history.ts` remembers only Rename Symbol), so only certain cases are accepted                                                                                                           |
 | Coordinates are recalculated when a shape changes groups                                                                                                                                                                                                                 | Child coordinates are relative to the parent, so changing only the parent would make the shape jump                                                                                                                                |
 | Arrows are rerouted by a command, not automatically. The path of a line is estimated (`core/path.ts`) instead of asking the Draw.io editor                                                                                                                               | So that lines arranged by hand are not changed unasked. It works without an open editor, and tests compare the estimates with recorded paths from Draw.io                                                                          |
+| The command is not registered with npm. It is packed into one file and attached to GitHub Releases. The base is not kept next to the diagram                                                                                                                             | So that there are no more keys or accounts to manage, and the same version is released together with the extension. A file next to the diagram would make people decide whether to commit it                                       |
 | An unattached end is written as `?`, which cannot be an id. A line is deleted from the diagram only if the previous text had it and the new text does not                                                                                                                | So that it never clashes with a shape, and typing an id over it attaches the line. Text from earlier versions lacks these lines, so deleting whatever is missing would lose them                                                   |
 | Shapes are rearranged by a command, and only on the open page. Shapes placed on another shape, and shapes grouped in Draw.io, move as one picture                                                                                                                        | Because it changes every position set by hand. So that pictures made of overlapping shapes are not taken apart                                                                                                                     |
 | A compressed diagram is written back uncompressed                                                                                                                                                                                                                        | Draw.io opens it as is, and Git diffs become readable                                                                                                                                                                              |

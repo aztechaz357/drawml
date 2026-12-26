@@ -158,6 +158,33 @@ const en = {
   listNone: 'None',
   listNote:
     'Only relationships written directly in the diagram are listed. After editing the text, run the command again to update this list.',
+
+  // コマンドライン
+  usage: `Usage:
+  drawml extract <file.drawio>...   Create text (.drawml) from diagrams
+  drawml apply <file.drawml>...     Sync text and diagrams: bring in edits made in
+                                    Draw.io, then write edits made in the text
+  drawml watch [file or folder]...  Do the same each time a file is saved
+                                    (current folder by default, Ctrl+C to stop)
+
+Options:
+  --force          extract: replace existing text. Comments in it are lost
+  --no-make-room   apply, watch: do not move shapes below a class or table that grew
+  -h, --help       Show this help
+  -v, --version    Show the version`,
+  unknownCommand: (name: string) => `Unknown command "${name}"`,
+  noFiles: (command: string) => `Name the files, as in: drawml ${command} <file>`,
+  wrongOption: (option: string, command: string) =>
+    `${option} cannot be used with drawml ${command}`,
+  needDiagram: (file: string) => `${file} is not a .drawio or .dio file`,
+  needText: (file: string) => `${file} is not a .drawml file`,
+  notFound: (file: string) => `${file} does not exist`,
+  textExists: (file: string) =>
+    `${file} already exists. Use "drawml apply" to bring in the changes, or --force to replace it. Comments in it will be lost`,
+  created: (file: string) => `Created ${file}`,
+  upToDate: (file: string) => `${file} is up to date`,
+  keepsChanging: (file: string) => `${file} kept changing, so it was not synced. Try again`,
+  watching: (what: string) => `Watching ${what}. Press Ctrl+C to stop`,
 };
 
 const ja: typeof en = {
@@ -258,6 +285,32 @@ const ja: typeof en = {
   listNone: 'なし',
   listNote:
     '図に直接書いた関係だけを出しています。テキストを変えた後は、もう一度コマンドを実行すると新しくなります。',
+
+  usage: `使い方:
+  drawml extract <file.drawio>...     図からテキスト（.drawml）を作る
+  drawml apply <file.drawml>...       テキストと図をそろえる。Draw.io での変更を
+                                      取り込んでから、テキストの変更を図に書く
+  drawml watch [ファイルかフォルダ]...  保存するたびに、同じことをする
+                                      （省くと今のフォルダ。Ctrl+C で終わる）
+
+オプション:
+  --force          extract: 今あるテキストを作り直す。コメントは消える
+  --no-make-room   apply, watch: クラスや表が伸びても、下の図形をずらさない
+  -h, --help       この説明を出す
+  -v, --version    版を出す`,
+  unknownCommand: (name) => `「${name}」というコマンドはありません`,
+  noFiles: (command) => `ファイルを指定してください（例: drawml ${command} <ファイル>）`,
+  wrongOption: (option, command) => `${option} は、drawml ${command} では使えません`,
+  needDiagram: (file) => `${file} は、.drawio・.dio のファイルではありません`,
+  needText: (file) => `${file} は、.drawml のファイルではありません`,
+  notFound: (file) => `${file} がありません`,
+  textExists: (file) =>
+    `${file} はもうあります。図の変更を取り込むなら drawml apply を、作り直すなら --force を使ってください（コメントは消えます）`,
+  created: (file) => `${file} を作りました`,
+  upToDate: (file) => `${file} に変更はありません`,
+  keepsChanging: (file) =>
+    `${file} が変わり続けているため、そろえられませんでした。もう一度実行してください`,
+  watching: (what) => `${what} を見ています。Ctrl+C で終わります`,
 };
 
 export const messages = { en, ja };

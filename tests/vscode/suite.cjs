@@ -1657,6 +1657,9 @@ exports.run = async () => {
   const settings = vscode.workspace.getConfiguration('chat');
   await settings.update('disableAIFeatures', true, vscode.ConfigurationTarget.Global);
   await vscode.commands.executeCommand('workbench.action.closeAuxiliaryBar');
+  // 窓が後ろにあると、整形などエディタへの操作が効かない。つないでいる間は、手前にあるのと同じに動かす
+  const window = await connect((t) => t.type === 'page' && t.url.includes('workbench'));
+  await window.send('Emulation.setFocusEmulationEnabled', { enabled: true });
   let failed = 0;
   const results = {};
   for (const [name, test] of Object.entries(tests)) {
@@ -1670,6 +1673,7 @@ exports.run = async () => {
       console.log(`  × ${name}\n${e.stack}`);
     }
   }
+  window.close();
   // 文書サイトのテスト仕様書に載せる
   writeFileSync(process.env.RESULTS, JSON.stringify(results));
   if (failed > 0) throw new Error(`${failed} 件失敗`);

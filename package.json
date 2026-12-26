@@ -2,7 +2,7 @@
   "name": "drawml",
   "displayName": "drawml",
   "description": "%description%",
-  "version": "0.34.0",
+  "version": "0.35.0",
   "preview": true,
   "publisher": "aztechaz357",
   "icon": "docs/images/icon.png",
@@ -36,7 +36,8 @@
     "site:test": "vitest run --coverage --coverage.reporter=html --coverage.reporter=json-summary --reporter=default --reporter=json --outputFile.json=results/vitest.json",
     "site": "node scripts/build-site.ts",
     "demo": "npm run build && node scripts/demo/record.mjs",
-    "package": "npm run build && vsce package --no-dependencies -o drawml.vsix"
+    "package": "npm run build && vsce package --no-dependencies -o drawml.vsix",
+    "package:cli": "node scripts/pack-cli.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",

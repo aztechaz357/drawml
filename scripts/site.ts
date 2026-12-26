@@ -405,8 +405,8 @@ ${detail.join('\n')}`;
     const none = `<p>${this.say('Not measured in this build.', 'このサイトを作ったときは測っていません。')}</p>`;
     return `<h1>${this.say('Coverage', 'カバレッジ')}</h1>
 <p class="lead">${this.say(
-      'Measured on <code>src/core</code> with the component, acceptance and static tests. CI requires at least 90% of lines and 80% of branches. <code>src/extension</code> is tested in a real VS Code and is not measured.',
-      '<code>src/core</code> を、コンポーネント・受け入れ・静的の各テストで測ったもの。CI は行 90%・分岐 80% 以上を求めます。<code>src/extension</code> は本物の VS Code で確かめており、測っていません。',
+      'Measured on <code>src/core</code> and <code>src/cli</code> with the component, acceptance and static tests. CI requires at least 90% of lines and 80% of branches. <code>src/extension</code> is tested in a real VS Code and is not measured.',
+      '<code>src/core</code> と <code>src/cli</code> を、コンポーネント・受け入れ・静的の各テストで測ったもの。CI は行 90%・分岐 80% 以上を求めます。<code>src/extension</code> は本物の VS Code で確かめており、測っていません。',
     )}</p>
 ${rows.length > 0 ? `${table(head, rows, ' class="coverage-table"')}\n${report}` : none}`;
   }

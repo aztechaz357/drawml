@@ -1,0 +1,294 @@
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Memory, stateDir } from '../../src/cli/memory';
+import { run } from '../../src/cli/run';
+import { Watcher } from '../../src/cli/watch';
+
+let dir = '';
+let lines: string[] = [];
+let errors: string[] = [];
+const at = (name: string) => join(dir, name);
+const read = (name: string) => readFileSync(at(name), 'utf8');
+const write = (name: string, text: string) => writeFileSync(at(name), text);
+const memory = () => new Memory(at('state'));
+
+/** コマンドを実行し、終了コードを返す。ファイル名は一時フォルダの中のもの。 */
+function drawml(...args: string[]): Promise<number> {
+  lines = [];
+  errors = [];
+  return run(
+    args.map((a) => (/\.\w+$/.test(a) ? at(a) : a)),
+    {
+      out: (l) => lines.push(l),
+      error: (l) => errors.push(l),
+      version: '1.2.3',
+      memory: memory(),
+    },
+  );
+}
+
+/** 図のラベルを、Draw.io で変えたように書き換える。 */
+const editDiagram = (from: string, to: string, name = 'a.drawio') =>
+  write(name, read(name).replace(`value="${from}"`, `value="${to}"`));
+
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), 'drawml-cli-'));
+});
+afterEach(() => rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
+
+describe('コマンドライン', () => {
+  // @verifies SPEC-CLI-002
+  it('UT-CLI-01 テキストから図を作り、変えないで実行しても何も書き換えない', async () => {
+    write('a.drawml', 'web [Web]\ndb  [DB]\n\nweb -> db : SQL\n');
+    expect(await drawml('apply', 'a.drawml')).toBe(0);
+    expect(lines).toEqual([`${at('a.drawio')} を作りました`]);
+    const made = read('a.drawio');
+    expect(made).toContain('value="SQL"');
+    expect(await drawml('apply', 'a.drawml')).toBe(0);
+    expect(lines).toEqual([`${at('a.drawml')} に変更はありません`]);
+    expect(read('a.drawio')).toBe(made);
+  });
+
+  // @verifies SPEC-CLI-001
+  it('UT-CLI-02 図からテキストを作り、今あるテキストは --force を付けたときだけ作り直す', async () => {
+    write('a.drawml', 'web [Web]\n');
+    await drawml('apply', 'a.drawml');
+    rmSync(at('a.drawml'));
+    expect(await drawml('extract', 'a.drawio')).toBe(0);
+    expect(read('a.drawml')).toBe('web [Web]\n');
+
+    write('a.drawml', '# memo\nweb [Web]\n');
+    expect(await drawml('extract', 'a.drawio')).toBe(1);
+    expect(errors[0]).toContain('--force');
+    expect(read('a.drawml')).toContain('# memo');
+    expect(await drawml('extract', '--force', 'a.drawio')).toBe(0);
+    expect(read('a.drawml')).toBe('web [Web]\n');
+  });
+
+  // @verifies SPEC-CLI-001
+  it('UT-CLI-03 読みにくい id は図でも付け替え、出せないものの数を知らせる', async () => {
+    write('a.drawml', 'web [Web]\ndb [DB]\nweb -> db\n');
+    await drawml('apply', 'a.drawml');
+    rmSync(at('a.drawml'));
+    const edge = /<mxCell id="([^"]+)"[^>]*edge="1"/.exec(read('a.drawio'))?.[1];
+    const extra = `<mxCell id="x" edge="1" parent="1" source="web" target="${edge}"><mxGeometry relative="1" as="geometry" /></mxCell></root>`;
+    write(
+      'a.drawio',
+      read('a.drawio')
+        .replaceAll('"web"', '"sXNEuQ7bPq2LhK0aWzTd-1"')
+        .replace('</root>', extra.replace('"web"', '"sXNEuQ7bPq2LhK0aWzTd-1"')),
+    );
+    expect(await drawml('extract', 'a.drawio')).toBe(0);
+    expect(read('a.drawml')).toMatch(/^web \[Web\]$/m);
+    expect(read('a.drawio')).not.toContain('sXNEuQ');
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain('1');
+  });
+
+  // @verifies SPEC-CLI-002 SPEC-CLI-004
+  it('UT-CLI-04 図とテキストを別々に変えても、両方の変更が残る', async () => {
+    write('a.drawml', '# memo\nweb [Web]\ndb [DB]\nold [Old]\n');
+    await drawml('apply', 'a.drawml');
+    editDiagram('Web', 'Site');
+    write('a.drawml', '# memo\nweb [Web]\ndb [Database]\n');
+    expect(await drawml('apply', 'a.drawml')).toBe(0);
+    expect(read('a.drawml')).toBe('# memo\nweb [Site]\ndb [Database]\n');
+    expect(read('a.drawio')).toContain('value="Site"');
+    expect(read('a.drawio')).toContain('value="Database"');
+    expect(read('a.drawio')).not.toContain('value="Old"');
+  });
+
+  // @verifies SPEC-CLI-003 SPEC-CLI-004
+  it('UT-CLI-05 前回のテキストが分からなければ、テキストで変えたところを使い、図から何も消さない', async () => {
+    write('a.drawml', 'web [Web]\ndb [DB]\n');
+    await drawml('apply', 'a.drawml');
+    rmSync(at('state'), { recursive: true });
+    write('a.drawml', 'web [Site]\n');
+    expect(await drawml('apply', 'a.drawml')).toBe(0);
+    expect(read('a.drawml')).toBe('web [Site]\n');
+    expect(read('a.drawio')).toContain('value="Site"');
+    expect(read('a.drawio')).toContain('value="DB"');
+    expect(errors).toHaveLength(1);
+    // 残したものは、次にそろえたときテキストに出る
+    await drawml('apply', 'a.drawml');
+    expect(read('a.drawml')).toContain('db [DB]');
+    // 記憶が壊れていても同じ
+    const [file] = (await import('node:fs')).readdirSync(at('state'));
+    write(join('state', file as string), '{');
+    expect(memory().get(at('a.drawml'))).toBeUndefined();
+  });
+
+  // @verifies SPEC-CLI-002
+  it('UT-CLI-06 BOM・改行の種類・.dio の名前を変えない', async () => {
+    write('a.drawml', 'web [Web]\r\ndb [DB]\r\n');
+    await drawml('apply', 'a.drawml');
+    write('b.dio', `\uFEFF${read('a.drawio')}`);
+    write('b.drawml', '\uFEFFweb [Web]\r\ndb [DB]\r\n');
+    await drawml('apply', 'b.drawml');
+    editDiagram('Web', 'Site', 'b.dio');
+    write('b.drawml', read('b.drawml').replace('[DB]', '[Data]'));
+    expect(await drawml('apply', 'b.drawml')).toBe(0);
+    expect(read('b.drawml')).toBe('\uFEFFweb [Site]\r\ndb [Data]\r\n');
+    expect(read('b.dio')).toMatch(/^\uFEFF<mxfile/);
+    expect(read('b.dio')).toContain('value="Data"');
+    expect(existsSync(at('b.drawio'))).toBe(false);
+  });
+
+  // @verifies SPEC-CLI-003 SPEC-CLI-006
+  it('UT-CLI-07 書き間違いは場所を示して何も書かず、残りのファイルは続ける', async () => {
+    write('bad.drawml', 'web [Web]\nweb -> nothing\n');
+    write('good.drawml', 'a [A]\n');
+    expect(await drawml('apply', 'bad.drawml', 'none.drawml', 'good.drawml')).toBe(1);
+    expect(errors[0]).toContain(`${at('bad.drawml')}:2:8: `);
+    expect(errors.join('\n')).toContain('none.drawml');
+    expect(existsSync(at('bad.drawio'))).toBe(false);
+    expect(existsSync(at('good.drawio'))).toBe(true);
+  });
+
+  // @verifies SPEC-CLI-006
+  it('UT-CLI-08 使い方の間違いは 2、失敗は 1、成功は 0 で終わる', async () => {
+    write('a.drawml', 'a [A]\n');
+    write('broken.drawio', 'not xml');
+    for (const [code, ...args] of [
+      [0, '--help'],
+      [0, '--version'],
+      [2],
+      [2, 'convert'],
+      [2, 'apply'],
+      [2, 'apply', '--force', 'a.drawml'],
+      [2, 'extract', '--no-make-room', 'a.drawio'],
+      [2, 'apply', '--what', 'a.drawml'],
+      [1, 'extract', 'a.drawml'],
+      [1, 'extract', 'none.drawio'],
+      [1, 'extract', 'broken.drawio'],
+      [1, 'apply', 'broken.drawio'],
+      [1, 'watch', 'none.drawml'],
+    ] as [number, ...string[]][]) {
+      expect(await drawml(...args), args.join(' ')).toBe(code);
+      expect(code === 0 ? errors : lines, args.join(' ')).toEqual([]);
+      expect((code === 0 ? lines : errors).length, args.join(' ')).toBeGreaterThan(0);
+    }
+    expect(existsSync(at('broken.drawml'))).toBe(false);
+  });
+
+  // @verifies SPEC-CLI-002
+  it('UT-CLI-09 伸びたクラスの下の図形をよけ、--no-make-room ならよけない', async () => {
+    const text = (rows: string) => `a [A] @class {\n${rows}}\nb [B]\nc [C]\nd [D]\n`;
+    const position = () =>
+      ['b', 'c', 'd'].map(
+        (id) => new RegExp(`id="${id}"[\\s\\S]*?<mxGeometry ([^>]*)>`).exec(read('a.drawio'))?.[1],
+      );
+    const grown = text(Array.from({ length: 30 }, (_, i) => `  row${i}\n`).join(''));
+    for (const [option, isMoved] of [
+      [[], true],
+      [['--no-make-room'], false],
+    ] as [string[], boolean][]) {
+      rmSync(at('a.drawio'), { force: true });
+      write('a.drawml', text('  x\n'));
+      await drawml('apply', 'a.drawml');
+      const before = position();
+      write('a.drawml', grown);
+      expect(await drawml('apply', ...option, 'a.drawml')).toBe(0);
+      expect(`${position()}` !== `${before}`, option.join()).toBe(isMoved);
+    }
+  });
+
+  // @verifies SPEC-CLI-004
+  it('UT-CLI-10 記憶は、図の隣ではなく利用者のフォルダに置く', () => {
+    expect(stateDir({ DRAWML_STATE_DIR: dir })).toBe(dir);
+    expect(stateDir({ LOCALAPPDATA: dir }, 'win32')).toBe(at('drawml'));
+    expect(stateDir({ XDG_STATE_HOME: dir }, 'linux')).toBe(at('drawml'));
+    expect(stateDir({}, 'linux')).toMatch(/\.local.state.drawml$/);
+    expect(stateDir({}, 'darwin')).toMatch(/Application Support.drawml$/);
+  });
+});
+
+describe('見張り', () => {
+  let watcher: Watcher | undefined;
+  let done: string[] = [];
+  let failed: string[] = [];
+  const start = (...paths: string[]) => {
+    done = [];
+    failed = [];
+    watcher = new Watcher(paths.map(at), memory(), {
+      done: (f, o) =>
+        done.push(...o.created, ...o.updated, ...o.errors.map((e) => `${f}:${e.line}`)),
+      failed: (_, e) => failed.push(e.message),
+    });
+  };
+  const until = (check: () => void) => vi.waitFor(check, { timeout: 5000 });
+  const quiet = () => new Promise((r) => setTimeout(r, 500));
+  afterEach(() => watcher?.close());
+
+  // @verifies SPEC-CLI-005
+  it('UT-CLI-11 どちらを保存してもそろえ、自分の書き込みでは動かない', async () => {
+    mkdirSync(at('sub'));
+    mkdirSync(at('node_modules'));
+    start('');
+    write('sub/a.drawml', 'web [Web]\ndb [DB]\n');
+    await until(() => expect(read('sub/a.drawio')).toContain('value="DB"'));
+    await quiet();
+    expect(done).toEqual([at(join('sub', 'a.drawio'))]);
+    editDiagram('Web', 'Site', 'sub/a.drawio');
+    await until(() => expect(read('sub/a.drawml')).toBe('web [Site]\ndb [DB]\n'));
+    write('sub/a.drawml', 'web [Site]\n');
+    await until(() => expect(read('sub/a.drawio')).not.toContain('value="DB"'));
+    await quiet();
+    expect(done).toHaveLength(3);
+    // 図のないフォルダや、部品のフォルダは見ない
+    write('node_modules/x.drawml', 'a [A]\n');
+    write('only.drawio', read('sub/a.drawio'));
+    await quiet();
+    expect(existsSync(at('node_modules/x.drawio'))).toBe(false);
+    expect(existsSync(at('only.drawml'))).toBe(false);
+    expect(failed).toEqual([]);
+  });
+
+  // @verifies SPEC-CLI-003 SPEC-CLI-005
+  it('UT-CLI-12 書き間違い・空のファイル・消した図では、図を壊さない', async () => {
+    write('a.drawml', 'web [Web]\ndb [DB]\n');
+    await drawml('apply', 'a.drawml');
+    const before = read('a.drawio');
+    start('a.drawml');
+    write('a.drawml', 'web [Web]\nweb -> none\n');
+    await until(() => expect(done).toEqual([`${at('a.drawml')}:2`]));
+    write('a.drawml', '');
+    await quiet();
+    expect(read('a.drawio')).toBe(before);
+    write('a.drawml', 'web [Web]\ndb [DB]\n');
+    await quiet();
+    write('a.drawio', '<broken');
+    await until(() => expect(failed).toHaveLength(1));
+    expect(read('a.drawml')).toBe('web [Web]\ndb [DB]\n');
+    rmSync(at('a.drawio'));
+    await quiet();
+    expect(existsSync(at('a.drawio'))).toBe(false);
+    // 指定していないファイルは見ない
+    write('b.drawml', 'b [B]\n');
+    write('a.drawml', 'web [Web]\n');
+    await until(() => expect(read('a.drawio')).toContain('value="Web"'));
+    await quiet();
+    expect(existsSync(at('b.drawio'))).toBe(false);
+  });
+
+  // @verifies SPEC-CLI-004 SPEC-CLI-005
+  it('UT-CLI-13 記憶がなくても、始めたときにそろっていれば、消した図形は図からも消える', async () => {
+    write('a.drawml', 'web [Web]\ndb [DB]\n');
+    await drawml('apply', 'a.drawml');
+    rmSync(at('state'), { recursive: true });
+    start('');
+    write('a.drawml', 'web [Web]\n');
+    await until(() => expect(read('a.drawio')).not.toContain('value="DB"'));
+
+    // そろっていなければ覚えず、保存した側を使う
+    watcher?.close();
+    rmSync(at('state'), { recursive: true });
+    write('a.drawml', 'web [Mine]\n');
+    start('');
+    write('a.drawml', 'web [Mine 2]\n');
+    await until(() => expect(read('a.drawio')).toContain('value="Mine 2"'));
+    expect(read('a.drawml')).toBe('web [Mine 2]\n');
+  });
+});

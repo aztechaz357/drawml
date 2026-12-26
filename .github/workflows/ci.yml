@@ -38,9 +38,12 @@ jobs:
       - run: npm ci
       - run: xvfb-run -a npm run test:vscode
       - run: npm run package
+      - run: npm run package:cli
       - run: npm run site:test
       - run: npm run site
       - uses: actions/upload-artifact@v4
         with: { name: site, path: _site }
       - uses: actions/upload-artifact@v4
         with: { name: drawml-vsix, path: drawml.vsix }
+      - uses: actions/upload-artifact@v4
+        with: { name: drawml-cli, path: drawml-cli.tgz }

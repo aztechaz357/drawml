@@ -68,6 +68,26 @@ Draw.io で図を編集して保存すると、`foo.drawml` に入ります。
 
 **書き間違いを直す**: 形や関係の名前に近い候補があれば、波線の上で Ctrl+.（Mac は Cmd+.）を押すと、その名前に直せます。
 
+## コマンドラインから使う
+
+VS Code がなくても、`drawml` コマンドで同じことができます。ほかのエディタやスクリプト、CI で使えます。Node.js 22 以上が要ります。
+
+```sh
+npm install -g https://github.com/aztechaz357/drawml/releases/latest/download/drawml-cli.tgz
+```
+
+| コマンド                    | すること                                                                               |
+| --------------------------- | -------------------------------------------------------------------------------------- |
+| `drawml extract foo.drawio` | 図から `foo.drawml` を作る。もうあれば止まる。`--force` で作り直す（コメントは消える） |
+| `drawml apply foo.drawml`   | 図の変更をテキストに取り込んでから、テキストの変更を図に書く。図がなければ作る         |
+| `drawml watch [フォルダ]`   | どちらかが保存されるたびに、`apply` と同じことをする                                   |
+
+- 書き間違いがあると、`foo.drawml:3:8: …` のように場所を出し、何も書き換えずに終了コード 1 で終わります
+- `apply` と `watch` は、下の図形をよけます。動かしたくないときは `--no-make-room` を付けます
+- 前回のテキストは、利用者のフォルダに覚えます（Windows は `%LOCALAPPDATA%\drawml`、macOS は `~/Library/Application Support/drawml`、Linux は `~/.local/state/drawml`。環境変数 `DRAWML_STATE_DIR` で変えられます）
+- クローンした直後など、前回のテキストが分からないときは、`apply` はテキストに書いてある方を使い、図からは何も消しません。テキストで消した行を図からも消したいときは、**編集の前に**一度 `drawml apply` を実行してください
+- VS Code の拡張機能を使っているフォルダでは、保存のたびに拡張機能がそろえるので、`watch` は要りません
+
 ## 書き方
 
 | 書くもの         | 書き方                                                                                                       |
@@ -372,6 +392,7 @@ Node.js 24 と [just](https://just.systems) が要ります。
 npm ci
 just all           # 整形・型検査・テスト・vsix
 just test-vscode   # 本物の VS Code で確かめる
+just package-cli   # drawml コマンドを drawml-cli.tgz にまとめる
 just install       # vsix を手元の VS Code に入れる
 just site          # 文書サイトを _site に作る
 just demo          # GIF を撮り直す（ffmpeg と Draw.io Integration が要る）
