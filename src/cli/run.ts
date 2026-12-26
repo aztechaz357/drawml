@@ -1,8 +1,9 @@
+import { statSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { t } from '../core/messages';
 import { Memory } from './memory';
-import { extractFile, type Outcome, syncFile } from './sync';
-import { Watcher } from './watch';
+import { checkFile, extractFile, type Outcome, syncFile, textOf } from './sync';
+import { textsIn, Watcher } from './watch';
 
 export interface Io {
   out(line: string): void;
@@ -13,7 +14,9 @@ export interface Io {
   stopped?: Promise<void>;
 }
 
-const COMMANDS = ['extract', 'apply', 'watch'];
+const COMMANDS = ['extract', 'apply', 'watch', 'check'];
+/** ファイルを省くと、今のフォルダに働くもの。 */
+const FOLDER_COMMANDS = ['watch', 'check'];
 
 /** コマンドを 1 回実行し、終了コードを返す。0 は成功、1 は失敗、2 は使い方の間違い。 */
 // @trace SPEC-CLI-006
@@ -44,10 +47,13 @@ export async function run(argv: string[], io: Io): Promise<number> {
   }
   if (!COMMANDS.includes(command)) return misused(t().unknownCommand(command));
   if (values.force && command !== 'extract') return misused(t().wrongOption('--force', command));
-  if (values['no-make-room'] && command === 'extract') {
+  if (values['no-make-room'] && !['apply', 'watch'].includes(command)) {
     return misused(t().wrongOption('--no-make-room', command));
   }
-  if (files.length === 0 && command !== 'watch') return misused(t().noFiles(command));
+  if (files.length === 0 && !FOLDER_COMMANDS.includes(command))
+    return misused(t().noFiles(command));
+
+  if (command === 'check') return check(io, files.length > 0 ? files : ['.']);
 
   const memory = io.memory ?? new Memory();
   const makeRoom = !values['no-make-room'];
@@ -86,6 +92,41 @@ export async function run(argv: string[], io: Io): Promise<number> {
     }
   }
   return code;
+}
+
+/** すべてを調べてから、違いのあったものがあれば 1 を返す。 */
+// @trace SPEC-CLI-010
+function check(io: Io, paths: string[]): number {
+  let count = 0;
+  let bad = 0;
+  let isEmpty = false;
+  for (const path of paths) {
+    const isFolder = statSync(path, { throwIfNoEntry: false })?.isDirectory() ?? false;
+    const files = isFolder ? textsIn(path) : [path];
+    // 場所の書き間違いで、何も調べずに成功したように見せない
+    if (files.length === 0) {
+      io.error(`drawml: ${t().noTexts(path)}`);
+      isEmpty = true;
+    }
+    for (const file of files) {
+      count++;
+      try {
+        const { errors, differences } = checkFile(file);
+        const text = textOf(file);
+        for (const e of errors) io.error(`${text}:${e.line}:${e.start + 1}: ${e.message}`);
+        for (const { line, message } of differences) {
+          io.error(`${text}:${line === undefined ? '' : `${line}:`} ${message}`);
+        }
+        if (errors.length + differences.length > 0) bad++;
+      } catch (e) {
+        io.error(`${file}: ${(e as Error).message}`);
+        bad++;
+      }
+    }
+  }
+  if (bad > 0) io.error(`drawml: ${t().notInStep(bad, count)}`);
+  else if (count > 0) io.out(t().allInStep(count));
+  return bad > 0 || isEmpty ? 1 : 0;
 }
 
 const parse = (args: string[]) =>

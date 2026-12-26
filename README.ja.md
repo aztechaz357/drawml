@@ -81,12 +81,26 @@ npm install -g https://github.com/aztechaz357/drawml/releases/latest/download/dr
 | `drawml extract foo.drawio` | 図から `foo.drawml` を作る。もうあれば止まる。`--force` で作り直す（コメントは消える） |
 | `drawml apply foo.drawml`   | 図の変更をテキストに取り込んでから、テキストの変更を図に書く。図がなければ作る         |
 | `drawml watch [フォルダ]`   | どちらかが保存されるたびに、`apply` と同じことをする                                   |
+| `drawml check [フォルダ]`   | 書き間違いと、図とテキストの違いを調べる。何も書き換えない                             |
 
 - 書き間違いがあると、`foo.drawml:3:8: …` のように場所を出し、何も書き換えずに終了コード 1 で終わります
 - `apply` と `watch` は、下の図形をよけます。動かしたくないときは `--no-make-room` を付けます
 - 前回のテキストは、利用者のフォルダに覚えます（Windows は `%LOCALAPPDATA%\drawml`、macOS は `~/Library/Application Support/drawml`、Linux は `~/.local/state/drawml`。環境変数 `DRAWML_STATE_DIR` で変えられます）
 - クローンした直後など、前回のテキストが分からないときは、`apply` はテキストに書いてある方を使い、図からは何も消しません。テキストで消した行を図からも消したいときは、**編集の前に**一度 `drawml apply` を実行してください
 - VS Code の拡張機能を使っているフォルダでは、保存のたびに拡張機能がそろえるので、`watch` は要りません
+
+図かテキストの片方だけを直してコミットした間違いは、GitHub Actions で見つけられます。
+
+```yaml
+- uses: actions/setup-node@v4
+  with: { node-version: 24 }
+- run: npm install -g https://github.com/aztechaz357/drawml/releases/latest/download/drawml-cli.tgz
+- run: drawml check docs
+```
+
+違いがあれば、`docs/foo.drawml:3: 「web」のラベルが違います: テキスト「Web」、図「Site」` のように出し、終了コード 1 で終わります。比べるのは構造とラベルだけで、位置・色・コメント・空白・書く順の違いは数えません。見出しのないテキストは、図の最初のページだけと比べます。
+
+直すときは、変更したパソコンで `drawml apply` を実行します。前回のテキストを覚えているので、どちらにした変更も残ります。覚えていないパソコンではテキストの方が使われ、図だけにした変更は消えます。図の方が正しいときは、表示された行のテキストを直してください。
 
 ## 書き方
 
