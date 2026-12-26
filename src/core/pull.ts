@@ -296,14 +296,15 @@ class Merger {
   /** 残す矢印がつながっているノード。 */
   private usedByEdges = new Set<string>();
 
-  // @trace SPEC-PUL-003
+  // @trace SPEC-PUL-003 SPEC-PUL-019
   private removeNodes(): void {
     if (!this.canRemove) return;
+    const samples = new Set(this.current.nodes.map((n) => n.like));
     for (const before of this.old.nodes) {
       const mine = this.currentNodes.get(before.id);
       if (!mine || this.nowNodes.has(before.id)) continue;
       const changed = !sameContent(mine, before);
-      if (changed || this.usedByEdges.has(before.id)) {
+      if (changed || this.usedByEdges.has(before.id) || samples.has(before.id)) {
         const { id } = before;
         this.conflicts.push(changed ? t().keptChanged(id) : t().keptUsed(id));
       } else {
@@ -334,7 +335,7 @@ class Merger {
         mine.shape !== after.shape &&
         (!after.group || isPackage)
       ) {
-        if (mine.shape === before.shape) this.outline.setShape(after);
+        if (mine.shape === before.shape && mine.like === before.like) this.outline.setShape(after);
         else this.conflicts.push(t().bothChanged(after.id, 'shape'));
       }
       for (const key of ['id', 'text'] as const) {
@@ -412,6 +413,7 @@ class Merger {
 const sameContent = (a: DiagramNode, b: DiagramNode) =>
   a.label === b.label &&
   a.shape === b.shape &&
+  a.like === b.like &&
   a.requirement?.id === b.requirement?.id &&
   a.requirement?.text === b.requirement?.text &&
   a.members?.join('\n') === b.members?.join('\n');

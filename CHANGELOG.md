@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.37.0 (2026-12-26)
+
+- Add shapes that have no name in the text, such as electrical parts, by copying one in the diagram: `r2 [R2] @like(r1)`. The new shape gets the same style and size, and `@like(r1)` disappears from the text once saved
+
 ## 0.36.1 (2026-12-26)
 
 - Pages added in Draw.io now appear in existing text when the diagram is saved, even if the text had no page headings. The headings are added at the same time, so there is no need to create the text again

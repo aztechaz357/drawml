@@ -1,5 +1,5 @@
 import { type Diagram, type DiagramNode, LOOSE } from './model';
-import { EDGE, EDGE_PARTS, GROUP, insideCards, NODE, REF } from './parser';
+import { EDGE, EDGE_PARTS, GROUP, insideCards, LIKE, NODE, REF } from './parser';
 import { splitText } from './sections';
 
 /** テキストの中で id が書かれているところ。line と start は 0 から。 */
@@ -42,6 +42,14 @@ function mentionsIn(lines: string[], first: number, page: number): Mention[] {
     const isEdge = EDGE.test(body) && !GROUP.test(body);
     const parts = isEdge ? [EDGE_PARTS.source, EDGE_PARTS.target] : [found.length > 1 ? 1 : 0];
     // つながっていない端は id ではないので、定義も参照もない
+    const like = isEdge ? undefined : LIKE.exec(found[3] ?? '')?.[1];
+    const sample = like && {
+      id: like,
+      line,
+      start: indent + (found.indices?.[3]?.[0] ?? 0) + 'like('.length,
+      page,
+      isDefinition: false,
+    };
     return parts
       .filter((part) => found[part] !== LOOSE)
       .map((part) => ({
@@ -50,7 +58,8 @@ function mentionsIn(lines: string[], first: number, page: number): Mention[] {
         start: indent + (found.indices?.[part]?.[0] ?? 0),
         page,
         isDefinition: !isEdge && found.length > 1,
-      }));
+      }))
+      .concat(sample || []);
   });
 }
 

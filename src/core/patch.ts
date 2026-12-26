@@ -130,6 +130,7 @@ class Patcher {
     const nodes = this.parentsFirst();
     for (const node of nodes) this.create(node);
     for (const node of nodes) this.update(node);
+    this.copyLooks();
     const staleEdges = this.updateEdges();
     this.removeStale(staleEdges);
     const old = isPushing && this.changed ? DrawioFile.parse(this.source) : undefined;
@@ -280,6 +281,41 @@ class Patcher {
       }
     }
     if (node.parent !== (before?.parent ?? null)) this.move(cell, this.parentId(node));
+  }
+
+  /** @like と書いた図形の、スタイルと大きさを見本に合わせる。見本も @like なら、そちらを先に済ませる。 */
+  // @trace SPEC-PAT-046
+  private copyLooks(): void {
+    const done = new Set<string>();
+    const copy = (node: DiagramNode) => {
+      if (node.like === undefined || done.has(node.id)) return;
+      done.add(node.id);
+      const from = this.nextNodes.get(node.like);
+      if (from) copy(from);
+      if (!this.skipped.has(node.id)) this.copyLook(node, node.like);
+    };
+    this.next.nodes.forEach(copy);
+  }
+
+  private copyLook(node: DiagramNode, like: string): void {
+    const isPlain = (id: string) =>
+      this.file.cells.get(id)?.isVertex && !this.file.children(id).some((c) => c.isVertex);
+    if (this.skipped.has(like) || !isPlain(like) || !isPlain(node.id)) {
+      this.warnings.push(t().sampleMissing(node.id, like));
+      return;
+    }
+    const [cell, sample] = [node.id, like].map((id) => this.file.cells.get(id)) as [Cell, Cell];
+    const { width, height } = sample.rect;
+    const isSameSize = cell.rect.width === width && cell.rect.height === height;
+    if (cell.style === sample.style && isSameSize) return;
+    if (cell.isHtml !== sample.isHtml) {
+      // ラベルの書き方は、スタイルの html で決まる
+      const text = labelToText(cell.label, cell.isHtml);
+      cell.label = replaceLabel('', text, sample.isHtml).value;
+    }
+    cell.style = sample.style;
+    if (!isSameSize) this.resize(cell, { width, height });
+    this.changed = true;
   }
 
   /** 中に図形を入れたパッケージと、ほかの図形・グループとの間で変える。 */

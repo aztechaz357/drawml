@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { compareBook, type Difference } from '../core/compare';
 import { t } from '../core/messages';
-import { checkBook, extractBook, patchBook, pullBook } from '../core/pages';
+import { checkBook, extractBook, patchBook, pullBook, settleBook } from '../core/pages';
 import type { ParseError } from '../core/parser';
 import { bodyOf, splitText } from '../core/sections';
 import type { Memory } from './memory';
@@ -112,6 +112,7 @@ function trySync(
       ? { text, xml: source, base: undefined, conflicts: [] }
       : pullBook(source, text, base);
   const patched = patchBook(pulled.xml, pulled.text, pulled.base, makeRoom);
+  const settled = settleBook(patched.xml, pulled.text);
 
   // 先に図を書く。テキストを先に書いて途中で止まると、付け替える前の id をまた取り込んでしまう
   if (patched.xml !== source) {
@@ -119,12 +120,12 @@ function trySync(
     writeFileSync(target, rawSource?.startsWith(BOM) ? BOM + patched.xml : patched.xml);
     (rawSource === undefined ? outcome.created : outcome.updated).push(target);
   }
-  if (pulled.text !== text) {
+  if (settled !== text) {
     if (read(file) !== rawText) return undefined;
-    writeFileSync(file, rawText.startsWith(BOM) ? BOM + pulled.text : pulled.text);
+    writeFileSync(file, rawText.startsWith(BOM) ? BOM + settled : settled);
     outcome.updated.push(file);
   }
-  memory.set(file, pulled.text);
+  memory.set(file, settled);
   outcome.notes.push(...pulled.conflicts, ...patched.warnings);
   if (patched.pushed > 0) outcome.notes.push(t().pushedDown(patched.pushed));
   return outcome;

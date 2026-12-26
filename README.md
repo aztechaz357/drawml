@@ -127,6 +127,7 @@ To fix it, run `drawml apply` on the computer where the change was made. It reme
 | Requirement       | `id [Name] @requirement { … }`. See [SysML requirement diagrams](https://aztechaz357.github.io/drawml/syntax.html#sysml-requirement-diagrams)      |
 | Class             | `id [Name] @class { … }`. See [UML classes](https://aztechaz357.github.io/drawml/syntax.html#uml-classes)                                          |
 | ER table          | `id [Name] @table { … }`. See [ER diagrams: tables](https://aztechaz357.github.io/drawml/syntax.html#er-diagrams-tables)                           |
+| Copy of a shape   | `id [Label] @like(other_id)`. See [Copies of a shape](https://aztechaz357.github.io/drawml/syntax.html#copies-of-a-shape)                          |
 | Page              | A heading: `=== Name`. See [Pages](https://aztechaz357.github.io/drawml/syntax.html#pages)                                                         |
 | Line break        | `\n`                                                                                                                                               |
 | Backslash         | `\\`, as in `C:\\new`                                                                                                                              |
@@ -138,7 +139,7 @@ The [syntax page](https://aztechaz357.github.io/drawml/syntax.html) explains all
 
 Draw.io has many more shapes, and **drawml keeps the ones it does not know as they are**: shape, colors and size do not change, and you can still edit the label and arrows in the text. Such a node simply has no `@shape`.
 
-You cannot create those shapes from text yet. Draw them in Draw.io, then edit the labels and arrows as text.
+To add more of the same shape, draw one in Draw.io and [copy it](https://aztechaz357.github.io/drawml/syntax.html#copies-of-a-shape), as in `r2 [R2] @like(r1)`. For a circuit, place one resistor, then add the rest from text alone.
 
 | Diagram                           | Editing as text | What to expect                                                                                                                                                                                                                                                    |
 | --------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -174,7 +175,7 @@ For details, see the [documentation site](https://aztechaz357.github.io/drawml/)
 
 ## Limitations
 
-- Text can set only 17 basic shapes, 3 shapes for SysML requirement diagrams, UML classes, ER tables, and the AWS and Azure icons. See [Other shapes](#other-shapes-uml-electrical-and-more)
+- Text can set only 17 basic shapes, 3 shapes for SysML requirement diagrams, UML classes, ER tables, and the AWS and Azure icons. For other shapes, draw one in Draw.io and copy it with `@like`. See [Other shapes](#other-shapes-uml-electrical-and-more)
 - Moving shapes does not reroute arrows automatically. Use the command "Reroute Arrows That Cross Shapes". Curved lines cannot be rerouted
 - Bold and colors on part of a label stay on the parts you did not change. An edit that runs across different formatting removes it there, and drawml warns you
 - Deleting rows from a class or a table does not move the shapes below back up. Move them in Draw.io, or rearrange the page

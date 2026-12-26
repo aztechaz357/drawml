@@ -18,6 +18,7 @@ How to write a `.drawml` file. To install and use drawml, see the [README](../RE
 | Requirement       | `id [Name] @requirement { … }`. See [SysML requirement diagrams](#sysml-requirement-diagrams)                                |
 | Class             | `id [Name] @class { … }`. See [UML classes](#uml-classes)                                                                    |
 | ER table          | `id [Name] @table { … }`. See [ER diagrams: tables](#er-diagrams-tables)                                                     |
+| Copy of a shape   | `id [Label] @like(other_id)`. See [Copies of a shape](#copies-of-a-shape)                                                    |
 | Page              | A heading: `=== Name`. See [Pages](#pages)                                                                                   |
 | Line break        | `\n`                                                                                                                         |
 | Backslash         | `\\`, as in `C:\\new`                                                                                                        |
@@ -261,5 +262,23 @@ note -- ?
 - It cannot be used with interface connections (`-(o-`)
 
 These lines are added to text from earlier versions the next time you save. The diagram does not change.
+
+## Copies of a shape
+
+To add more of the same shape, draw one in Draw.io and copy its look with `@like(id)`. For a circuit, place one resistor, then add the rest from text alone.
+
+```text
+r1 [R1]
+r2 [R2]  @like(r1)
+r3 [R3]  @like(r1)
+
+r1 -- r2
+r2 -- r3
+```
+
+- When you save, shapes with the same form, size and colors are created, and `@like(r1)` disappears from the text. If the shape has a name, it is replaced with that name, such as `@cylinder`
+- Changing or deleting the original later does not affect the copies
+- On a shape that is already in the diagram, it changes the look and size, and keeps the center and the label
+- The original must be a shape in the text of the same page. Groups, requirements, classes and tables cannot be copied
 
 Shapes not covered here stay in the diagram as they are. See [what to expect for each kind of diagram](../README.md#other-shapes-uml-electrical-and-more).

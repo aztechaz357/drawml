@@ -49,7 +49,8 @@ function formatLevel(nodes: DiagramNode[], parent: string | null, indent: string
       lines.push(`${indent}}`);
     } else {
       const pad = ' '.repeat((blocks.get(node)?.width ?? 0) - textWidth(node.id));
-      const shape = node.shape ? `  @${node.shape}` : '';
+      const written = node.like === undefined ? node.shape : `like(${node.like})`;
+      const shape = written ? `  @${written}` : '';
       const head = `${indent}${node.id}${pad} [${escapeLabel(node.label)}]${shape}`;
       const body = bodyOf(node, indent);
       if (body) lines.push(`${head} {`, ...body, `${indent}}`);
