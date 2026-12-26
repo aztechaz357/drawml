@@ -89,4 +89,31 @@ describe('図形を避ける線', () => {
     expect(Date.now() - start).toBeLessThan(1500);
     for (const r of many) expect(hits(line, r)).toBe(false);
   });
+
+  // @verifies SPEC-PAT-014
+  it('UT-RTE-07 先に引いた線が多くても、すぐに終わる', () => {
+    const many = Array.from({ length: 100 }, (_, i) =>
+      rect((i % 10) * 220, Math.floor(i / 10) * 160),
+    );
+    // 図形の間を、縦と横に走る線
+    const lines = Array.from({ length: 300 }, (_, i): Line => {
+      const at = (i % 9) * 220 + 110 + (i % 13) * 7;
+      const from = (i % 7) * 100;
+      return i % 2 === 0
+        ? [
+            { x: at, y: from },
+            { x: at, y: from + 800 },
+          ]
+        : [
+            { x: from, y: (at * 160) / 220 },
+            { x: from + 800, y: (at * 160) / 220 },
+          ];
+    });
+    const [source, target] = [many[0], many[99]] as [Rect, Rect];
+    const others = many.slice(1, -1);
+    const start = Date.now();
+    const line = routeLine(source, target, others, { lines }) as Line;
+    expect(Date.now() - start).toBeLessThan(1500);
+    for (const r of others) expect(hits(line, r)).toBe(false);
+  });
 });
