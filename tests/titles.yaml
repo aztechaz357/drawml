@@ -110,6 +110,7 @@ UT-RTE-03: Returns undefined when enclosed with no way out
 UT-RTE-04: Goes through a narrow gap if it is the only one
 UT-RTE-05: Does not overlap lines drawn earlier
 UT-RTE-06: Finishes quickly even with many shapes
+UT-RTE-07: Does not go through every drawn line at each step
 UT-RRT-01: "Reroutes only arrows that cross a shape. Shapes, other arrows, styles and labels stay the same"
 UT-RRT-02: "Judges diagonal lines and lines with waypoints by where they are really drawn"
 UT-RRT-03: "Leaves arrows with no way around, curves and other types as they are, and counts them. Locked lines are not touched"

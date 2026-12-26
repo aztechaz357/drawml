@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.41.1 (2026-12-26)
+
+- Creating a large diagram from text is much faster. The arrows take the same routes as before
+
 ## 0.41.0 (2026-12-26)
 
 - Diagrams kept as `.drawio.svg` or `.drawio.png`, such as those shown in a README, can be edited as text in VS Code and with the `drawml` command. Saving the text changes both the diagram inside and the picture

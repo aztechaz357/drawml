@@ -125,9 +125,11 @@ function within(
   const space = { region, obstacles, segments, soft: (around.soft ?? []).filter(touches) };
   const search = (clearance: number) => findPath(source, target, space, around, clearance);
   const wide = search(WIDE);
+  const cost = (line: Line) => lineLength(line) + line.length * BEND_COST;
+  // 狭いほうがどれだけ短くても選ばないなら、探さない
+  if (wide && leastCost(source, target, around) + NARROW_COST >= cost(wide)) return wide;
   const narrow = search(NARROW);
   if (!wide || !narrow) return wide ?? narrow;
-  const cost = (line: Line) => lineLength(line) + line.length * BEND_COST;
   return cost(narrow) + NARROW_COST < cost(wide) ? narrow : wide;
 }
 
@@ -165,6 +167,19 @@ function ports(r: Rect, clearance: number, fixed: Point | undefined): Port[] {
     ...(on(undefined, 0) ? [fixed?.x as number] : spots).map((f) => port(f, 0, 0, -1)),
     ...(on(undefined, 1) ? [fixed?.x as number] : spots).map((f) => port(f, 1, 0, 1)),
   ];
+}
+
+/** 何もよけずに済むときの、線の長さと曲がる数の費用。どの道も、これより安くはならない。 */
+function leastCost(source: Rect, target: Rect, { exit, entry }: Around): number {
+  let least = Number.POSITIVE_INFINITY;
+  const goals = ports(target, NARROW, entry);
+  for (const { at: p } of ports(source, NARROW, exit)) {
+    for (const { at: q } of goals) {
+      const points = p.x === q.x || p.y === q.y ? 2 : 3;
+      least = Math.min(least, length(p, q) + points * BEND_COST);
+    }
+  }
+  return least;
 }
 
 interface State {
@@ -213,22 +228,30 @@ function findPath(
   const xs = axis('x');
   const ys = axis('y');
   const at = (s: State): Point => ({ x: xs[s.x] as number, y: ys[s.y] as number });
-  const price = (p: Point, q: Point): number => {
-    let cost = length(p, q);
-    for (const r of soft) {
-      if (crosses(p, q, r)) cost += overlap(p, q, [r, { x: right(r), y: bottom(r) }]) * SOFT_COST;
-    }
-    for (const s of segments) cost += touching(p, q, s);
-    return cost;
+  const price = (p: Point, q: Point) => priceOf(p, q, soft, segments);
+  const rows: Track[] = [];
+  const columns: Track[] = [];
+  const rowAt = (i: number) => {
+    rows[i] ??= trackOf('x', xs, ys[i] as number, walls, soft, segments);
+    return rows[i];
   };
-  const estimate = (p: Point) => Math.min(...goals.map((g) => length(p, g.out)));
+  const columnAt = (i: number) => {
+    columns[i] ??= trackOf('y', ys, xs[i] as number, walls, soft, segments);
+    return columns[i];
+  };
+  const estimate = (p: Point) => {
+    let least = Number.POSITIVE_INFINITY;
+    for (const g of goals) least = Math.min(least, length(p, g.out));
+    return least;
+  };
 
   const queue = new Queue();
-  const best = new Map<number, number>();
+  const best = new Float64Array(xs.length * ys.length * 2).fill(Number.POSITIVE_INFINITY);
+  const keyOf = (s: State) => (s.y * xs.length + s.x) * 2 + (s.horizontal ? 1 : 0);
   const visit = (s: State) => {
-    const key = (s.y * xs.length + s.x) * 2 + (s.horizontal ? 1 : 0);
-    if (!s.goal && s.cost >= (best.get(key) ?? Number.POSITIVE_INFINITY)) return;
-    if (!s.goal) best.set(key, s.cost);
+    const key = keyOf(s);
+    if (!s.goal && s.cost >= (best[key] as number)) return;
+    if (!s.goal) best[key] = s.cost;
     queue.push(s);
   };
   for (const port of starts) {
@@ -241,30 +264,106 @@ function findPath(
   for (let s = queue.pop(); s; s = queue.pop()) {
     if (s.goal) return trace(s, at);
     const here = at(s);
-    for (const goal of goals) {
+    // 見込みが 0 なら、終わりの点にいる
+    for (const goal of estimate(here) === 0 ? goals : []) {
       if (goal.out.x !== here.x || goal.out.y !== here.y) continue;
       const bend = goal.horizontal === s.horizontal ? 0 : BEND_COST;
       const cost = s.cost + bend + goal.cost + price(here, goal.at);
       visit({ ...s, cost, total: cost, from: s, goal });
     }
-    for (const [dx, dy] of [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1],
-    ] as const) {
-      const next = { x: xs[s.x + dx], y: ys[s.y + dy] };
-      if (next.x === undefined || next.y === undefined) continue;
-      const to = next as Point;
-      if (!isFree(here, to)) continue;
+    // もっと安く来られた点から先は、もう調べてある
+    if (s.cost > (best[keyOf(s)] as number)) continue;
+    const row = rowAt(s.y);
+    const column = columnAt(s.x);
+    const step = (dx: number, dy: number, way: number | undefined) => {
+      // 格子の外と、図形に当たるところへは進めない
+      if (way === undefined || way === Number.POSITIVE_INFINITY) return;
       const horizontal = dx !== 0;
       const bend = horizontal === s.horizontal ? 0 : BEND_COST;
-      const cost = s.cost + bend + price(here, to);
-      const total = cost + estimate(to);
-      visit({ x: s.x + dx, y: s.y + dy, horizontal, cost, total, from: s });
-    }
+      const cost = s.cost + bend + way;
+      const [x, y] = [s.x + dx, s.y + dy];
+      const total = cost + estimate({ x: xs[x] as number, y: ys[y] as number });
+      visit({ x, y, horizontal, cost, total, from: s });
+    };
+    step(1, 0, row.ahead[s.x]);
+    step(-1, 0, row.back[s.x - 1]);
+    step(0, 1, column.ahead[s.y]);
+    step(0, -1, column.back[s.y - 1]);
   }
   return undefined;
+}
+
+/** p から q へまっすぐ進む費用。 */
+function priceOf(p: Point, q: Point, soft: Rect[], segments: Segment[]): number {
+  let cost = length(p, q);
+  for (const r of soft) cost += through(p, q, r);
+  for (const s of segments) cost += touching(p, q, s);
+  return cost;
+}
+
+/** 見出しなどの上を通る費用。 */
+function through(p: Point, q: Point, r: Rect): number {
+  return crosses(p, q, r) ? overlap(p, q, [r, { x: right(r), y: bottom(r) }]) * SOFT_COST : 0;
+}
+
+/** 格子の 1 本に沿って、隣の点まで進む費用。i 番目は、i と i + 1 の間。通れなければ無限大。 */
+interface Track {
+  ahead: Float64Array;
+  back: Float64Array;
+}
+
+/**
+ * 格子の 1 本の費用を、まとめて求める。stops は、沿って進む向き（along）の点の並び。
+ * 図形や線ごとに、関わる区間だけを調べる。進むたびに全部を調べると、大きな図で遅い。
+ */
+function trackOf(
+  along: 'x' | 'y',
+  stops: number[],
+  level: number,
+  walls: Rect[],
+  soft: Rect[],
+  segments: Segment[],
+): Track {
+  const across = along === 'x' ? 'y' : 'x';
+  const points = stops.map((v): Point => (along === 'x' ? { x: v, y: level } : { x: level, y: v }));
+  const count = Math.max(0, stops.length - 1);
+  const ahead = new Float64Array(count);
+  const back = new Float64Array(count);
+  const add = (i: number, cost: (p: Point, q: Point) => number) => {
+    const [p, q] = [points[i] as Point, points[i + 1] as Point];
+    ahead[i] = (ahead[i] as number) + cost(p, q);
+    back[i] = (back[i] as number) + cost(q, p);
+  };
+  /** low から high までに少しでもかかる区間に足す。 */
+  const spread = (s: Segment, cost: (p: Point, q: Point) => number) => {
+    const [p, q] = s;
+    const [a, b, c, d] = [p[along], q[along], p[across], q[across]];
+    if (Math.min(c, d) >= level + LINE_TOUCH || Math.max(c, d) <= level - LINE_TOUCH) return;
+    const high = Math.max(a, b) + 1;
+    for (let i = Math.max(0, firstFrom(stops, Math.min(a, b) - 1) - 1); i < count; i++) {
+      if ((stops[i] as number) > high) break;
+      add(i, cost);
+    }
+  };
+  const diagonal = (r: Rect): Segment => [r, { x: right(r), y: bottom(r) }];
+  for (let i = 0; i < count; i++) add(i, length);
+  for (const r of soft) spread(diagonal(r), (p, q) => through(p, q, r));
+  for (const s of segments) spread(s, (p, q) => touching(p, q, s));
+  for (const r of walls) {
+    spread(diagonal(r), (p, q) => (crosses(p, q, r) ? Number.POSITIVE_INFINITY : 0));
+  }
+  return { ahead, back };
+}
+
+/** 小さい順に並んだ数の中で、value 以上になる最初の位置。 */
+function firstFrom(sorted: number[], value: number): number {
+  let [low, high] = [0, sorted.length];
+  while (low < high) {
+    const mid = (low + high) >> 1;
+    if ((sorted[mid] as number) < value) low = mid + 1;
+    else high = mid;
+  }
+  return low;
 }
 
 function trace(end: State, at: (s: State) => Point): Line {
