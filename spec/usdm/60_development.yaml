@@ -36,6 +36,9 @@ requirements:
       - id: SPEC-DEV-006
         text: 使える形とアイコンの名前の一覧を、サイトに載せる
         text_en: "List the names of all shapes and icons on the site"
+      - id: SPEC-DEV-009
+        text: テキストの文法をまとめたページを、サイトに載せる。載せた例は、書き間違いなく読める
+        text_en: "Put a page with the whole text syntax on the site. Its examples can be read without mistakes"
   - id: REQ-DEV-03
     text: 使い方が、説明を読まなくても分かること
     text_en: "How to use it is clear without reading instructions"
