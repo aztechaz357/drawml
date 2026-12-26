@@ -73,6 +73,11 @@ const en = {
     `"${id}" cannot be used as an id. Use letters, digits, underscores and single hyphens`,
   idInUse: (id: string) => `"${id}" is already used`,
   undefinedId: (id: string) => `"${id}" is not defined`,
+  likeDetail: 'Copy the look of another shape',
+  likeForm: 'Write @like(id), with the id of the shape to copy',
+  likeKind: (id: string) =>
+    `"${id}" cannot be copied with @like: groups, requirements, classes and tables are not supported`,
+  likeItself: (id: string) => `"${id}" would be a copy of itself`,
   groupInItself: (id: string) => `Group "${id}" cannot be inside itself`,
   alreadyInGroup: (id: string, group: string) => `"${id}" is already in group "${group}"`,
 
@@ -92,6 +97,8 @@ const en = {
   idOfJoint: (id: string) =>
     `"${id}" was not added: the circle of an interface connection in the diagram already uses this id`,
   idOfLayer: (id: string) => `"${id}" was not added: a layer in the diagram already uses this id`,
+  sampleMissing: (id: string, sample: string) =>
+    `The look of "${id}" was not copied: "${sample}" is not a single shape in the diagram`,
   deletedInDiagram: (name: string) => `"${name}" was not updated: it was deleted in Draw.io`,
   endMissing: (name: string) =>
     `"${name}" was not added: a shape it connects is not in the diagram`,
@@ -229,6 +236,11 @@ const ja: typeof en = {
   badId: (id) => `「${id}」は id に使えません。文字・数字・_ と、途中のハイフンが使えます`,
   idInUse: (id) => `「${id}」はすでに使われています`,
   undefinedId: (id) => `「${id}」は定義されていません`,
+  likeDetail: 'ほかの図形と同じ見た目にする',
+  likeForm: '@like(id) のように、見本にする図形の id を書いてください',
+  likeKind: (id) =>
+    `「${id}」は @like の見本にできません。グループ・要求・クラス・表には使えません`,
+  likeItself: (id) => `「${id}」の見本をたどると、自分に戻ります`,
   groupInItself: (id) => `グループ「${id}」を、自分の中に入れています`,
   alreadyInGroup: (id, group) => `「${id}」はすでにグループ「${group}」に入っています`,
 
@@ -245,6 +257,8 @@ const ja: typeof en = {
   idOfJoint: (id) =>
     `「${id}」は図の中でインターフェースの丸の id に使われているため、反映しませんでした`,
   idOfLayer: (id) => `「${id}」は図の中でレイヤーの id に使われているため、反映しませんでした`,
+  sampleMissing: (id, sample) =>
+    `「${sample}」が図で 1 つの図形になっていないため、「${id}」の見た目を合わせられませんでした`,
   deletedInDiagram: (name) => `「${name}」は Draw.io 側で消されているため、反映しませんでした`,
   endMissing: (name) => `「${name}」は、つなぐ相手が図にないため、反映しませんでした`,
   lostFormat: (name) => `「${name}」のラベルの、一部だけの装飾（太字・色など）が消えました`,

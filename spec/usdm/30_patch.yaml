@@ -38,6 +38,12 @@ requirements:
       - id: SPEC-PAT-022
         text: id を書き換えても、ラベルと所属が同じなら同じ図形とみなし（ラベルがなければ形も比べる）、位置・見た目・つながる線を残す。図の id は新しい名前に付け替える
         text_en: "If an id is changed but the label and parent stay the same, treat it as the same shape (without a label, the shape must match too). Keep its position, look and connected lines, and give the diagram the new id"
+      - id: SPEC-PAT-046
+        text: "@like(id) と書いた図形を、見本と同じスタイルと大きさにする。新しい図形の位置は、ふつうの新しい図形と同じに決める。すでにある図形なら、中心・ラベル・つながりを残して見た目を合わせる。見本が図で 1 つの図形になっていなければ、見た目を変えずに知らせる"
+        text_en: "Give a shape written with @like(id) the style and size of that shape. A new shape is placed like any other. A shape already in the diagram keeps its center, label and connections. If the shape to copy is not a single shape in the diagram, leave the look alone and tell the user"
+      - id: SPEC-PAT-047
+        text: "反映したら、@like(id) をテキストから消す。形に名前があれば、@cylinder のように書き換える。見本を後で変えても、作った図形は変わらない"
+        text_en: "Once applied, remove @like(id) from the text, or replace it with the name of the shape if it has one, such as @cylinder. Changing the copied shape later does not affect the copy"
       - id: SPEC-PAT-045
         text: "id を ? に書き換えたら、線の端を、今見えているところに残して図形から外す。? のある行を足したら、つながっていない端を、ほかの図形や線になるべく重ならないところに置いて線を作る"
         text_en: "When an id is changed to ?, detach that end of the line and leave it where it is drawn. When a line with ? is added, create the line with the unattached end placed clear of other shapes and lines where possible"

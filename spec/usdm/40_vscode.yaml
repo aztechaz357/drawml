@@ -83,6 +83,9 @@ requirements:
       - id: SPEC-VSC-027
         text: "VS Code の「ドキュメントのフォーマット」で、テキストの字下げと桁をそろえる。変わった行だけを書き換え、図は変えない"
         text_en: "Format Document in VS Code lines up the indentation and columns of the text. Only the lines that change are rewritten, and the diagram does not change"
+      - id: SPEC-VSC-028
+        text: "@like( の後で、見本にできる図形の id をラベル付きで出す。見本の id は、名前の変更・定義への移動・参照の検索の対象になる"
+        text_en: "After @like(, list the ids of the shapes that can be copied, with their labels. Renaming, going to the definition and finding references also work on that id"
       - id: SPEC-VSC-009
         text: "@ を打つと、使える形とアイコンの名前を候補に出す"
         text_en: "Typing @ lists the shapes and icons that can be used"

@@ -123,9 +123,13 @@ const plain = (value: string) => value.replace(/\s+/g, ' ').trim();
 const show = (value: string) => escapeLabel(value.trim());
 
 function partsOfNode(node: DiagramNode): Parts {
-  const { label, parent, group, shape, requirement, members } = node;
+  const { label, parent, group, shape, like, requirement, members } = node;
   // 四角は、図では形のない図形と同じ
-  const kind = [group ? 'group' : '', shape && shape !== 'rect' ? `@${shape}` : ''];
+  const kind = [
+    group ? 'group' : '',
+    shape && shape !== 'rect' ? `@${shape}` : '',
+    like ? `@like(${like})` : '',
+  ];
   return [
     ['label', label],
     ['shape', kind.filter((k) => k !== '').join(' ')],

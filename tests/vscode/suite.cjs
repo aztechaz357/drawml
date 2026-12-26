@@ -507,6 +507,8 @@ const tests = {
     assert.match(table.insertText.value, /^@table \{\n\tPK .*\n\t.*\n\}$/);
     const range = lambda.range.replacing ?? lambda.range;
     assert.equal(doc.getText(range), '@aws.la');
+    const like = items.find((i) => i.label === '@like');
+    assert.equal(like.insertText.value, '@like($1)');
     assert.deepEqual(await list(1, 8), []);
   },
 
@@ -1364,6 +1366,52 @@ if (process.env.DRAWIO_EXTENSION) {
     await screenshot('loose-3.png');
     screen.close();
   };
+
+  // @verifies SPEC-DSL-022 SPEC-PAT-046 SPEC-PAT-047 SPEC-VSC-028
+  tests['SIT-43 Draw.io の抵抗とコンデンサーを見本にした部品が画面に出て、@like は消える'] =
+    async () => {
+      await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+      await vscode.commands.executeCommand('notifications.clearAll');
+      const look =
+        'pointerEvents=1;verticalLabelPosition=bottom;align=center;html=1;verticalAlign=top;';
+      const parts = [
+        ['r1', 'resistors.resistor_1', 40, 100, 20],
+        ['c1', 'capacitors.capacitor_1', 220, 100, 60],
+      ].map(
+        ([id, shape, x, width, height]) =>
+          `<mxCell id="${id}" value="${id.toUpperCase()}" style="${look}shape=mxgraph.electrical.${shape};" vertex="1" parent="1"><mxGeometry x="${x}" y="80" width="${width}" height="${height}" as="geometry" /></mxCell>`,
+      );
+      writeFileSync(
+        path('circuit.drawio'),
+        `<mxfile><diagram name="Page-1" id="p"><mxGraphModel><root><mxCell id="0" /><mxCell id="1" parent="0" />${parts.join('')}</root></mxGraphModel></diagram></mxfile>`,
+      );
+      writeFileSync(path('circuit.drawml'), 'r1 [R1]\nc1 [C1]\n');
+      const doc = await open('circuit.drawml');
+      const uri = vscode.Uri.file(path('circuit.drawio'));
+      const [type, beside] = ['hediet.vscode-drawio-text', vscode.ViewColumn.Beside];
+      await vscode.commands.executeCommand('vscode.openWith', uri, type, beside);
+      await new Promise((r) => setTimeout(r, 6000)); // 画面の読み込みを待つ
+      const screen = await openedDrawio();
+
+      const added = 'r2 [R2] @like(r1)\nc2 [C2] @like(c1)\nr1 -- c1\nc1 -- r2\nr2 -- c2\n';
+      await replace(doc, 'c1 [C1]\n', `c1 [C1]\n${added}`);
+      const command = 'vscode.executeCompletionItemProvider';
+      const at = new vscode.Position(2, 'r2 [R2] @like('.length);
+      const { items } = await vscode.commands.executeCommand(command, doc.uri, at, '(');
+      const ids = items.filter((i) => i.label.description !== undefined).map((i) => i.label.label);
+      assert.deepEqual(ids, ['r1', 'c1', 'c2']);
+
+      await doc.save();
+      const settled = `r1 [R1]\nc1 [C1]\n${added.replace(/ @like\(\w+\)/g, '')}`;
+      await until(() => doc.getText() === settled && !doc.isDirty, '@like が消える');
+      const styles = [...read('circuit.drawio').matchAll(/style="[^"]*electrical[^"]*"/g)];
+      assert.equal(styles.length, 4);
+      assert.equal(new Set(styles.map(String)).size, 2);
+      await new Promise((r) => setTimeout(r, 2000)); // 画面への反映を待つ
+      await screen.find('R2');
+      await screenshot('like.png');
+      screen.close();
+    };
 
   // @verifies SPEC-PAT-037 SPEC-EXT-018
   tests['SIT-29 テキストだけで書いた状態遷移図が Draw.io に出て、図での編集が戻る'] = async () => {

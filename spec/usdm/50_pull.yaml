@@ -59,6 +59,9 @@ requirements:
       - id: SPEC-PUL-017
         text: "図のパッケージに図形を入れると、テキストも @package の付いたグループに変える。@package のない前からのグループの行には、図を変えずに @package を足す"
         text_en: "When a shape is put into a package in the diagram, turn its line into a group with @package. Add @package to older group lines without it, without changing the diagram"
+      - id: SPEC-PUL-019
+        text: "テキストで @like(id) と書いた図形の形を、図でも変えていれば、テキスト側を使って知らせる。図で消した図形が見本に使われていれば、テキストに残して知らせる"
+        text_en: "If the shape of a node with @like(id) also changed in the diagram, use the text and tell the user. A shape deleted in the diagram stays in the text if it is being copied, and the user is told"
       - id: SPEC-PUL-010
         text: "図でのページの追加・削除・名前の変更を、見出しに取り込む。見出しのないテキストには、図が 2 ページ以上になったら見出しを付け、ほかのページも取り込む。両方で変えたページは消さずに知らせる"
         text_en: "Bring pages added, deleted or renamed in the diagram into the headings. When the diagram has two or more pages, add headings to text without them and bring in the other pages too. Pages changed on both sides are kept, and the user is told"
