@@ -101,13 +101,13 @@
         "command": "drawml.extract",
         "title": "%command.extract%",
         "category": "drawml",
-        "icon": "$(list-tree)"
+        "icon": "images/extract-text.svg"
       },
       {
         "command": "drawml.openDiagram",
         "title": "%command.openDiagram%",
         "category": "drawml",
-        "icon": "$(open-preview)"
+        "icon": "images/open-diagram.svg"
       },
       {
         "command": "drawml.reroute",
