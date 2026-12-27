@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.42.1 (2026-12-27)
+
+- The buttons at the top right of the editor, "Open Diagram" and "Create Text from Diagram", now look like the drawml icon, in color, so they are easier to find
+
 ## 0.42.0 (2026-12-26)
 
 - Read and write fill colors in the text: `api [API] @fill(red)`. The seven colors of the Draw.io palette have names (`red` `orange` `yellow` `green` `blue` `purple` `gray`), and any other color is a value such as `#0f62fe`. Removing `@fill` returns the shape to its look without color
