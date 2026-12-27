@@ -1,7 +1,7 @@
 // 文書サイトのページを作る。ファイルの読み書きは build-site.ts が行う
 import { marked } from 'marked';
 import { ICONS } from '../src/core/icons.ts';
-import { SHAPES } from '../src/core/model.ts';
+import { DFD, SHAPES } from '../src/core/model.ts';
 import type { Group, Lang, Place, Spec, TestCase, Text, Trace } from './trace.ts';
 
 export type Result = 'passed' | 'failed';
@@ -283,7 +283,11 @@ ${groups.join('\n')}`;
       'ラベルの後ろに書ける名前です（例: <code>fn [注文] @aws.lambda</code>）。VS Code では <code>@</code> を打つと探せます。',
     )}</p>
 <h2 id="basic">${this.say('Basic shapes', '基本の形')}</h2>
-<p>${SHAPES.map(name).join(' ')}</p>
+<p>${SHAPES.filter((n) => !DFD.some((d) => d === n))
+      .map(name)
+      .join(' ')}</p>
+<h2 id="dfd">${this.say('Data flow diagrams', 'データフロー図（DFD）')}</h2>
+<p>${DFD.map(name).join(' ')}</p>
 <h2 id="aws">AWS</h2>
 ${table(head, icons('aws'))}
 <h2 id="azure">Azure</h2>

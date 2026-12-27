@@ -296,6 +296,28 @@ export class DrawioFile {
     return cell;
   }
 
+  /** 親の左上から offset だけ離して留めた図形を足す。 */
+  addPinned(
+    id: string,
+    value: string,
+    style: string,
+    parent: string,
+    { width, height }: { width: number; height: number },
+    offset: Point,
+  ): Cell {
+    const cell = this.add({ id, value, style, parent, vertex: '1' });
+    const g = this.doc.createElement('mxGeometry');
+    const p = this.doc.createElement('mxPoint');
+    const set = (e: Element, values: Record<string, string | number>) => {
+      for (const [k, v] of Object.entries(values)) e.setAttribute(k, String(v));
+    };
+    set(g, { width, height, relative: 1, as: 'geometry' });
+    set(p, { ...offset, as: 'offset' });
+    g.appendChild(p);
+    cell.inner.appendChild(g);
+    return cell;
+  }
+
   /** source と target は、つながない端なら undefined。 */
   addEdge(
     value: string,

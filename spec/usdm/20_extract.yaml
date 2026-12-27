@@ -71,6 +71,9 @@ requirements:
       - id: SPEC-EXT-023
         text: "図形の塗りを @fill に出す。色見本の色は名前で、ほかは値で出す。塗りのないもの、白、1 つの値で書けない塗り、アイコンと開始点・終了点の色は出さない"
         text_en: "Show the fill of shapes with @fill, by name for the colors in the palette and as a value for others. Do not show no fill, white, fills that are not a single value, or the colors of icons and start and end points"
+      - id: SPEC-EXT-024
+        text: "Draw.io の DFD のパレットにある図形と、三角形・手動入力・二重丸を、その名前で読む。外部実体の番号の欄は、本体と 1 つの図形として扱い、テキストには出さない。前の版のテキストに番号の欄が書いてあれば、書いてあるとおりに残す"
+        text_en: "Read the shapes in the Draw.io DFD palette, triangles, manual inputs and double ellipses by name. The ID field of an external entity is part of the entity and is not shown in the text. If text from an earlier version has the ID field in it, keep it as written"
       - id: SPEC-EXT-021
         text: "図で折りたたんである図形に、@collapsed を付けて出す。折りたたみで隠れている図形と線も、ほかと同じに出す"
         text_en: "Show shapes collapsed in the diagram with @collapsed. Shapes and lines hidden by it are shown like any others"

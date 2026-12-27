@@ -46,6 +46,7 @@ flowchart TD
 | `core/joint.ts`                   | Treats a circle and its two lines as one interface connection (`-(o-`)                                         |
 | `core/sysml.ts`                   | Converts SysML requirements, test cases and blocks between stacked parts and one node                          |
 | `core/classes.ts`                 | Converts UML classes between stacked rows and lines of text, and merges rows changed on both sides             |
+| `core/badge.ts`                   | Treats the ID field of a DFD external entity as part of the entity                                             |
 | `core/tables.ts`                  | Converts ER tables between rows with a key and a name, and lines of text                                       |
 | `core/columns.ts`                 | Writes and finds the column an arrow end is attached to, and follows it when columns change                    |
 | `core/ends.ts`                    | Splits the labels on an arrow into the middle and the two ends, and places new ones clear of the shapes        |

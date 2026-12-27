@@ -1,3 +1,4 @@
+import { isBadge, isBlankBadge } from './badge';
 import { fillOf } from './color';
 import { columnRefs } from './columns';
 import { type Cell, DrawioFile } from './drawio';
@@ -115,7 +116,9 @@ export function readDiagram(
     show(parent);
   };
   for (const id of keep) show(id);
-  for (const c of vertices) if (textOf(c) !== '' || !isPiece(file, c)) show(c.id);
+  for (const c of vertices) {
+    if ((textOf(c) !== '' || !isPiece(file, c)) && !isBadge(file, c)) show(c.id);
+  }
   for (const e of edges) {
     show(e.source);
     show(e.target);
@@ -160,7 +163,8 @@ export function readDiagram(
     });
   // 接続 1 つは、線 2 本でできている
   const edgeCount = all.filter((c) => c.isEdge).length - joints.length;
-  const hidden = vertices.length - nodes.length + edgeCount - edges.length + hiddenLabels;
+  const blanks = vertices.filter((c) => !shown.has(c.id) && isBlankBadge(file, c)).length;
+  const hidden = vertices.length - nodes.length - blanks + edgeCount - edges.length + hiddenLabels;
   return { diagram: { nodes, edges }, wires, hidden, cards };
 }
 

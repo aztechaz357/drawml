@@ -143,6 +143,7 @@ npm install -g https://github.com/aztechaz357/drawml/releases/latest/download/dr
 | 端のラベル       | `a "1" -> "0..*" b : ラベル`。[矢印の端のラベル](https://aztechaz357.github.io/drawml/ja/syntax.html#矢印の端のラベル)を参照      |
 | つながらない端   | `a -> ?`。[つながっていない矢印](https://aztechaz357.github.io/drawml/ja/syntax.html#つながっていない矢印)を参照                  |
 | 色               | `id [ラベル] @cylinder @fill(red)`。[色](https://aztechaz357.github.io/drawml/ja/syntax.html#色)を参照                            |
+| DFD の図形       | `id [ラベル] @dfd.store` など。[データフロー図](https://aztechaz357.github.io/drawml/ja/syntax.html#データフロー図dfd)を参照      |
 | 折りたたみ       | `id [ラベル] @rounded @collapsed`。[折りたたみ](https://aztechaz357.github.io/drawml/ja/syntax.html#折りたたみ)を参照             |
 | SysML の要求     | `id [名前] @requirement { … }`。[SysML の要求図](https://aztechaz357.github.io/drawml/ja/syntax.html#sysml-の要求図)を参照        |
 | UML のクラス     | `id [名前] @class { … }`。[UML のクラス](https://aztechaz357.github.io/drawml/ja/syntax.html#uml-のクラス)を参照                  |

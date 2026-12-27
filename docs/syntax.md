@@ -16,6 +16,7 @@ How to write a `.drawml` file. To install and use drawml, see the [README](../RE
 | End labels        | `a "1" -> "0..*" b : Label`. See [Labels at the ends of an arrow](#labels-at-the-ends-of-an-arrow)                           |
 | Unattached ends   | `a -> ?`. See [Unattached arrows](#unattached-arrows)                                                                        |
 | Colors            | `id [Label] @cylinder @fill(red)`. See [Colors](#colors)                                                                     |
+| DFD shapes        | `id [Label] @dfd.store` and others. See [Data flow diagrams](#data-flow-diagrams)                                            |
 | Collapsed shapes  | `id [Label] @rounded @collapsed`. See [Collapsed shapes](#collapsed-shapes)                                                  |
 | Requirement       | `id [Name] @requirement { … }`. See [SysML requirement diagrams](#sysml-requirement-diagrams)                                |
 | Class             | `id [Name] @class { … }`. See [UML classes](#uml-classes)                                                                    |
@@ -44,7 +45,7 @@ group backend {
 
 ## Shapes
 
-Basic shapes: `rect` `rounded` `ellipse` `diamond` `hexagon` `cylinder` `cloud` `actor` `document` `note` `text` `start` `end` `package` `component` `subprocess` `parallelogram`
+Basic shapes: `rect` `rounded` `ellipse` `diamond` `hexagon` `cylinder` `cloud` `actor` `document` `note` `text` `start` `end` `package` `component` `subprocess` `parallelogram` `triangle` `manual_input` `double_ellipse`
 
 The names of all shapes and icons are in the [full list](https://aztechaz357.github.io/drawml/shapes.html).
 
@@ -61,6 +62,36 @@ idle -> running : start
 running -> idle : pause
 running -> done : finish
 ```
+
+## Data flow diagrams
+
+The shapes in the "Data Flow Diagram" palette of Draw.io have names.
+
+| Name              | Shape                                                   |
+| ----------------- | ------------------------------------------------------- |
+| `@dfd.store`      | Data store with lines only at the top and bottom        |
+| `@dfd.open_store` | Data store open at the right                            |
+| `@dfd.store_id`   | Data store with an ID field                             |
+| `@dfd.external`   | External entity, a box with an ID field at the top left |
+| `@dfd.start`      | Start or end                                            |
+| `@dfd.archive`    | Final report or archive                                 |
+| `@dfd.check`      | Check                                                   |
+| `@dfd.loop`       | Loop                                                    |
+
+Use `@ellipse` or `@rounded` for a process, `@double_ellipse` for the double circle in the palette, and `@manual_input` for an order or command.
+
+```text
+customer [Customer]       @dfd.external
+order    [Receive order]  @ellipse
+orders   [Orders]         @dfd.store
+
+customer -> order : order
+order -> orders : order details
+```
+
+- The ID of an external entity, "Id" at first, is not in the text. Change it in Draw.io. It stays when you change the name or color in the text
+- The label of `@dfd.store_id` starts in the ID field at the left
+- Existing text gets the names on the next save, and the diagram does not change. Text that has an external entity as a `group` keeps working
 
 ## UML packages
 

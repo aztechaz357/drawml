@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.43.0 (2026-12-27)
+
+- Shapes in the "Data Flow Diagram" palette of Draw.io have names: `@dfd.store` `@dfd.open_store` `@dfd.store_id` `@dfd.external` `@dfd.start` `@dfd.archive` `@dfd.check` `@dfd.loop`. `@triangle`, `@manual_input` and `@double_ellipse` are new too
+- Existing text gets the names on the next save if the diagram has these shapes, and the diagram does not change. Until then, `drawml check` reports them as differences
+
 ## 0.42.1 (2026-12-27)
 
 - The buttons at the top right of the editor, "Open Diagram" and "Create Text from Diagram", now look like the drawml icon, in color, so they are easier to find

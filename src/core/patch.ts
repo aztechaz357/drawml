@@ -1,3 +1,4 @@
+import { addBadge, badgesOf, isBadge } from './badge';
 import { updateClass } from './classes';
 import { withFill } from './color';
 import { findColumn, followColumns } from './columns';
@@ -285,6 +286,7 @@ class Patcher {
     });
     if (node.group) fitTab(this.file, cell, this.pending);
     if (isCard(node.shape)) buildCard(this.file, cell, node, this.nextNodes);
+    if (node.shape === 'dfd.external') addBadge(this.file, cell, this.nextNodes);
     this.pending.add(node.id);
     if (node.group) this.freshGroups.add(node.id);
     this.changed = true;
@@ -310,6 +312,8 @@ class Patcher {
     const before = this.baseNodes.get(node.id) ?? this.nowNodes.get(node.id);
 
     const card = this.now.cards.get(node.id);
+    const isReshaped = node.shape !== undefined && node.shape !== before?.shape;
+    if (isReshaped && node.shape !== 'dfd.external') this.dropBadges(cell);
     if (card || isCard(node.shape)) {
       const attached = this.attached(cell.id);
       this.updateCard(cell, card, node, before);
@@ -332,6 +336,7 @@ class Patcher {
       cell.style = withShape(cell.style, node.shape);
       const isResized = isDot(old) !== isDot(node.shape) || iconOf(old) || iconOf(node.shape);
       if (isResized) this.resize(cell, defaultSize(node));
+      if (node.shape === 'dfd.external') addBadge(this.file, cell, this.nextNodes);
       this.changed = true;
     }
     if (
@@ -347,6 +352,16 @@ class Patcher {
     }
     this.paint(cell, node, before);
     if (node.parent !== (before?.parent ?? null)) this.move(cell, this.parentId(node));
+  }
+
+  /** 外部実体でなくなる図形から、番号の欄を取る。テキストに図形として出ているものは残す。 */
+  // @trace SPEC-PAT-051
+  private dropBadges(cell: Cell): void {
+    for (const badge of badgesOf(this.file, cell)) {
+      if (this.nowNodes.has(badge.id)) continue;
+      this.file.remove(badge);
+      this.changed = true;
+    }
   }
 
   /** 塗りを変える。前回のテキストが分からなければ、書いていない色は消さない。 */
@@ -377,7 +392,8 @@ class Patcher {
 
   private copyLook(node: DiagramNode, like: string): void {
     const isPlain = (id: string) =>
-      this.file.cells.get(id)?.isVertex && !this.file.children(id).some((c) => c.isVertex);
+      this.file.cells.get(id)?.isVertex &&
+      !this.file.children(id).some((c) => c.isVertex && !isBadge(this.file, c));
     if (this.skipped.has(like) || !isPlain(like) || !isPlain(node.id)) {
       this.warnings.push(t().sampleMissing(node.id, like));
       return;
@@ -395,7 +411,12 @@ class Patcher {
       const text = labelToText(cell.label, cell.isHtml);
       cell.label = replaceLabel('', text, sample.isHtml).value;
     }
+    const hasBadge = badgesOf(this.file, sample).length > 0;
+    if (!hasBadge) this.dropBadges(cell);
     cell.style = style;
+    if (hasBadge && badgesOf(this.file, cell).length === 0) {
+      addBadge(this.file, cell, this.nextNodes);
+    }
     if (!isSameSize) this.resize(cell, { width, height });
     this.changed = true;
   }

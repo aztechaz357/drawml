@@ -154,6 +154,15 @@ const SHAPE_SYNONYMS = new Map<string, Shape>([
   ['subroutine', 'subprocess'],
   ['predefinedproces', 'subprocess'],
   ['io', 'parallelogram'],
+  ['doublecircle', 'double_ellipse'],
+  ['multiproces', 'double_ellipse'],
+  ['datastore', 'dfd.store'],
+  ['dfd.datastore', 'dfd.store'],
+  ['externalentity', 'dfd.external'],
+  ['dfd.externalentity', 'dfd.external'],
+  ['dfd.entity', 'dfd.external'],
+  ['terminator', 'dfd.start'],
+  ['dfd.end', 'dfd.start'],
 ]);
 
 /** 書き間違いに近い名前。似たものがなければ undefined。 */
