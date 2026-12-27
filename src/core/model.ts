@@ -6,6 +6,17 @@ export const CARDS = [...SYSML, 'class', 'table'] as const;
 export type CardShape = (typeof CARDS)[number];
 /** クラスの、属性と操作の間などの区切り線。 */
 export const DIVIDER = '--';
+/** データフロー図（DFD）の形。Draw.io の DFD のパレットにある、専用の図形。 */
+export const DFD = [
+  'dfd.store',
+  'dfd.open_store',
+  'dfd.store_id',
+  'dfd.external',
+  'dfd.start',
+  'dfd.archive',
+  'dfd.check',
+  'dfd.loop',
+] as const;
 export const SHAPES = [
   ...CARDS,
   'rect',
@@ -25,6 +36,10 @@ export const SHAPES = [
   'component',
   'subprocess',
   'parallelogram',
+  'triangle',
+  'manual_input',
+  'double_ellipse',
+  ...DFD,
 ] as const;
 /** AWS と Azure のアイコン。使える名前は icons.ts にある。 */
 export type IconShape = `aws.${string}` | `azure.${string}`;

@@ -37,6 +37,11 @@ const INSET: Partial<Record<string, number>> = {
   component: 20,
   subprocess: 50,
   parallelogram: 40,
+  manual_input: 20,
+  triangle: 60,
+  'dfd.check': 120,
+  'dfd.archive': 60,
+  'dfd.external': 40,
 };
 
 /** ラベルが入る大きさ。 */
@@ -50,7 +55,11 @@ export function defaultSize(node: DiagramNode): { width: number; height: number 
   const inset = INSET[node.shape ?? ''] ?? 0;
   const width = Math.min(260, Math.max(120, Math.ceil((longest * 7 + 24 + inset) / 10) * 10));
   const wrapped = wrappedLines(node.label, width - inset);
-  const min = { text: 30, cylinder: 80, diamond: 80, cloud: 80 } as Partial<Record<string, number>>;
+  const min: Partial<Record<string, number>> = {
+    ...{ text: 30, cylinder: 80, diamond: 80, cloud: 80, triangle: 80 },
+    ...{ 'dfd.store': 40, 'dfd.open_store': 40, 'dfd.store_id': 40 },
+    ...{ 'dfd.start': 40, 'dfd.loop': 40, 'dfd.archive': 80, 'dfd.external': 80 },
+  };
   const height = Math.max(
     min[node.shape ?? ''] ?? 60,
     wrapped * 16 + 28 + (node.shape === 'package' ? 14 : 0),

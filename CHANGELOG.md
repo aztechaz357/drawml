@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.43.0 (2026-12-27)
+
+- Shapes in the "Data Flow Diagram" palette of Draw.io have names: `@dfd.store` `@dfd.open_store` `@dfd.store_id` `@dfd.external` `@dfd.start` `@dfd.archive` `@dfd.check` `@dfd.loop`. `@triangle`, `@manual_input` and `@double_ellipse` are new too
+- Existing text gets the names on the next save if the diagram has these shapes, and the diagram does not change. Until then, `drawml check` reports them as differences
+
 ## 0.42.0 (2026-12-26)
 
 - Read and write fill colors in the text: `api [API] @fill(red)`. The seven colors of the Draw.io palette have names (`red` `orange` `yellow` `green` `blue` `purple` `gray`), and any other color is a value such as `#0f62fe`. Removing `@fill` returns the shape to its look without color

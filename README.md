@@ -143,6 +143,7 @@ To fix it, run `drawml apply` on the computer where the change was made. It reme
 | End labels        | `a "1" -> "0..*" b : Label`. See [Labels at the ends of an arrow](https://aztechaz357.github.io/drawml/syntax.html#labels-at-the-ends-of-an-arrow)      |
 | Unattached ends   | `a -> ?`. See [Unattached arrows](https://aztechaz357.github.io/drawml/syntax.html#unattached-arrows)                                                   |
 | Colors            | `id [Label] @cylinder @fill(red)`. See [Colors](https://aztechaz357.github.io/drawml/syntax.html#colors)                                                |
+| DFD shapes        | `id [Label] @dfd.store` and others. See [Data flow diagrams](https://aztechaz357.github.io/drawml/syntax.html#data-flow-diagrams)                      |
 | Collapsed shapes  | `id [Label] @rounded @collapsed`. See [Collapsed shapes](https://aztechaz357.github.io/drawml/syntax.html#collapsed-shapes)                             |
 | Requirement       | `id [Name] @requirement { … }`. See [SysML requirement diagrams](https://aztechaz357.github.io/drawml/syntax.html#sysml-requirement-diagrams)           |
 | Class             | `id [Name] @class { … }`. See [UML classes](https://aztechaz357.github.io/drawml/syntax.html#uml-classes)                                               |

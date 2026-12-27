@@ -1,3 +1,4 @@
+import { isBadge } from './badge';
 import type { Cell, DrawioFile, Rect } from './drawio';
 import { header, PADDING, union } from './layout';
 import { hasFlag, styleValue, withStyles } from './style';
@@ -13,7 +14,8 @@ const isFrame = (cell: Cell) =>
 
 /** 中に図形を入れるもので、枠を縮めて畳むか。 */
 export const isBox = (file: DrawioFile, cell: Cell) =>
-  !isTree(cell) && (isFrame(cell) || file.children(cell.id).some((c) => c.isVertex));
+  !isTree(cell) &&
+  (isFrame(cell) || file.children(cell.id).some((c) => c.isVertex && !isBadge(file, c)));
 
 /**
  * 畳んだ図形から矢印をたどって、隠れる図形と線。Draw.io が ⊟ を押したときに隠すものと同じ。

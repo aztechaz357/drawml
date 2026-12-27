@@ -16,6 +16,7 @@
 | 端のラベル       | `a "1" -> "0..*" b : ラベル`。[矢印の端のラベル](#矢印の端のラベル)を参照                                    |
 | つながらない端   | `a -> ?`。[つながっていない矢印](#つながっていない矢印)を参照                                                |
 | 色               | `id [ラベル] @cylinder @fill(red)`。[色](#色)を参照                                                          |
+| DFD の図形       | `id [ラベル] @dfd.store` など。[データフロー図](#データフロー図dfd)を参照                                    |
 | 折りたたみ       | `id [ラベル] @rounded @collapsed`。[折りたたみ](#折りたたみ)を参照                                           |
 | SysML の要求     | `id [名前] @requirement { … }`。[SysML の要求図](#sysml-の要求図)を参照                                      |
 | UML のクラス     | `id [名前] @class { … }`。[UML のクラス](#uml-のクラス)を参照                                                |
@@ -44,7 +45,7 @@ group backend {
 
 ## 形
 
-基本の形: `rect` `rounded` `ellipse` `diamond` `hexagon` `cylinder` `cloud` `actor` `document` `note` `text` `start` `end` `package` `component` `subprocess` `parallelogram`
+基本の形: `rect` `rounded` `ellipse` `diamond` `hexagon` `cylinder` `cloud` `actor` `document` `note` `text` `start` `end` `package` `component` `subprocess` `parallelogram` `triangle` `manual_input` `double_ellipse`
 
 形とアイコンの名前は、すべて[形の一覧](https://aztechaz357.github.io/drawml/ja/shapes.html)にあります。
 
@@ -61,6 +62,36 @@ idle -> running : 開始
 running -> idle : 中断
 running -> done : 完了
 ```
+
+## データフロー図（DFD）
+
+Draw.io の「Data Flow Diagram」のパレットにある図形を、名前で書けます。
+
+| 名前              | 図形                                   |
+| ----------------- | -------------------------------------- |
+| `@dfd.store`      | データストア（上下の線だけ）           |
+| `@dfd.open_store` | データストア（右が開いた形）           |
+| `@dfd.store_id`   | 番号の欄が付いたデータストア           |
+| `@dfd.external`   | 外部実体（左上に番号の欄が付いた四角） |
+| `@dfd.start`      | 開始・終了                             |
+| `@dfd.archive`    | 最終報告・保管                         |
+| `@dfd.check`      | 確認                                   |
+| `@dfd.loop`       | 繰り返し                               |
+
+プロセスは `@ellipse` か `@rounded`、パレットの二重丸は `@double_ellipse`、注文・指示は `@manual_input` です。
+
+```text
+customer [顧客]        @dfd.external
+order    [注文の受付]  @ellipse
+orders   [注文台帳]    @dfd.store
+
+customer -> order : 注文
+order -> orders : 注文の内容
+```
+
+- 外部実体の番号（はじめは「Id」）は、テキストには出ません。Draw.io で書き換えてください。テキストで名前や色を変えても残ります
+- `@dfd.store_id` のラベルは、左の番号の欄から始まります
+- 前の版で作ったテキストには、次に保存したときに名前が足されます。図は変わりません。外部実体を `group` として書いてあるテキストは、そのまま使えます
 
 ## UML のパッケージ
 

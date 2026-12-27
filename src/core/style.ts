@@ -60,11 +60,24 @@ const SHAPE_STYLE: Record<Exclude<Shape, IconShape | CardShape>, string> = {
   component: 'shape=module;spacingLeft=20;align=center;verticalAlign=top;',
   subprocess: 'shape=process;backgroundOutline=1;',
   parallelogram: 'shape=parallelogram;perimeter=parallelogramPerimeter;shapeInside=1;fixedSize=1;',
+  triangle: 'triangle;shapeInside=1;',
+  manual_input: 'shape=manualInput;boundedLbl=1;',
+  double_ellipse: 'ellipse;shape=doubleEllipse;',
+  'dfd.store': 'shape=partialRectangle;left=0;right=0;',
+  'dfd.open_store': 'shape=partialRectangle;right=0;',
+  'dfd.store_id':
+    'shape=mxgraph.dfd.dataStoreID;align=left;spacingLeft=3;points=[[0,0],[0.5,0],[1,0],[0,0.5],[1,0.5],[0,1],[0.5,1],[1,1]];',
+  'dfd.external': 'shape=mxgraph.dfd.externalEntity;',
+  'dfd.start': 'shape=mxgraph.dfd.start;',
+  'dfd.archive': 'shape=mxgraph.dfd.archive;',
+  'dfd.check': 'shape=mxgraph.dfd.check2;',
+  'dfd.loop': 'shape=mxgraph.dfd.loop;',
 };
 const SHAPE_KEYS = [
   ...['ellipse', 'rhombus', 'text', 'shape', 'rounded', 'perimeter', 'size', 'fixedSize'],
   ...['boundedLbl', 'backgroundOutline', 'verticalLabelPosition'],
   ...['tabWidth', 'tabHeight', 'tabPosition'],
+  ...['triangle', 'left', 'right', 'top', 'bottom'],
 ];
 const BY_SHAPE_NAME: Record<string, Shape> = {
   ellipse: 'ellipse',
@@ -85,7 +98,24 @@ const BY_SHAPE_NAME: Record<string, Shape> = {
   component: 'component',
   process: 'subprocess',
   parallelogram: 'parallelogram',
+  triangle: 'triangle',
+  manualInput: 'manual_input',
+  doubleEllipse: 'double_ellipse',
+  'mxgraph.dfd.dataStoreID': 'dfd.store_id',
+  'mxgraph.dfd.externalEntity': 'dfd.external',
+  'mxgraph.dfd.start': 'dfd.start',
+  'mxgraph.dfd.archive': 'dfd.archive',
+  'mxgraph.dfd.check2': 'dfd.check',
+  'mxgraph.dfd.loop': 'dfd.loop',
 };
+
+/** 辺の一部を描かない四角のうち、データストアの形。表のセルなど、ほかの描き方なら undefined。 */
+function storeOf(style: Style): Shape | undefined {
+  const isDrawn = (side: string) => (style.get(side) ?? '1') !== '0';
+  if (!isDrawn('top') || !isDrawn('bottom') || isDrawn('right')) return undefined;
+  if (style.get('strokeColor') === 'none') return undefined;
+  return isDrawn('left') ? 'dfd.open_store' : 'dfd.store';
+}
 
 /** 開始点と終了点。大きさは決まっていて、塗りも形の一部。 */
 export const isDot = (shape: Shape | undefined) => shape === 'start' || shape === 'end';
@@ -108,9 +138,11 @@ export function shapeOf(style: string): Shape | undefined {
   const name = map.get('shape');
   // パレットの「Component」の右上に付く小さな印は、コンポーネントそのものではない
   if (map.has('jettyWidth') && BY_SHAPE_NAME[name ?? ''] === 'component') return undefined;
+  if (name === 'partialRectangle') return storeOf(map);
   if (name !== undefined) return BY_SHAPE_NAME[name];
   if (map.has('ellipse')) return map.get('fillColor') === 'strokeColor' ? 'start' : 'ellipse';
   if (map.has('rhombus')) return 'diamond';
+  if (map.has('triangle')) return 'triangle';
   if (map.has('text')) return 'text';
   return map.get('rounded') === '1' ? 'rounded' : undefined;
 }
@@ -132,6 +164,8 @@ export function withShape(style: string, shape: Shape): string {
     for (const key of ['strokeColor', 'fillColor']) if (map.get(key) === 'none') map.delete(key);
   }
   if (isDot(current) && !isDot(shape)) dropDotColors(map);
+  // 三角形の向き。ほかの形では、形が横倒しになる
+  if (current === 'triangle' && shape !== 'triangle') map.delete('direction');
   if (current && !before) {
     // 文字の位置なども、前の形が決めたままなら持ち越さない
     const own = read(SHAPE_STYLE[current as keyof typeof SHAPE_STYLE]);

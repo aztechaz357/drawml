@@ -73,8 +73,11 @@ export function mutate(d: Diagram, rnd: (n: number) => number, serial: () => num
               'start',
               'package',
               'table',
+              'dfd.external',
+              'dfd.store',
+              'triangle',
             ] as const
-          )[rnd(8)];
+          )[rnd(11)];
           if (shape) made.shape = shape;
           if (shape === 'requirement') made.requirement = { id, text: `本文 ${id}` };
           if (shape === 'class')
