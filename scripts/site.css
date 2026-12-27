@@ -267,8 +267,25 @@ table.matrix {
   transform: rotate(180deg);
   padding: 8px 4px;
 }
+/* 縦にも表の中で動かし、見出しの行と仕様の列を残す */
+.scroll:has(> .matrix) {
+  max-height: calc(100vh - 88px);
+  overflow: auto;
+}
+.matrix thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg);
+  /* 表の罫線は見出しと一緒に動かないので、影で引く */
+  box-shadow: 0 1px var(--line);
+}
 .matrix thead th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
   vertical-align: bottom;
+  background: var(--bg);
 }
 .matrix th[scope] {
   position: sticky;
