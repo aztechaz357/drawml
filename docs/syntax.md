@@ -6,27 +6,28 @@ How to write a `.drawml` file. To install and use drawml, see the [README](../RE
 
 ## Overview
 
-| Element           | How to write it                                                                                                              |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Node              | `id [Label]`, or `id [Label] @cylinder` to set a shape                                                                       |
-| Group             | `group id [Label] { … }` (groups can be nested). For a UML package, `group id [Label] @package { … }`                        |
-| Arrow             | `a -> b : Label`. Also `<-`, `<->` and `--` (no arrowhead). Add one more dash for a dashed line: `-->`, `<--`, `<-->`, `---` |
-| Interface         | `a -(o- b : Label`: `a` requires (half circle) and `b` provides (circle). The reverse is `a -o)- b`                          |
-| Multiplicity (ER) | `a 1--0..* b`. See [ER diagrams](#er-diagrams-multiplicity)                                                                  |
-| End labels        | `a "1" -> "0..*" b : Label`. See [Labels at the ends of an arrow](#labels-at-the-ends-of-an-arrow)                           |
-| Unattached ends   | `a -> ?`. See [Unattached arrows](#unattached-arrows)                                                                        |
-| Colors            | `id [Label] @cylinder @fill(red)`. See [Colors](#colors)                                                                     |
-| DFD shapes        | `id [Label] @dfd.store` and others. See [Data flow diagrams](#data-flow-diagrams)                                            |
-| Collapsed shapes  | `id [Label] @rounded @collapsed`. See [Collapsed shapes](#collapsed-shapes)                                                  |
-| Requirement       | `id [Name] @requirement { … }`. See [SysML requirement diagrams](#sysml-requirement-diagrams)                                |
-| Class             | `id [Name] @class { … }`. See [UML classes](#uml-classes)                                                                    |
-| ER table          | `id [Name] @table { … }`. See [ER diagrams: tables](#er-diagrams-tables)                                                     |
-| Arrow to a column | `orders.user_id 0..*--1 users.id`. See [ER diagrams: arrows to columns](#er-diagrams-arrows-to-columns)                      |
-| Copy of a shape   | `id [Label] @like(other_id)`. See [Copies of a shape](#copies-of-a-shape)                                                    |
-| Page              | A heading: `=== Name`. See [Pages](#pages)                                                                                   |
-| Line break        | `\n`                                                                                                                         |
-| Backslash         | `\\`, as in `C:\\new`                                                                                                        |
-| Comment           | `#` at the start of a line                                                                                                   |
+| Element            | How to write it                                                                                                              |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| Node               | `id [Label]`, or `id [Label] @cylinder` to set a shape                                                                       |
+| Group              | `group id [Label] { … }` (groups can be nested). For a UML package, `group id [Label] @package { … }`                        |
+| Arrow              | `a -> b : Label`. Also `<-`, `<->` and `--` (no arrowhead). Add one more dash for a dashed line: `-->`, `<--`, `<-->`, `---` |
+| Interface          | `a -(o- b : Label`: `a` requires (half circle) and `b` provides (circle). The reverse is `a -o)- b`                          |
+| Multiplicity (ER)  | `a 1--0..* b`. See [ER diagrams](#er-diagrams-multiplicity)                                                                  |
+| End labels         | `a "1" -> "0..*" b : Label`. See [Labels at the ends of an arrow](#labels-at-the-ends-of-an-arrow)                           |
+| Unattached ends    | `a -> ?`. See [Unattached arrows](#unattached-arrows)                                                                        |
+| Colors             | `id [Label] @cylinder @fill(red)`. See [Colors](#colors)                                                                     |
+| DFD shapes         | `id [Label] @dfd.store` and others. See [Data flow diagrams](#data-flow-diagrams)                                            |
+| Electrical symbols | `id [Label] @electrical.resistor` and others. See [Electrical symbols](#electrical-symbols)                                  |
+| Collapsed shapes   | `id [Label] @rounded @collapsed`. See [Collapsed shapes](#collapsed-shapes)                                                  |
+| Requirement        | `id [Name] @requirement { … }`. See [SysML requirement diagrams](#sysml-requirement-diagrams)                                |
+| Class              | `id [Name] @class { … }`. See [UML classes](#uml-classes)                                                                    |
+| ER table           | `id [Name] @table { … }`. See [ER diagrams: tables](#er-diagrams-tables)                                                     |
+| Arrow to a column  | `orders.user_id 0..*--1 users.id`. See [ER diagrams: arrows to columns](#er-diagrams-arrows-to-columns)                      |
+| Copy of a shape    | `id [Label] @like(other_id)`. See [Copies of a shape](#copies-of-a-shape)                                                    |
+| Page               | A heading: `=== Name`. See [Pages](#pages)                                                                                   |
+| Line break         | `\n`                                                                                                                         |
+| Backslash          | `\\`, as in `C:\\new`                                                                                                        |
+| Comment            | `#` at the start of a line                                                                                                   |
 
 ## Ids and groups
 
@@ -198,6 +199,27 @@ fn -> db
 ```
 
 Draw.io draws the icons. drawml only writes their names into the diagram, so an older Draw.io may show the newest icons as a plain colored square.
+
+## Electrical symbols
+
+Write `@electrical.` and the name of the symbol. About 400 symbols from the "Electrical" palettes of Draw.io have names. In VS Code, type `@` to search them, or see the [full list](https://aztechaz357.github.io/drawml/shapes.html#electrical).
+
+```text
+bat [9V]    @electrical.battery
+sw  [SW1]   @electrical.single_switch_off
+r1  [330Ω]  @electrical.resistor_2
+d1  [D1]    @electrical.led
+
+bat -- sw
+sw -- r1
+r1 -- d1
+```
+
+- Numbers tell different drawings of the same part apart: `resistor_1` is a box and `resistor_2` is a zigzag. Without the number, as in `@electrical.resistor`, the first one is used
+- Switches end with their state, as in `single_switch_on` and `single_switch_off`. Changing the name opens or closes the switch
+- `@fill(red)` colors a symbol. Symbols made only of lines, such as `resistor_2`, change only the color of the lines
+- The text shows which parts are connected, but not which terminal a wire is attached to. A wire added in the text goes to the side of the symbol, so move its end to the terminal in Draw.io if needed
+- Existing text gets the names on the next save, and the diagram does not change
 
 ## SysML requirement diagrams
 
@@ -378,7 +400,7 @@ These lines are added to text from earlier versions the next time you save. The 
 
 ## Copies of a shape
 
-To add more of the same shape, draw one in Draw.io and copy its look with `@like(id)`. For a circuit, place one resistor, then add the rest from text alone.
+To add more of the same shape, draw one in Draw.io and copy its look with `@like(id)`. This also works for shapes that have no name in the text.
 
 ```text
 r1 [R1]
@@ -394,4 +416,4 @@ r2 -- r3
 - On a shape that is already in the diagram, it changes the look and size, and keeps the center and the label
 - The original must be a shape in the text of the same page. Groups, requirements, classes and tables cannot be copied
 
-Shapes not covered here stay in the diagram as they are. See [what to expect for each kind of diagram](../README.md#other-shapes-uml-electrical-and-more).
+Shapes not covered here stay in the diagram as they are. See [what to expect for each kind of diagram](../README.md#other-shapes-uml-and-more).

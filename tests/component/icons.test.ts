@@ -28,7 +28,7 @@ describe('AWS と Azure のアイコン', () => {
     expect(ICONS.length).toBeGreaterThan(900);
     expect(new Set(ICONS.map((i) => i.name)).size).toBe(ICONS.length);
     for (const { name } of ICONS) {
-      expect(name).toMatch(/^(aws|azure)\.[a-z0-9_]+$/);
+      expect(name).toMatch(/^(aws|azure|electrical)\.[a-z0-9_]+$/);
       expect(resolveShape(name)).toBe(name);
     }
   });

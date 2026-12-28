@@ -272,11 +272,12 @@ ${groups.join('\n')}`;
           const short = i.aliases.map(name).join(' ');
           return `<tr>${cells('td', [name(i.name), esc(i.title), short])}</tr>`;
         });
-    const head = [
+    const head = (what: string) => [
       this.say('Name', '名前'),
-      this.say('Service', 'サービス'),
+      what,
       this.say('Also accepted', '略称'),
     ];
+    const service = this.say('Service', 'サービス');
     return `<h1>${this.say('Shapes and icons', '形とアイコンの一覧')}</h1>
 <p class="lead">${this.say(
       'Names you can write after a label, such as <code>fn [Orders] @aws.lambda</code>. In VS Code, type <code>@</code> to search them.',
@@ -289,9 +290,11 @@ ${groups.join('\n')}`;
 <h2 id="dfd">${this.say('Data flow diagrams', 'データフロー図（DFD）')}</h2>
 <p>${DFD.map(name).join(' ')}</p>
 <h2 id="aws">AWS</h2>
-${table(head, icons('aws'))}
+${table(head(service), icons('aws'))}
 <h2 id="azure">Azure</h2>
-${table(head, icons('azure'))}`;
+${table(head(service), icons('azure'))}
+<h2 id="electrical">${this.say('Electrical symbols', '電気記号')}</h2>
+${table(head(this.say('Symbol', '記号')), icons('electrical'))}`;
   }
 
   private tests(): string {

@@ -437,22 +437,22 @@ describe('新しいものを置く', () => {
   });
 
   // @verifies SPEC-PAT-019
-  it('UT-PAT-45 UML や電気の図形は、ラベルやつながりを変えても元の形のまま残す', () => {
-    const resistor = 'shape=mxgraph.electrical.resistors.resistor_1;html=1;';
+  it('UT-PAT-45 UML や配管の図形は、ラベルやつながりを変えても元の形のまま残す', () => {
+    const valve = 'shape=mxgraph.pid2valves.valve;html=1;';
     const uml = 'shape=umlBoundary;align=left;html=1;';
     const inherit = 'endArrow=block;endFill=0;html=1;';
     const xml = wrap(
       [
-        box('r1', 'R1 10k', [0, 0], resistor),
+        box('r1', 'V1 10A', [0, 0], valve),
         box('part', 'Boundary', [300, 0], uml),
         line('e1', 'r1', 'part', '', inherit),
       ].join('\n'),
     );
     const base = extract(xml).text;
     expect(base).not.toContain('@');
-    const next = `${base.replace('R1 10k', 'R1 22k').replace('Boundary', 'Core')}part -> r1\n`;
+    const next = `${base.replace('V1 10A', 'V1 25A').replace('Boundary', 'Core')}part -> r1\n`;
     const r = save(xml, next, base);
-    expect(cell(r.xml, 'r1')).toMatchObject({ label: 'R1 22k', style: resistor });
+    expect(cell(r.xml, 'r1')).toMatchObject({ label: 'V1 25A', style: valve });
     expect(cell(r.xml, 'part')).toMatchObject({ label: 'Core', style: uml });
     expect(cell(r.xml, 'e1').style).toBe(inherit);
   });

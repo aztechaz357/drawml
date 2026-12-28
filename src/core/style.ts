@@ -1,3 +1,4 @@
+import { isElectrical, SETTING_KEYS } from './electrical';
 import { iconName, iconOf } from './icons';
 import {
   type Arrow,
@@ -133,7 +134,7 @@ function dropDotColors(map: Style): void {
 // @trace SPEC-PAT-019 SPEC-EXT-018
 export function shapeOf(style: string): Shape | undefined {
   const map = read(style);
-  const icon = iconName(map.get('resIcon'), map.get('image'));
+  const icon = iconName((key) => map.get(key));
   if (icon) return icon;
   const name = map.get('shape');
   // パレットの「Component」の右上に付く小さな印は、コンポーネントそのものではない
@@ -157,6 +158,7 @@ export function withShape(style: string, shape: Shape): string {
     // 色や文字の位置もアイコンの一部なので、次の形に持ち越さない
     for (const key of read(before.style).keys()) if (key !== 'html') map.delete(key);
     if (!icon) map.set('whiteSpace', 'wrap');
+    if (isElectrical(current)) for (const key of SETTING_KEYS) map.delete(key);
   }
   if (icon) map.delete('whiteSpace');
   if (current === 'text') {
@@ -164,8 +166,9 @@ export function withShape(style: string, shape: Shape): string {
     for (const key of ['strokeColor', 'fillColor']) if (map.get(key) === 'none') map.delete(key);
   }
   if (isDot(current) && !isDot(shape)) dropDotColors(map);
-  // 三角形の向き。ほかの形では、形が横倒しになる
-  if (current === 'triangle' && shape !== 'triangle') map.delete('direction');
+  // 三角形と電気記号の向き。ほかの形では、形が横倒しになる
+  const isTurned = current === 'triangle' ? shape !== 'triangle' : isElectrical(current);
+  if (isTurned && !isElectrical(shape)) map.delete('direction');
   if (current && !before) {
     // 文字の位置なども、前の形が決めたままなら持ち越さない
     const own = read(SHAPE_STYLE[current as keyof typeof SHAPE_STYLE]);

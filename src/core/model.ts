@@ -41,8 +41,8 @@ export const SHAPES = [
   'double_ellipse',
   ...DFD,
 ] as const;
-/** AWS と Azure のアイコン。使える名前は icons.ts にある。 */
-export type IconShape = `aws.${string}` | `azure.${string}`;
+/** AWS と Azure のアイコンと、電気記号。使える名前は icons.ts にある。 */
+export type IconShape = `aws.${string}` | `azure.${string}` | `electrical.${string}`;
 export type Shape = (typeof SHAPES)[number] | IconShape;
 /** 折りたたんだ図形に、形の後ろに付ける印。 */
 // @trace SPEC-DSL-023

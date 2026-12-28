@@ -1,8 +1,9 @@
 import type { Cell, DrawioFile, Point, Rect } from './drawio';
+import { isElectrical } from './electrical';
 import { textWidth } from './formatter';
 import { iconOf } from './icons';
 import { labelToText } from './label';
-import type { DiagramEdge, DiagramNode } from './model';
+import type { DiagramEdge, DiagramNode, Shape } from './model';
 import { grow, hits, type Line } from './router';
 import { hasFlag, isDot, isPackage, isTabNamed, styleValue, withStyles } from './style';
 
@@ -65,6 +66,19 @@ export function defaultSize(node: DiagramNode): { width: number; height: number 
     wrapped * 16 + 28 + (node.shape === 'package' ? 14 : 0),
   );
   return { width, height };
+}
+
+/** 図で縦に向けた電気記号の大きさ。向きが記号の一部のものは、size がすでに縦の大きさ。 */
+// @trace SPEC-PAT-052
+export function turnedSize(
+  style: string,
+  size: { width: number; height: number },
+  shape: Shape | undefined,
+): { width: number; height: number } {
+  const isTurned = /^(north|south)$/.test(styleValue(style, 'direction') ?? '');
+  if (!isTurned || !isElectrical(shape)) return size;
+  if (styleValue(iconOf(shape)?.style ?? '', 'direction')) return size;
+  return { width: size.height, height: size.width };
 }
 
 /** 図形の下に出るラベルの範囲。r は図形の範囲。ラベルが図形の中に出るなら undefined。 */

@@ -1,3 +1,4 @@
+import { isElectrical } from './electrical';
 import { closestName, iconOf } from './icons';
 import type { Shape } from './model';
 import { isDot, shapeOf, styleValue, withoutStyles, withStyles } from './style';
@@ -58,8 +59,9 @@ export function nearFill(written: string): string | undefined {
   return SYNONYMS[name] && `@fill(${SYNONYMS[name]})`;
 }
 
-/** 色を付けられる形か。アイコンと、開始点・終了点は、塗りも形の一部。 */
-export const isPaintable = (shape: Shape | undefined) => !iconOf(shape) && !isDot(shape);
+/** 色を付けられる形か。AWS と Azure のアイコンと、開始点・終了点は、塗りも形の一部。 */
+export const isPaintable = (shape: Shape | undefined) =>
+  isElectrical(shape) || !(iconOf(shape) || isDot(shape));
 
 /** 図形の塗り。色見本にあれば名前、なければ #rrggbb。塗りがないか、1 つの値で書けなければ undefined。 */
 // @trace SPEC-EXT-023
@@ -77,7 +79,8 @@ export function fillOf(style: string): string | undefined {
 // @trace SPEC-PAT-050
 export function withFill(style: string, fill: string | undefined): string {
   const shape = shapeOf(style);
-  if (iconOf(shape)) return style;
+  const icon = iconOf(shape);
+  if (icon && !isPaintable(shape)) return style;
   if (isDot(shape)) {
     return styleValue(style, 'fillColor') === 'strokeColor'
       ? style
@@ -94,6 +97,8 @@ export function withFill(style: string, fill: string | undefined): string {
   const next: Record<string, string> = {};
   if (fill) next.fillColor = hexOf(fill);
   else if (shape === 'text') next.fillColor = 'none';
+  // ダイオードなどの、塗りつぶした記号
+  else if (icon && styleValue(icon.style, 'fillColor')) next.fillColor = 'strokeColor';
   const pair = fill && lineOf(fill);
   if (isPaired && pair) next.strokeColor = pair;
   return Object.keys(next).length > 0 ? withStyles(plain, next) : plain;

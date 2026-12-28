@@ -6,11 +6,11 @@ import { checkBook, extractBook, patchBook, pullBook, settleBook } from '../../s
 import { mentionsAt } from '../../src/core/rename';
 import { box, wrap } from '../fixtures';
 
-const RESISTOR =
-  'pointerEvents=1;verticalLabelPosition=bottom;shadow=0;dashed=0;align=center;html=1;verticalAlign=top;shape=mxgraph.electrical.resistors.resistor_1;strokeColor=#FF0000;';
+const VALVE =
+  'pointerEvents=1;verticalLabelPosition=bottom;shadow=0;dashed=0;align=center;html=1;verticalAlign=top;shape=mxgraph.pid2valves.valve;strokeColor=#FF0000;';
 const FIGURE = wrap(
   [
-    box('r1', 'R1', [40, 40, 100, 20], RESISTOR),
+    box('r1', 'R1', [40, 40, 100, 20], VALVE),
     box('b', '<b>B</b>', [40, 200, 120, 60], 'rounded=0;whiteSpace=wrap;html=1;'),
     box('db', 'DB', [300, 200, 70, 90], 'shape=cylinder3;html=1;fillColor=lime;'),
     box('plain', 'P', [500, 200, 50, 50], 'shape=mxgraph.basic.star;'),
@@ -45,7 +45,7 @@ describe('見本と同じ見た目の図形', () => {
     const text = `${BASE}r2 [R2]  @like(r1)  \nd2 [D2] @like(db)\nr1 -> r2\n`;
     const { xml, text: after, notes } = save(text);
     expect(notes).toEqual([]);
-    expect(cell(xml, 'r2')).toMatchObject({ style: RESISTOR, label: 'R2', width: 100, height: 20 });
+    expect(cell(xml, 'r2')).toMatchObject({ style: VALVE, label: 'R2', width: 100, height: 20 });
     expect(cell(xml, 'd2')).toMatchObject({ width: 70, height: 90 });
     expect(cell(xml, 'r1')).toEqual(cell(FIGURE, 'r1'));
     // ふつうの新しい図形と同じように、空いているところに置く
@@ -61,12 +61,12 @@ describe('見本と同じ見た目の図形', () => {
   it('UT-LIK-02 見本を後で変えたり消したりしても、作った図形は変わらない', () => {
     const made = save(`${BASE}r2 [R2] @like(r1)\n`);
     const changed = made.xml.replace('#FF0000', '#0000FF');
-    expect(cell(changed, 'r1').style).not.toBe(RESISTOR);
+    expect(cell(changed, 'r1').style).not.toBe(VALVE);
     const without = made.text.replace(/^r1 .*\n/m, '');
     const { xml, notes } = save(without, changed, made.text);
     expect(notes).toEqual([]);
     expect(DrawioFile.parse(xml).cells.has('r1')).toBe(false);
-    expect(cell(xml, 'r2').style).toBe(RESISTOR);
+    expect(cell(xml, 'r2').style).toBe(VALVE);
   });
 
   // @verifies SPEC-PAT-046
@@ -74,7 +74,7 @@ describe('見本と同じ見た目の図形', () => {
     const { xml, text } = save(BASE.replace(/^b .*$/m, 'b [B] @like(r1)'));
     const b = cell(xml, 'b');
     expect(b).toMatchObject({
-      style: RESISTOR,
+      style: VALVE,
       label: '<b>B</b>',
     });
     expect(b.rect).toEqual({ x: 50, y: 220, width: 100, height: 20 });
@@ -132,7 +132,7 @@ describe('見本と同じ見た目の図形', () => {
       '<mxCell id="in" value="I" vertex="1" parent="r1"><mxGeometry as="geometry" /></mxCell></root>';
     const group = patchBook(FIGURE.replace('</root>', inside), text);
     expect(group.warnings.join('\n')).toContain('「r1」が図で 1 つの図形になっていない');
-    expect(cell(group.xml, 'r2').style).not.toBe(RESISTOR);
+    expect(cell(group.xml, 'r2').style).not.toBe(VALVE);
   });
 
   // @verifies SPEC-PUL-019
@@ -140,7 +140,7 @@ describe('見本と同じ見た目の図形', () => {
     const changed = FIGURE.replace('rounded=0;', 'rounded=1;');
     const { xml, notes } = save(BASE.replace(/^b .*$/m, 'b [B] @like(r1)'), changed);
     expect(notes).toHaveLength(1);
-    expect(cell(xml, 'b').style).toBe(RESISTOR);
+    expect(cell(xml, 'b').style).toBe(VALVE);
   });
 
   // @verifies SPEC-VSC-028 SPEC-VSC-015

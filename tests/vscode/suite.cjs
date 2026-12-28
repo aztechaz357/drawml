@@ -554,7 +554,7 @@ const tests = {
     };
     const items = await list(0, 15);
     const names = items.map((i) => i.label);
-    for (const name of ['@cylinder', '@aws.lambda', '@azure.cosmos_db']) {
+    for (const name of ['@cylinder', '@aws.lambda', '@azure.cosmos_db', '@electrical.nand']) {
       assert.ok(names.includes(name), name);
     }
     const lambda = items.find((i) => i.label === '@aws.lambda');
@@ -1583,7 +1583,9 @@ if (process.env.DRAWIO_EXTENSION) {
       assert.deepEqual(ids, ['r1', 'c1', 'c2']);
 
       await doc.save();
-      const settled = `r1 [R1]\nc1 [C1]\n${added.replace(/ @like\(\w+\)/g, '')}`;
+      const [r, c] = ['@electrical.resistor_1', '@electrical.capacitor_1'];
+      const named = added.replace('@like(r1)', r).replace('@like(c1)', c);
+      const settled = `r1 [R1]  ${r}\nc1 [C1]  ${c}\n${named}`;
       await until(() => doc.getText() === settled && !doc.isDirty, '@like が消える');
       const styles = [...read('circuit.drawio').matchAll(/style="[^"]*electrical[^"]*"/g)];
       assert.equal(styles.length, 4);

@@ -144,6 +144,7 @@ npm install -g https://github.com/aztechaz357/drawml/releases/latest/download/dr
 | つながらない端   | `a -> ?`。[つながっていない矢印](https://aztechaz357.github.io/drawml/ja/syntax.html#つながっていない矢印)を参照                  |
 | 色               | `id [ラベル] @cylinder @fill(red)`。[色](https://aztechaz357.github.io/drawml/ja/syntax.html#色)を参照                            |
 | DFD の図形       | `id [ラベル] @dfd.store` など。[データフロー図](https://aztechaz357.github.io/drawml/ja/syntax.html#データフロー図dfd)を参照      |
+| 電気記号         | `id [ラベル] @electrical.resistor` など。[電気記号](https://aztechaz357.github.io/drawml/ja/syntax.html#電気記号)を参照           |
 | 折りたたみ       | `id [ラベル] @rounded @collapsed`。[折りたたみ](https://aztechaz357.github.io/drawml/ja/syntax.html#折りたたみ)を参照             |
 | SysML の要求     | `id [名前] @requirement { … }`。[SysML の要求図](https://aztechaz357.github.io/drawml/ja/syntax.html#sysml-の要求図)を参照        |
 | UML のクラス     | `id [名前] @class { … }`。[UML のクラス](https://aztechaz357.github.io/drawml/ja/syntax.html#uml-のクラス)を参照                  |
@@ -157,11 +158,11 @@ npm install -g https://github.com/aztechaz357/drawml/releases/latest/download/dr
 
 例を付けた詳しい説明は[文法](https://aztechaz357.github.io/drawml/ja/syntax.html)のページに、`@` の後ろに書ける名前は[形の一覧](https://aztechaz357.github.io/drawml/ja/shapes.html)にあります。
 
-### ほかの図形（UML・電気など）
+### ほかの図形（UML など）
 
 Draw.io にはもっと多くの図形がありますが、**知らない図形はそのまま残します**。形・色・大きさは変わらず、ラベルと矢印はテキストで編集できます。テキストでは `@形` が付かないだけです。
 
-同じ図形を増やすときは、Draw.io で 1 つ描き、`r2 [R2] @like(r1)` のように[見本にします](https://aztechaz357.github.io/drawml/ja/syntax.html#見本と同じ図形)。電気の部品なら、抵抗を 1 つ置けば、残りはテキストだけで足せます。
+同じ図形を増やすときは、Draw.io で 1 つ描き、`r2 [R2] @like(r1)` のように[見本にします](https://aztechaz357.github.io/drawml/ja/syntax.html#見本と同じ図形)。
 
 | 図                                         | テキストでの編集 | どうなるか                                                                                                                                                                                                                                       |
 | ------------------------------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -169,7 +170,7 @@ Draw.io にはもっと多くの図形がありますが、**知らない図形�
 | AWS・Azure                                 | 向いている       | VPC などの枠は残りますが、テキストで足したグループはふつうの枠になります                                                                                                                                                                         |
 | 状態遷移図・コンポーネント図・パッケージ図 | 向いている       | 開始点と終了点は `@start` と `@end`、ほかは `@component` と `@package` で書けます。中に図形を入れたパッケージは `group … @package { … }` です。中に図形を入れたコンポーネントは、ふつうのグループとして出ます                                    |
 | SysML の要求図                             | 向いている       | [書き方](https://aztechaz357.github.io/drawml/ja/syntax.html#sysml-の要求図)。関係を注記で示す形（callout）は、ふつうの図形として出ます                                                                                                          |
-| 電気回路図                                 | 一部だけ         | つながりは出ますが、線が部品のどの端子につながるかは出ません                                                                                                                                                                                     |
+| 電気回路図                                 | 一部だけ         | 部品は[名前](https://aztechaz357.github.io/drawml/ja/syntax.html#電気記号)で書けます。つながりは出ますが、線が部品のどの端子につながるかは出ません                                                                                               |
 | クラス図                                   | 向いている       | [クラス](https://aztechaz357.github.io/drawml/ja/syntax.html#uml-のクラス)と[関係](https://aztechaz357.github.io/drawml/ja/syntax.html#uml-のクラスの関係)の書き方。1 つの図形の中を線で区切ったクラスは、下の「中を区切ったブロック」と同じです |
 | ER 図（表の形）                            | 向いている       | [表](https://aztechaz357.github.io/drawml/ja/syntax.html#er-図の表)と[多重度](https://aztechaz357.github.io/drawml/ja/syntax.html#er-図の多重度)の書き方。欄が 3 つ以上ある表は、行ごとにグループになるためテキストが長くなります                |
 | 中を区切ったブロック（SysML・UML）         | 一部だけ         | ラベルの中の線で区切った図形も、文字を変えられます。線をまたいで書き換えると線が消え、消えたときは知らせます                                                                                                                                     |
@@ -197,7 +198,7 @@ Code Link は、`#MyClass` というラベルの図形から `MyClass` のソー
 
 ## 今の制限
 
-- テキストで指定できる形は、基本の 17 種類と、SysML の要求図の 3 種類、UML のクラス、ER 図の表、AWS・Azure のアイコンだけです。ほかの形は、Draw.io で 1 つ描いてから `@like` で増やします。[ほかの図形](#ほかの図形uml電気など)を見てください
+- テキストで指定できる形は、[形の一覧](https://aztechaz357.github.io/drawml/ja/shapes.html)にあるもの（基本の形、DFD、SysML の要求図、UML のクラス、ER 図の表、AWS・Azure のアイコン、電気記号）だけです。ほかの形は、Draw.io で 1 つ描いてから `@like` で増やします。[ほかの図形](#ほかの図形uml-など)を見てください
 - 図形を動かしても、矢印は自動では引き直しません。コマンド「図形の上を通る矢印を引き直す」を使ってください。曲線は引き直せません
 - ラベルの一部だけに付けた太字や色は、変えていないところに残ります。装飾の違うところをまたいで書き換えると、そこの装飾は消え、消えたことを知らせます
 - クラスや表の行を消しても、下にずらした図形は上に戻りません。Draw.io で動かすか、ページを並べ直してください
