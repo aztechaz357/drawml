@@ -1,4 +1,4 @@
-# drawml
+# drawml – Draw.io の図をテキストで編集
 
 [English](README.md) | 日本語
 
