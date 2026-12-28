@@ -1,4 +1,4 @@
-# drawml
+# drawml – Edit Draw.io Diagrams as Text
 
 English | [日本語](README.ja.md)
 

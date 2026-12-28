@@ -97,7 +97,13 @@ class Renderer {
       const current = key === name ? ' aria-current="page"' : '';
       return `<a href="${key}.html"${current}>${label[lang]}</a>`;
     });
-    const title = name === 'index' ? 'drawml' : `${NAV[name][lang]} – drawml`;
+    const title =
+      name === 'index'
+        ? this.say(
+            'drawml – Edit Draw.io Diagrams as Text',
+            'drawml – Draw.io の図をテキストで編集',
+          )
+        : `${NAV[name][lang]} – drawml`;
     return `<!DOCTYPE html>
 <html lang="${lang}">
 <head>

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.44.1 (2026-12-29)
+
+- The extension is now listed as "drawml – Edit Draw.io Diagrams as Text", so its name says what it is for. The extension ID and the `drawml` command are the same as before
+
 ## 0.44.0 (2026-12-27)
 
 - About 400 symbols in the "Electrical" palettes of Draw.io have names, such as `@electrical.resistor_1` `@electrical.nand` `@electrical.single_switch_on`. They can be created from text, and changing the name of a switch opens or closes it. In VS Code, type `@` to search them
