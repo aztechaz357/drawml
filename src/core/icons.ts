@@ -1,4 +1,5 @@
-// AWS と Azure のアイコン。名前と、Draw.io のスタイルとの対応
+// AWS と Azure のアイコンと、電気記号。名前と、Draw.io のスタイルとの対応
+import { ELECTRICAL_ALIASES, ELECTRICAL_ICONS, electricalName } from './electrical.ts';
 import { AWS, AZURE } from './icons.data.ts';
 import {
   COLLAPSED,
@@ -59,6 +60,7 @@ const ALIASES: Record<string, IconShape> = {
   'azure.storage': 'azure.storage_accounts',
   'azure.vm': 'azure.virtual_machine',
   'azure.vnet': 'azure.virtual_networks',
+  ...ELECTRICAL_ALIASES,
 };
 
 const aliasesOf = (name: string) => Object.keys(ALIASES).filter((a) => ALIASES[a] === name);
@@ -109,6 +111,7 @@ export const ICONS: Icon[] = [
       aliases: aliasesOf(`azure.${azureNames[i]}`),
     }),
   ),
+  ...ELECTRICAL_ICONS,
 ];
 const byName = new Map(ICONS.map((i) => [i.name as string, i]));
 
@@ -133,7 +136,7 @@ AZURE.forEach(([path], i) => {
 });
 
 /** テキストに書かれた形の名前を、決まった 1 つの名前にする。なければ undefined。 */
-// @trace SPEC-DSL-008
+// @trace SPEC-DSL-008 SPEC-DSL-026
 export function resolveShape(written: string): Shape | undefined {
   if ((SHAPES as readonly string[]).includes(written)) return written as Shape;
   if (byName.has(written)) return written as Shape;
@@ -266,10 +269,11 @@ const byDrawing = new Map<string, IconShape>([
   ]),
 ]);
 
-/** Draw.io のスタイルの resIcon か image から、アイコンの名前を読む。 */
+/** Draw.io のスタイルから、アイコンの名前を読む。 */
 // @trace SPEC-EXT-009
-export function iconName(resIcon?: string, image?: string): IconShape | undefined {
+export function iconName(get: (key: string) => string | undefined): IconShape | undefined {
+  const resIcon = get('resIcon');
   if (resIcon) return byDrawing.get(resIcon);
-  const file = /img\/lib\/azure2\/[^/]+\/([^/]+)\.svg$/.exec(image ?? '')?.[1];
-  return file ? byDrawing.get(file.toLowerCase()) : undefined;
+  const file = /img\/lib\/azure2\/[^/]+\/([^/]+)\.svg$/.exec(get('image') ?? '')?.[1];
+  return file ? byDrawing.get(file.toLowerCase()) : electricalName(get);
 }

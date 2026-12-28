@@ -9,7 +9,7 @@ import { hiddenByTree, isBox, setFolded, showTree } from './fold';
 import { iconOf } from './icons';
 import { addJoint, alignJoints, findJoints, Joint, writtenBalls } from './joint';
 import { labelToText, replaceLabel } from './label';
-import { defaultSize, fitTab, header, place } from './layout';
+import { defaultSize, fitTab, header, place, turnedSize } from './layout';
 import { detachEnd, endIdOf, placeLoose } from './loose';
 import { matchEdges, samePair, samePlace } from './match';
 import { t } from './messages';
@@ -335,7 +335,7 @@ class Patcher {
       const old = shapeOf(cell.style);
       cell.style = withShape(cell.style, node.shape);
       const isResized = isDot(old) !== isDot(node.shape) || iconOf(old) || iconOf(node.shape);
-      if (isResized) this.resize(cell, defaultSize(node));
+      if (isResized) this.resize(cell, turnedSize(cell.style, defaultSize(node), node.shape));
       if (node.shape === 'dfd.external') addBadge(this.file, cell, this.nextNodes);
       this.changed = true;
     }

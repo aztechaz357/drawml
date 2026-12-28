@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.44.0 (2026-12-27)
+
+- About 400 symbols in the "Electrical" palettes of Draw.io have names, such as `@electrical.resistor_1` `@electrical.nand` `@electrical.single_switch_on`. They can be created from text, and changing the name of a switch opens or closes it. In VS Code, type `@` to search them
+- Existing text gets the names on the next save if the diagram has these symbols, and the diagram does not change. Until then, `drawml check` reports them as differences
+
 ## 0.43.0 (2026-12-27)
 
 - Shapes in the "Data Flow Diagram" palette of Draw.io have names: `@dfd.store` `@dfd.open_store` `@dfd.store_id` `@dfd.external` `@dfd.start` `@dfd.archive` `@dfd.check` `@dfd.loop`. `@triangle`, `@manual_input` and `@double_ellipse` are new too

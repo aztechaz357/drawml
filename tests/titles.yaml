@@ -85,7 +85,7 @@ UT-PAT-40: Adds no waypoints when nothing is in the way
 UT-PAT-41: A line with a fixed connection point goes around from that point
 UT-PAT-42: Ignores hidden shapes, and adds no waypoints to lines that cannot bend at them
 UT-PAT-43: Does not place new nodes on existing lines
-UT-PAT-45: Keeps UML and electrical shapes as they are when their labels and connections change
+UT-PAT-45: Keeps UML and piping shapes as they are when their labels and connections change
 UT-PAT-44: When a straight line avoids everything, fixes its path with two waypoints
 UT-PUL-01: Changes neither side if there is no difference
 UT-PUL-02: Label, shape and arrow changes rewrite only that part of the line
@@ -341,6 +341,16 @@ UT-DFD-08: "The ID of an external entity stays when its name, color or arrows ch
 UT-DFD-09: "The ID field is added to and removed from a shape together with the form"
 UT-DFD-10: "Text from an earlier version keeps the ID field as written"
 UT-DFD-11: "Common names for DFD shapes lead to the right one"
+UT-ELC-01: "Every electrical symbol has its own name, and a diagram made with it is read by the same name"
+UT-ELC-02: "Symbols are read by name, and settings tell those with the same drawing apart"
+UT-ELC-03: "Unknown drawings and settings get no name"
+UT-ELC-04: "Symbols are created with the drawing and size of the palette, with the label below"
+UT-ELC-05: "Text from earlier versions only gains the name, and the diagram does not change"
+UT-ELC-06: "Changing a switch or a logic gate leaves none of the old settings behind"
+UT-ELC-07: "A symbol turned upright stays upright when changed to another symbol"
+UT-ELC-08: "Symbols can be colored, and removing the color restores their own fill"
+UT-ELC-09: "Names without the number and common names are accepted"
+UT-ELC-10: "Typos lead to the closest symbol"
 UT-LAN-01: "Arrows going both ways between two shapes are drawn straight and apart"
 UT-LAN-02: "Between stacked shapes, arrows are kept further apart to fit the labels"
 UT-LAN-03: "The added arrow moves aside, and the existing one stays"
