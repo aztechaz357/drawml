@@ -300,7 +300,8 @@ T1 -verify-> R1
     const folder = at('docs');
     expect(await drawml('requirements', folder, 'docs/a.drawml')).toBe(0);
     const rows = lines.join('\n').split('\n');
-    const shown = (name: string) => at(name).replaceAll('\\', '/');
+    // Windows の一時フォルダは RUNNER~1 のような名前のことがあり、表では ~ の働きを止めて出す
+    const shown = (name: string) => at(name).replaceAll('\\', '/').replaceAll('~', '\\~');
     expect(rows[0]).toBe('| ファイル | 要求番号 | 要求名 | satisfy | verify |');
     expect(rows.slice(2).map((r) => r.split(' | ').slice(0, 2))).toEqual([
       [`| ${shown('docs/a.drawml')}`, 'REQ-1'],
