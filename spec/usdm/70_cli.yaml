@@ -66,3 +66,20 @@ requirements:
       - id: SPEC-CLI-013
         text: drawml undo は、最後の reroute か arrange の前の図に戻す。戻せるのは 1 回分で、変更前の図は利用者のフォルダに覚える。その後に図が変わっていれば、戻さずに知らせる
         text_en: "drawml undo restores the diagram as it was before the last reroute or arrange. Only one step can be undone, and the previous diagram is kept in the user's own folder. If the diagram has changed since then, it is not restored and the user is told"
+  - id: REQ-CLI-04
+    text: 要求を満たす要素や試験の抜けを、VS Code なしで見つけられること
+    text_en: "Requirements with nothing satisfying or verifying them can be found without VS Code"
+    reason: 要求を足して試験をつなぎ忘れた変更に CI で気づき、要求の一覧を自動で作れるようにするため
+    reason_en: "So that CI catches a new requirement with no test, and lists of requirements can be made automatically"
+    status: implemented
+    since: 0.45.0
+    specs:
+      - id: SPEC-CLI-014
+        text: drawml requirements は、VS Code の要求の一覧と同じ中身を、Markdown の表で標準出力に出す。図と .drawml のどちらも読め、.drawml には図がなくてもよい。書いた文字は表を崩さず、そのまま見えるようにする。図も、テキストも、前回のテキストの記憶も書き換えない
+        text_en: "drawml requirements prints the same content as the list of requirements in VS Code to standard output, as a Markdown table. It reads both diagrams and .drawml files, and a .drawml file does not need a diagram. Text is shown as written and does not break the table. It changes neither the files nor the remembered text"
+      - id: SPEC-CLI-015
+        text: drawml requirements は、ファイルのほかにフォルダも受け取り、中の図と .drawml をすべて読んで、どのファイルの要求かを表に出す。同じ名前の図と .drawml があれば、.drawml だけを読む
+        text_en: "drawml requirements accepts folders as well as files, reads every diagram and .drawml file inside, and shows in the table which file each requirement is in. If a diagram and a .drawml file have the same name, only the .drawml file is read"
+      - id: SPEC-CLI-016
+        text: --require に satisfy か verify を書くと、その相手がない要求を、ファイルと、テキストなら行も付けて標準エラーに出し、1 で終わる。両方を求めることもできる。要求が 1 つもないか、読めないファイルがあれば、--require がなくても 1 で終わる
+        text_en: "With --require satisfy or --require verify, list on standard error the requirements that lack it, with the file and, for text, the line, and exit with 1. Both can be required. Even without --require, exit with 1 if there are no requirements or a file cannot be read"

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checkBook } from '../../src/core/sections';
-import { findRequirement, traceHtml, traceRequirements } from '../../src/core/trace';
+import { findRequirement, traceHtml, traceMarkdown, traceRequirements } from '../../src/core/trace';
 
 const req = (id: string, number: string, name = id) =>
   `${id} [${name}] @requirement {\n  id: ${number}\n  text: x\n}\n`;
@@ -123,5 +123,31 @@ T -satisfy-> R1
       traceHtml(traceRequirements(t), 'n', 'ja').match(/<th /g)?.length;
     expect([columns(text), columns(NODES)]).toEqual([5, 4]);
     expect(traceHtml([], 'n', 'ja', '<だめ>')).toContain('<p role="alert">&#60;だめ&#62;</p>');
+  });
+
+  // @verifies SPEC-CLI-014
+  it('UT-TRC-07 Markdown の表でも同じ中身を出し、書いた文字で表を崩さない', () => {
+    const text = `${NODES}Motor -satisfy-> R1\nT1 -verify-> R1\nT2 -verify-> R1\n`;
+    expect(traceMarkdown(traceRequirements(text)).split('\n')).toEqual([
+      '| 要求番号 | 要求名 | satisfy | verify |',
+      '| --- | --- | --- | --- |',
+      '| REQ-001 | 回転数を保つ | Motor | T1 回転数試験, T2 負荷試験 |',
+      '| REQ-002 | 過熱を検出する | なし | なし |',
+    ]);
+    const [row] = traceRequirements(text);
+    const odd = {
+      ...(row as NonNullable<typeof row>),
+      pageName: 'a|b',
+      number: 'REQ_1_a',
+      name: '<b>*x*\n_y_ [z](u) `c` \\ &lt; P&Q',
+      file: 'docs/a.drawio',
+    };
+    const empty = { ...odd, number: '', name: '' };
+    const lines = traceMarkdown([odd, empty]).split('\n');
+    expect(lines[0]).toBe('| ファイル | ページ | 要求番号 | 要求名 | satisfy | verify |');
+    expect(lines[2]).toContain(
+      '| docs/a.drawio | a\\|b | REQ_1_a | \\<b>\\*x\\* \\_y\\_ \\[z](u) \\`c\\` \\\\ \\&lt; P&Q |',
+    );
+    expect(lines[3]).toContain('| a\\|b |  | R1 |');
   });
 });

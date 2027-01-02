@@ -1,7 +1,10 @@
 import { statSync } from 'node:fs';
+import { resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 import { t } from '../core/messages';
+import { KINDS, type Kind, type RequirementRow, traceMarkdown } from '../core/trace';
 import { Memory } from './memory';
+import { requirementsOf, sourcesIn } from './requirements';
 import { checkFile, extractFile, type Outcome, syncFile, textOf } from './sync';
 import { arrangeFile, choosePage, figureOf, rerouteFile, undoFile } from './tidy';
 import { textsIn, Watcher } from './watch';
@@ -15,9 +18,18 @@ export interface Io {
   stopped?: Promise<void>;
 }
 
-const COMMANDS = ['extract', 'apply', 'watch', 'check', 'reroute', 'arrange', 'undo'];
+const COMMANDS = [
+  'extract',
+  'apply',
+  'watch',
+  'check',
+  'requirements',
+  'reroute',
+  'arrange',
+  'undo',
+];
 /** ファイルを省くと、今のフォルダに働くもの。 */
-const FOLDER_COMMANDS = ['watch', 'check'];
+const FOLDER_COMMANDS = ['watch', 'check', 'requirements'];
 
 /** コマンドを 1 回実行し、終了コードを返す。0 は成功、1 は失敗、2 は使い方の間違い。 */
 // @trace SPEC-CLI-006
@@ -54,10 +66,19 @@ export async function run(argv: string[], io: Io): Promise<number> {
   if (values.page !== undefined && command !== 'arrange') {
     return misused(t().wrongOption('--page', command));
   }
+  const required = values.require ?? [];
+  if (required.length > 0 && command !== 'requirements') {
+    return misused(t().wrongOption('--require', command));
+  }
+  const wrong = required.find((kind) => !isKind(kind));
+  if (wrong !== undefined) return misused(t().wrongKind(wrong));
   if (files.length === 0 && !FOLDER_COMMANDS.includes(command))
     return misused(t().noFiles(command));
 
   if (command === 'check') return check(io, files.length > 0 ? files : ['.']);
+  if (command === 'requirements') {
+    return requirements(io, files.length > 0 ? files : ['.'], required.filter(isKind));
+  }
 
   const memory = io.memory ?? new Memory();
   if (command === 'arrange') return arrange(io, files, memory, values.page);
@@ -182,6 +203,47 @@ function check(io: Io, paths: string[]): number {
   return bad > 0 || isEmpty ? 1 : 0;
 }
 
+const isKind = (kind: string): kind is Kind => (KINDS as readonly string[]).includes(kind);
+
+/** 要求の表を標準出力に出す。読めないものか、required の相手がない要求があれば 1 を返す。 */
+// @trace SPEC-CLI-014 SPEC-CLI-015 SPEC-CLI-016
+function requirements(io: Io, paths: string[], required: Kind[]): number {
+  const rows: (RequirementRow & { file: string })[] = [];
+  const missing: string[] = [];
+  let bad = 0;
+  const files = [...new Map(paths.flatMap(sourcesIn).map((f) => [resolve(f), f])).values()];
+  const code = each(io, files, (file) => {
+    const found = requirementsOf(file);
+    for (const e of found.errors) io.error(`${file}:${e.line}:${e.start + 1}: ${e.message}`);
+    for (const row of found.rows) {
+      // どの OS でも同じ表になるように、区切りをそろえる
+      rows.push({ ...row, file: file.split(sep).join('/') });
+      const lacks = required.filter((kind) => row[kind].length === 0);
+      if (lacks.length === 0) continue;
+      bad++;
+      const line = found.lineOf(row);
+      const page = row.pageName === undefined ? '' : `${row.pageName}: `;
+      const name = [row.number, row.name].filter((s) => s !== '').join(' ') || row.id;
+      for (const kind of lacks) {
+        const place = `${file}:${line === undefined ? '' : `${line}:`}`;
+        missing.push(`${place} ${page}${t().noPartner(name.replace(/\s*\n\s*/g, ' '), kind)}`);
+      }
+    }
+    return found.errors.length === 0;
+  });
+  if (rows.length === 0) {
+    // 場所の書き間違いで、何も調べずに成功したように見せない
+    if (code === 0) io.error(`drawml: ${t().noRequirementsIn(paths.join(', '))}`);
+    return 1;
+  }
+  // ファイルを 1 つだけ指定したときは、どの図か分かっているので、ファイルの欄を出さない
+  const isOne = files.length === 1 && paths.includes(files[0] as string);
+  io.out(traceMarkdown(isOne ? rows.map((r) => ({ ...r, file: undefined })) : rows));
+  for (const line of missing) io.error(line);
+  if (bad > 0) io.error(`drawml: ${t().partnersMissing(bad, rows.length)}`);
+  return bad > 0 ? 1 : code;
+}
+
 const parse = (args: string[]) =>
   parseArgs({
     args,
@@ -190,6 +252,7 @@ const parse = (args: string[]) =>
       force: { type: 'boolean' },
       'no-make-room': { type: 'boolean' },
       page: { type: 'string' },
+      require: { type: 'string', multiple: true },
       help: { type: 'boolean', short: 'h' },
       version: { type: 'boolean', short: 'v' },
     },

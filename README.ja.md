@@ -89,15 +89,16 @@ VS Code がなくても、`drawml` コマンドで同じことができます。
 npm install -g https://github.com/aztechaz357/drawml/releases/latest/download/drawml-cli.tgz
 ```
 
-| コマンド                    | すること                                                                                           |
-| --------------------------- | -------------------------------------------------------------------------------------------------- |
-| `drawml extract foo.drawio` | 図から `foo.drawml` を作る。もうあれば止まる。`--force` で作り直す（コメントは消える）             |
-| `drawml apply foo.drawml`   | 図の変更をテキストに取り込んでから、テキストの変更を図に書く。図がなければ作る                     |
-| `drawml watch [フォルダ]`   | どちらかが保存されるたびに、`apply` と同じことをする                                               |
-| `drawml check [フォルダ]`   | 書き間違いと、図とテキストの違いを調べる。何も書き換えない                                         |
-| `drawml reroute foo.drawio` | 図形の上を通る矢印だけを引き直す                                                                   |
-| `drawml arrange foo.drawio` | 1 つのページの図形を並べ直す。ページが 2 つ以上あれば `--page "全体"` のように選ぶ（番号でもよい） |
-| `drawml undo foo.drawio`    | 最後の `reroute` か `arrange` を元に戻す                                                           |
+| コマンド                         | すること                                                                                           |
+| -------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `drawml extract foo.drawio`      | 図から `foo.drawml` を作る。もうあれば止まる。`--force` で作り直す（コメントは消える）             |
+| `drawml apply foo.drawml`        | 図の変更をテキストに取り込んでから、テキストの変更を図に書く。図がなければ作る                     |
+| `drawml watch [フォルダ]`        | どちらかが保存されるたびに、`apply` と同じことをする                                               |
+| `drawml check [フォルダ]`        | 書き間違いと、図とテキストの違いを調べる。何も書き換えない                                         |
+| `drawml requirements [フォルダ]` | SysML の要求ごとに、satisfy と verify の相手を表で出す。何も書き換えない                           |
+| `drawml reroute foo.drawio`      | 図形の上を通る矢印だけを引き直す                                                                   |
+| `drawml arrange foo.drawio`      | 1 つのページの図形を並べ直す。ページが 2 つ以上あれば `--page "全体"` のように選ぶ（番号でもよい） |
+| `drawml undo foo.drawio`         | 最後の `reroute` か `arrange` を元に戻す                                                           |
 
 - 書き間違いがあると、`foo.drawml:3:8: …` のように場所を出し、何も書き換えずに終了コード 1 で終わります
 - `apply` と `watch` は、下の図形をよけます。動かしたくないときは `--no-make-room` を付けます
@@ -118,6 +119,20 @@ npm install -g https://github.com/aztechaz357/drawml/releases/latest/download/dr
 違いがあれば、`docs/foo.drawml:3: 「web」のラベルが違います: テキスト「Web」、図「Site」` のように出し、終了コード 1 で終わります。比べるのは構造・ラベル・塗りの色・折りたたみだけで、位置・線の色・コメント・空白・書く順の違いは数えません。見出しのないテキストは、図の最初のページだけと比べます。
 
 直すときは、変更したパソコンで `drawml apply` を実行します。前回のテキストを覚えているので、どちらにした変更も残ります。覚えていないパソコンではテキストの方が使われ、図だけにした変更は消えます。図の方が正しいときは、表示された行のテキストを直してください。
+
+### 試験のない要求を CI で見つける
+
+`drawml requirements` は、VS Code の「要求の一覧を開く」と同じ中身を、Markdown の表で出します。`--require verify` を付けると、`verify` の相手がない要求があるときに、終了コード 1 で終わります。
+
+```yaml
+- run: drawml requirements --require verify docs >> "$GITHUB_STEP_SUMMARY"
+```
+
+表はジョブの概要に載り、ログには `docs/spec.drawml:6: 「REQ-002 過熱を検出する」に verify の相手がありません` のように、足りないものが出ます。
+
+- `satisfy` の抜けを探すなら `--require satisfy` を、両方なら 2 つとも書きます
+- `.drawio` などの図と `.drawml` のどちらも読め、片方だけでも使えます。フォルダの中に同じ名前の図と `.drawml` があれば、`.drawml` だけを読みます。両方がそろっているかは `drawml check` で確かめてください
+- 要求が 1 つもないときと、読めないファイルがあるときも、終了コード 1 で終わります。フォルダ名の書き間違いを見逃さないためです
 
 ## 画像の図（.drawio.svg・.drawio.png）
 

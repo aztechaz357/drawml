@@ -196,6 +196,7 @@ const en = {
   requirementGone: (name: string) =>
     `"${name}" is no longer in the text. Run List Requirements again`,
   listTitle: 'Requirements',
+  listFile: 'File',
   listPage: 'Page',
   listNumber: 'Requirement id',
   listName: 'Name',
@@ -213,6 +214,10 @@ const en = {
                                     (current folder by default, Ctrl+C to stop)
   drawml check [file or folder]...  Report errors in text and differences from the
                                     diagrams, without writing anything
+  drawml requirements [file or folder]...
+                                    Print a Markdown table of what satisfies and
+                                    verifies each SysML requirement in diagrams
+                                    or text, without writing anything
   drawml reroute <file>...          Reroute only the arrows that cross a shape
   drawml arrange <file>...          Lay out the shapes of one page again, by the same
                                     rules as a new diagram
@@ -225,12 +230,19 @@ Options:
   --no-make-room   apply, watch: do not move shapes below a class or table that grew
   --page <name>    arrange: the page to lay out, by name or number. Needed if the
                    diagram has two or more pages
+  --require <kind> requirements: exit with 1 if a requirement has no satisfy or
+                   verify. Repeat the option to require both
   -h, --help       Show this help
   -v, --version    Show the version`,
   unknownCommand: (name: string) => `Unknown command "${name}"`,
   noFiles: (command: string) => `Name the files, as in: drawml ${command} <file>`,
   wrongOption: (option: string, command: string) =>
     `${option} cannot be used with drawml ${command}`,
+  wrongKind: (kind: string) => `--require takes satisfy or verify, not "${kind}"`,
+  noRequirementsIn: (paths: string) => `There are no requirements (@requirement) in ${paths}`,
+  noPartner: (name: string, kind: string) => `"${name}" has no ${kind}`,
+  partnersMissing: (bad: number, all: number) =>
+    `${bad} of ${count(all, 'requirement')} ${bad === 1 ? 'lacks' : 'lack'} a required relationship`,
   needEither: (file: string) =>
     `${file} is not a .drawio, .dio, .drawio.svg, .drawio.png or .drawml file`,
   choosePage: (wanted?: string) =>
@@ -392,6 +404,7 @@ const ja: typeof en = {
   requirementGone: (name) =>
     `「${name}」はもうテキストにありません。「要求の一覧を開く」をもう一度実行してください`,
   listTitle: '要求の一覧',
+  listFile: 'ファイル',
   listPage: 'ページ',
   listNumber: '要求番号',
   listName: '要求名',
@@ -408,6 +421,10 @@ const ja: typeof en = {
                                       （省くと今のフォルダ。Ctrl+C で終わる）
   drawml check [ファイルかフォルダ]...  書き間違いと、図とテキストの違いを調べる。
                                       何も書き換えない
+  drawml requirements [ファイルかフォルダ]...
+                                      SysML の要求ごとに satisfy と verify の相手を
+                                      Markdown の表で出す。図でもテキストでもよい。
+                                      何も書き換えない
   drawml reroute <ファイル>...        図形の上を通る矢印だけを引き直す
   drawml arrange <ファイル>...        1 つのページの図形を、新しく作ったときと同じ
                                       規則で並べ直す
@@ -419,11 +436,18 @@ const ja: typeof en = {
   --force          extract: 今あるテキストを作り直す。コメントは消える
   --no-make-room   apply, watch: クラスや表が伸びても、下の図形をずらさない
   --page <名前>    arrange: 並べ直すページの名前か番号。ページが 2 つ以上あれば要る
+  --require <種類> requirements: satisfy か verify の相手がない要求があれば 1 で
+                   終わる。両方を求めるなら、2 回書く
   -h, --help       この説明を出す
   -v, --version    版を出す`,
   unknownCommand: (name) => `「${name}」というコマンドはありません`,
   noFiles: (command) => `ファイルを指定してください（例: drawml ${command} <ファイル>）`,
   wrongOption: (option, command) => `${option} は、drawml ${command} では使えません`,
+  wrongKind: (kind) =>
+    `--require には satisfy か verify を書いてください（「${kind}」は使えません）`,
+  noRequirementsIn: (paths) => `${paths} に要求（@requirement）がありません`,
+  noPartner: (name, kind) => `「${name}」に ${kind} の相手がありません`,
+  partnersMissing: (bad, all) => `要求 ${all} 件のうち ${bad} 件に、必要な相手がありません`,
   needEither: (file) =>
     `${file} は .drawio・.dio・.drawio.svg・.drawio.png・.drawml のファイルではありません`,
   choosePage: (wanted) =>

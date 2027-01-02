@@ -25,7 +25,8 @@ export interface RequirementRow {
 }
 
 /** 一覧に出す関係。 */
-const KINDS = ['satisfy', 'verify'] as const;
+export const KINDS = ['satisfy', 'verify'] as const;
+export type Kind = (typeof KINDS)[number];
 
 /** 右から左へ書いた点線（R1 <-- T1）も、左から右へ読み替える。 */
 const forward = (e: DiagramEdge): DiagramEdge =>
@@ -39,7 +40,7 @@ export function traceRequirements(text: string): RequirementRow[] {
   return readBook(text).flatMap(({ name: pageName, diagram }, page) => {
     const labels = new Map(diagram.nodes.map((n) => [n.id, n.label]));
     const edges = diagram.edges.map(forward);
-    const partners = (id: string, kind: (typeof KINDS)[number]): Partner[] => {
+    const partners = (id: string, kind: Kind): Partner[] => {
       const found = edges.filter(
         (e) => e.target === id && e.source !== LOOSE && e.arrow === `-${kind}->`,
       );
@@ -83,6 +84,43 @@ export function findRequirement(
   return mentions(text).find((m) => m.isDefinition && m.page === at && m.id === id);
 }
 
+/** 番号も名前も空なら、どの要求か分かるように id を出す。 */
+const nameOf = (r: RequirementRow) => r.name || (r.number ? '' : r.id);
+
+/** 表の見出し。ページの欄は、見出しのあるテキストのときだけ出す。 */
+const headOf = (isPaged: boolean) => {
+  const words = t();
+  return [...(isPaged ? [words.listPage] : []), words.listNumber, words.listName, ...KINDS];
+};
+
+/** Markdown の表の欄。書いた文字がそのまま見えるように、記号の働きを止める。 */
+const cellOf = (text: string) =>
+  text
+    .replace(/\s*\n\s*/g, ' ')
+    .replace(/[\\`*[<|~]|&(?=#?\w+;)|(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])/gu, '\\$&');
+
+/** 一覧を Markdown の表にする。file のある行があれば、ファイルの欄も出す。 */
+// @trace SPEC-CLI-014
+export function traceMarkdown(rows: (RequirementRow & { file?: string })[]): string {
+  const hasFile = rows.some((r) => r.file !== undefined);
+  const isPaged = rows.some((r) => r.pageName !== undefined);
+  const line = (cells: string[]) => `| ${cells.join(' | ')} |`;
+  const head = [...(hasFile ? [t().listFile] : []), ...headOf(isPaged)];
+  const partners = (list: Partner[]) =>
+    list.map(({ id, label }) => (label && label !== id ? `${id} ${label}` : id)).join(', ') ||
+    t().listNone;
+  const body = rows.map((r) => [
+    ...(hasFile ? [r.file ?? ''] : []),
+    ...(isPaged ? [r.pageName ?? ''] : []),
+    r.number,
+    nameOf(r),
+    ...KINDS.map((k) => partners(r[k])),
+  ]);
+  return [head, head.map(() => '---'), ...body.map((cells) => cells.map(cellOf))]
+    .map(line)
+    .join('\n');
+}
+
 const escapeHtml = (text: string) =>
   text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`).replace(/\n/g, ' ');
 
@@ -96,7 +134,7 @@ export function traceHtml(
 ): string {
   const words = t();
   const isPaged = rows.some((r) => r.pageName !== undefined);
-  const head = [...(isPaged ? [words.listPage] : []), words.listNumber, words.listName, ...KINDS];
+  const head = headOf(isPaged);
   const partner = ({ id, label }: Partner) =>
     `<div>${escapeHtml(id)}${label && label !== id ? ` <small>${escapeHtml(label)}</small>` : ''}</div>`;
   const cell = (list: Partner[]) =>
@@ -106,9 +144,7 @@ export function traceHtml(
   const link = (i: number, text: string) =>
     text ? `<button data-row="${i}">${escapeHtml(text)}</button>` : '';
   const body = rows.map((r, i) => {
-    // 番号も名前も空なら、押すところがなくなるので id を出す
-    const name = r.name || (r.number ? '' : r.id);
-    return `<tr>${isPaged ? `<td>${escapeHtml(r.pageName ?? '')}</td>` : ''}<td>${link(i, r.number)}</td><td>${link(i, name)}</td>${KINDS.map((k) => cell(r[k])).join('')}</tr>`;
+    return `<tr>${isPaged ? `<td>${escapeHtml(r.pageName ?? '')}</td>` : ''}<td>${link(i, r.number)}</td><td>${link(i, nameOf(r))}</td>${KINDS.map((k) => cell(r[k])).join('')}</tr>`;
   });
   const content = problem
     ? `<p role="alert">${escapeHtml(problem)}</p>`
