@@ -74,6 +74,7 @@ flowchart TD
 | `cli/sync.ts`                               | Reads the files and syncs them by the same steps as saving in VS Code                                          |
 | `cli/figure.ts`                             | Takes the diagram out of a file, and redraws the picture when writing it                                       |
 | `cli/tidy.ts`                               | Reroutes arrows and rearranges pages from the command, and undoes it                                           |
+| `cli/requirements.ts`                       | Finds the diagrams and text in a folder, and reads the requirements from them                                  |
 | `cli/memory.ts`                             | Keeps the last synced text, and the diagram to undo to, in the user's own folder                               |
 | `cli/watch.ts`                              | Watches files, waits until they are fully written, and syncs them                                              |
 

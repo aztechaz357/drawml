@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.45.0 (2027-01-02)
+
+- New `drawml requirements` command that prints what satisfies and verifies each SysML requirement as a Markdown table, from diagrams or text, without changing anything. Add `--require verify` or `--require satisfy` in CI to fail when a requirement has none
+
 ## 0.44.1 (2026-12-29)
 
 - The extension is now listed as "drawml – Edit Draw.io Diagrams as Text", so its name says what it is for. The extension ID and the `drawml` command are the same as before

@@ -241,6 +241,108 @@ describe('コマンドライン', () => {
     expect(await drawml('check', '--no-make-room', 'only.drawio')).toBe(2);
   });
 
+  const REQUIREMENTS = `R1 [速度] @requirement {
+  id: REQ-1
+  text: x
+}
+R2 [過熱] @requirement {
+  id: REQ-2
+  text: x
+}
+T1 [試験] @testCase
+
+T1 -verify-> R1
+`;
+
+  // @verifies SPEC-CLI-014 SPEC-CLI-016
+  it('UT-CLI-17 requirements は、図からもテキストからも同じ表を出し、何も書き換えない', async () => {
+    write('a.drawml', REQUIREMENTS);
+    expect(await drawml('requirements', 'a.drawml')).toBe(0);
+    const table = lines;
+    expect(table.join('\n').split('\n')).toEqual([
+      '| 要求番号 | 要求名 | satisfy | verify |',
+      '| --- | --- | --- | --- |',
+      '| REQ-1 | 速度 | なし | T1 試験 |',
+      '| REQ-2 | 過熱 | なし | なし |',
+    ]);
+    expect(existsSync(at('a.drawio'))).toBe(false);
+
+    await drawml('apply', 'a.drawml');
+    rmSync(at('state'), { recursive: true });
+    rmSync(at('a.drawml'));
+    const before = read('a.drawio');
+    expect(await drawml('requirements', 'a.drawio')).toBe(0);
+    expect(lines).toEqual(table);
+    expect(errors).toEqual([]);
+    expect(read('a.drawio')).toBe(before);
+    expect(existsSync(at('a.drawml'))).toBe(false);
+    expect(existsSync(at('state'))).toBe(false);
+
+    expect(await drawml('requirements', '--require', 'verify', 'a.drawio')).toBe(1);
+    expect(lines).toEqual(table);
+    expect(errors).toEqual([
+      `${at('a.drawio')}: 「REQ-2 過熱」に verify の相手がありません`,
+      'drawml: 要求 2 件のうち 1 件に、必要な相手がありません',
+    ]);
+  });
+
+  // @verifies SPEC-CLI-015
+  it('UT-CLI-18 requirements は、フォルダの図とテキストを 1 度ずつ読み、どのファイルかを出す', async () => {
+    mkdirSync(at('docs/sub'), { recursive: true });
+    mkdirSync(at('docs/node_modules'));
+    write('docs/a.drawml', REQUIREMENTS);
+    write('docs/sub/b.drawml', REQUIREMENTS.replaceAll('REQ-', 'SUB-'));
+    write('docs/node_modules/x.drawml', REQUIREMENTS);
+    await drawml('apply', 'docs/a.drawml', 'docs/sub/b.drawml');
+    // テキストのない図は図から読み、同じ名前の図が 2 つあれば、先に見る方だけを読む
+    rmSync(at('docs/sub/b.drawml'));
+    write('docs/sub/b.dio', read('docs/a.drawio'));
+    const folder = at('docs');
+    expect(await drawml('requirements', folder, 'docs/a.drawml')).toBe(0);
+    const rows = lines.join('\n').split('\n');
+    const shown = (name: string) => at(name).replaceAll('\\', '/');
+    expect(rows[0]).toBe('| ファイル | 要求番号 | 要求名 | satisfy | verify |');
+    expect(rows.slice(2).map((r) => r.split(' | ').slice(0, 2))).toEqual([
+      [`| ${shown('docs/a.drawml')}`, 'REQ-1'],
+      [`| ${shown('docs/a.drawml')}`, 'REQ-2'],
+      [`| ${shown('docs/sub/b.drawio')}`, 'SUB-1'],
+      [`| ${shown('docs/sub/b.drawio')}`, 'SUB-2'],
+    ]);
+    // ファイルが 1 つしかなくても、フォルダならどのファイルかを出す
+    expect(await drawml('requirements', at('docs/sub'))).toBe(0);
+    expect(lines[0]).toContain('b.drawio');
+  });
+
+  // @verifies SPEC-CLI-016
+  it('UT-CLI-19 requirements は、相手のない要求・要求のない図・読めないファイルで 1 を返す', async () => {
+    write('a.drawml', `=== 駆動系\n${REQUIREMENTS}`);
+    const both = ['--require', 'satisfy', '--require', 'verify'];
+    expect(await drawml('requirements', ...both, 'a.drawml')).toBe(1);
+    expect(errors).toEqual([
+      `${at('a.drawml')}:2: 駆動系: 「REQ-1 速度」に satisfy の相手がありません`,
+      `${at('a.drawml')}:6: 駆動系: 「REQ-2 過熱」に satisfy の相手がありません`,
+      `${at('a.drawml')}:6: 駆動系: 「REQ-2 過熱」に verify の相手がありません`,
+      'drawml: 要求 2 件のうち 2 件に、必要な相手がありません',
+    ]);
+
+    mkdirSync(at('empty'));
+    write('plain.drawml', 'web [Web]\n');
+    write('note.txt', '');
+    for (const path of [at('empty'), 'plain.drawml', 'none.drawio', 'note.txt']) {
+      expect(await drawml('requirements', path), path).toBe(1);
+      expect(lines, path).toEqual([]);
+      expect(errors, path).toHaveLength(1);
+    }
+    // 読めないファイルがあっても、残りは表に出す
+    write('bad.drawml', 'b -> c\n');
+    expect(await drawml('requirements', 'bad.drawml', 'a.drawml')).toBe(1);
+    expect(errors[0]).toMatch(/bad\.drawml:1:1: /);
+    expect(lines[0]).toContain('REQ-1');
+
+    expect(await drawml('requirements', '--require', 'trace', 'a.drawml')).toBe(2);
+    expect(await drawml('check', '--require', 'verify', 'a.drawml')).toBe(2);
+  });
+
   // @verifies SPEC-CLI-004
   it('UT-CLI-10 記憶は、図の隣ではなく利用者のフォルダに置く', () => {
     expect(stateDir({ DRAWML_STATE_DIR: dir })).toBe(dir);

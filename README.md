@@ -89,15 +89,16 @@ Without VS Code, the `drawml` command does the same from other editors, scripts 
 npm install -g https://github.com/aztechaz357/drawml/releases/latest/download/drawml-cli.tgz
 ```
 
-| Command                     | What it does                                                                                                                      |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `drawml extract foo.drawio` | Creates `foo.drawml` from the diagram. Stops if it already exists; `--force` replaces it, losing its comments                     |
-| `drawml apply foo.drawml`   | Brings changes in the diagram into the text, then writes changes in the text to the diagram. Creates the diagram if there is none |
-| `drawml watch [folder]`     | Does the same as `apply` each time either side is saved                                                                           |
-| `drawml check [folder]`     | Reports errors in the text and differences from the diagrams. Changes nothing                                                     |
-| `drawml reroute foo.drawio` | Reroutes only the arrows that cross a shape                                                                                       |
-| `drawml arrange foo.drawio` | Lays out the shapes of one page again. If there are two or more pages, choose one with `--page "Overview"`, or by number          |
-| `drawml undo foo.drawio`    | Undoes the last `reroute` or `arrange`                                                                                            |
+| Command                        | What it does                                                                                                                      |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `drawml extract foo.drawio`    | Creates `foo.drawml` from the diagram. Stops if it already exists; `--force` replaces it, losing its comments                     |
+| `drawml apply foo.drawml`      | Brings changes in the diagram into the text, then writes changes in the text to the diagram. Creates the diagram if there is none |
+| `drawml watch [folder]`        | Does the same as `apply` each time either side is saved                                                                           |
+| `drawml check [folder]`        | Reports errors in the text and differences from the diagrams. Changes nothing                                                     |
+| `drawml requirements [folder]` | Prints a table of what satisfies and verifies each SysML requirement. Changes nothing                                             |
+| `drawml reroute foo.drawio`    | Reroutes only the arrows that cross a shape                                                                                       |
+| `drawml arrange foo.drawio`    | Lays out the shapes of one page again. If there are two or more pages, choose one with `--page "Overview"`, or by number          |
+| `drawml undo foo.drawio`       | Undoes the last `reroute` or `arrange`                                                                                            |
 
 - If the text has errors, it shows where, as in `foo.drawml:3:8: …`, changes nothing and exits with code 1
 - `apply` and `watch` move shapes down to make room. Add `--no-make-room` to keep them in place
@@ -118,6 +119,20 @@ GitHub Actions can catch commits that changed only the diagram or only the text:
 If anything differs, it prints lines such as `docs/foo.drawml:3: The label of "web" differs: text "Web", diagram "Site"` and exits with code 1. Only structure, labels, fill colors and the collapsed state are compared, not positions, line colors, comments, spacing or the order of lines. Text without page headings is compared with the first page only.
 
 To fix it, run `drawml apply` on the computer where the change was made. It remembers the previous text, so changes on either side are kept. On other computers the text wins, and changes made only in the diagram are lost. If the diagram is the correct one, edit the lines it names in the text instead.
+
+### Find requirements without tests in CI
+
+`drawml requirements` prints the same content as "List Requirements" in VS Code, as a Markdown table. With `--require verify`, it also exits with code 1 if any requirement has no `verify`:
+
+```yaml
+- run: drawml requirements --require verify docs >> "$GITHUB_STEP_SUMMARY"
+```
+
+The table appears in the job summary, and the log shows what is missing, such as `docs/spec.drawml:6: "REQ-002 Detect overheat" has no verify`.
+
+- Use `--require satisfy` to look for missing `satisfy`, or write both options to require both
+- It reads diagrams (`.drawio` and others) as well as `.drawml` files, and neither needs the other. In a folder, if both have the same name, only the `.drawml` file is read. Use `drawml check` to make sure they match
+- It also exits with code 1 if there are no requirements at all or a file cannot be read, so a wrong folder name does not pass unnoticed
 
 ## Diagrams in pictures (.drawio.svg, .drawio.png)
 

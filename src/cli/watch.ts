@@ -7,6 +7,9 @@ import type { Memory } from './memory';
 import { diagramOf, type Outcome, rememberFile, syncFile, textOf } from './sync';
 
 const SKIPPED = /(^|[\\/])(node_modules|\.git)([\\/]|$)/;
+/** 部品のフォルダや、その中のファイルか。 */
+export const isSkipped = (path: string) => SKIPPED.test(path);
+
 /** 保存が続くときに、まとめるための待ち時間（ミリ秒）。 */
 const PAUSE = 100;
 
@@ -42,7 +45,7 @@ export class Watcher {
       const folder = isFolder ? path : dirname(path);
       for (const text of only ? [only] : textsIn(folder)) this.start(text);
       const watcher = watch(folder, { recursive: isFolder }, (_, name) => {
-        if (name === null || SKIPPED.test(name)) return;
+        if (name === null || isSkipped(name)) return;
         if (!TEXT.test(name) && !DIAGRAM.test(name)) return;
         const text = textOf(join(folder, name));
         if (!only || resolve(text) === only) this.wait(only ? textOf(path) : text);
@@ -107,7 +110,7 @@ export class Watcher {
 export function textsIn(folder: string): string[] {
   return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
     const path = join(folder, entry.name);
-    if (entry.isDirectory()) return SKIPPED.test(entry.name) ? [] : textsIn(path);
+    if (entry.isDirectory()) return isSkipped(entry.name) ? [] : textsIn(path);
     return TEXT.test(entry.name) ? [path] : [];
   });
 }
