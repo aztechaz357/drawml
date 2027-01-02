@@ -28,6 +28,7 @@
       "end": "^\\s*\\}\\s*$|^(?=\\s*===)",
       "patterns": [
         { "match": "^\\s*#.*$", "name": "comment.line.number-sign.drawml" },
+        { "match": "(?<=\\s)\\|(?=\\s|$)", "name": "punctuation.separator.drawml" },
         {
           "match": "^\\s*((?:PK|FK|UK|AK|UQ|NN|IX)\\d*(?:(?:\\s*[,/]\\s*|\\s+)(?:PK|FK|UK|AK|UQ|NN|IX)\\d*)*)(?=\\s+\\S)",
           "captures": { "1": { "name": "keyword.operator.drawml" } }

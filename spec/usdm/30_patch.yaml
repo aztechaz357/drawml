@@ -174,6 +174,9 @@ requirements:
       - id: SPEC-PAT-050
         text: "@fill を足すか書き換えると塗りを変え、消すと色のない見た目に戻す。枠線は、既定の色か前の塗りと組になる色のときだけ、新しい塗りに合わせる。位置・大きさ・ラベル・ほかの見た目は変えない。前回のテキストが分からなければ、書いていない色を図から消さない"
         text_en: "Adding or changing @fill changes the fill, and removing it returns to the look without color. Change the border with it only if it has the default color or the one paired with the old fill. Do not change the position, size, label or anything else about the look. If the previous text is unknown, a color missing from the text is not removed from the diagram"
+      - id: SPEC-PAT-053
+        text: "表の 1 つの欄を書き換えると、その欄だけを変え、ほかの欄の幅と見た目を残す。足した行は、書いていない欄も含めて、今ある行と同じ数・同じ幅の欄にする。今より多くの欄を書いた行があれば、すべての行に欄を足して表を広げる。前の版が書いた、欄の中の空白つきの | は、図を変えずに \\| に直す"
+        text_en: "Editing one cell of a table changes only that cell, and the other cells keep their width and look. An added row gets as many cells as the other rows, with the same widths, including those not written. If a line has more cells than the table, every row gets them and the table grows. A | with spaces inside a cell, as written by earlier versions, becomes \\| without changing the diagram"
       - id: SPEC-PAT-048
         text: "@collapsed を足すと図でも折りたたみ、消すと開く。グループ・クラス・表は枠を縮め、ほかの図形は矢印の先を隠す。結果は Draw.io で折りたたんだときと同じにし、Draw.io でも開けるようにする。折りたたんだ先に足したものは隠し、つながりがなくなったものは見えるようにする。ほかの図形は動かさない。前回のテキストが分からなければ、開かない"
         text_en: "Adding @collapsed collapses the shape in the diagram, and removing it expands the shape. The frame of a group, class or table shrinks. Other shapes hide what their arrows lead to. The result is the same as collapsing in Draw.io, where it can be expanded again. Things added below a collapsed shape are hidden, and things no longer connected to it are shown. Other shapes do not move. If the previous text is unknown, nothing is expanded"

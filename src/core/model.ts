@@ -166,6 +166,10 @@ export function endText(edge: DiagramEdge, end: End): string {
 export const arrowText = (edge: DiagramEdge) =>
   `${endText(edge, 'source')} ${edge.arrow} ${endText(edge, 'target')}`;
 
+/** 表の行で、欄を分ける |。前後に空白のないものは、ただの文字とみなす。 */
+// @trace SPEC-DSL-027
+export const SEPARATOR = /(?<=^| )\|(?= |$)/;
+
 /** 中に行を並べて書く形か。 */
 export const hasRows = (shape?: Shape) => shape === 'class' || shape === 'table';
 

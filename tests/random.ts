@@ -84,8 +84,10 @@ export function mutate(d: Diagram, rnd: (n: number) => number, serial: () => num
           if (shape === 'requirement') made.requirement = { id, text: `本文 ${id}` };
           if (shape === 'class')
             made.members = [`+ a: ${id}`, '--', '+ b()', '+ c()'].slice(rnd(5));
-          if (shape === 'table')
-            made.members = ['PK id', `FK1 ${id}: int`, 'id', '列 名'].slice(rnd(4));
+          if (shape === 'table') {
+            const wide = rnd(2) ? [`FK2 a${id} | int | 説明`] : [];
+            made.members = [...wide, 'PK id', `FK1 ${id}: int`, 'id', '列 名'].slice(rnd(4));
+          }
         }
         nodes.push(made);
         break;
@@ -99,6 +101,7 @@ export function mutate(d: Diagram, rnd: (n: number) => number, serial: () => num
           const moved = members.splice(at, rnd(2));
           if (rnd(2)) members.splice(rnd(members.length + 1), 0, ...moved);
           else if (rnd(3)) members.splice(at, 0, `# 行 <${serial()}>`);
+          else if (node.shape === 'table') members.splice(at, 0, `c${serial()} | _ | a \\| b`);
           if (node.shape === 'table') {
             const [old, now] = [node.members, members.filter((m) => m !== '--')];
             const names = now.map((m) => m.replace(/^# /, 'FK '));

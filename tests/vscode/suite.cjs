@@ -1649,6 +1649,59 @@ if (process.env.DRAWIO_EXTENSION) {
       screen.close();
     };
 
+  // @verifies SPEC-DSL-027 SPEC-EXT-026 SPEC-PAT-053
+  tests[
+    'SIT-51 型と説明の欄がある表に列を足すと Draw.io でもそろい、画面で直した欄がテキストに戻る'
+  ] = async () => {
+    await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+    await vscode.commands.executeCommand('notifications.clearAll');
+    const text = [
+      ...['users [ユーザー]  @table {', '  PK id | int | 番号', '  name  | text | 氏名', '}'],
+      ...['shops [店]  @table {', '  PK id | int | 番号', '  city  | text | 市区町村', '}'],
+      ...['orders [注文]  @table {', '  PK id       | int | 注文番号'],
+      ...['  FK1 user_id | int | 注文した人', '}', '', 'orders.user_id 0..*--1 users.id', ''],
+    ].join('\n');
+    writeFileSync(path('cells.drawml'), 'users [ユーザー]\n');
+    const doc = await open('cells.drawml');
+    await replace(doc, 'users [ユーザー]\n', text);
+    await doc.save();
+    await until(() => existsSync(path('cells.drawio')), '図ができる');
+    const uri = vscode.Uri.file(path('cells.drawio'));
+    const [type, beside] = ['hediet.vscode-drawio-text', vscode.ViewColumn.Beside];
+    await vscode.commands.executeCommand('vscode.openWith', uri, type, beside);
+    await new Promise((r) => setTimeout(r, 6000)); // 画面の読み込みを待つ
+    const figure = await vscode.workspace.openTextDocument(uri);
+    const screen = await openedDrawio();
+    await replace(doc, '注文した人\n', '注文した人\n  FK2 shop_id | int | 買った店\n  memo\n');
+    await replace(doc, '}\n\norders', '}\n\norders.shop_id 0..*--1 shops.id\norders');
+    await doc.save();
+    await untilAsync(() => screen.find('買った店'), '足した列が画面に出る');
+    // 欄の左右の並びは、上の行と同じ
+    const [above, added] = [await screen.find('注文した人'), await screen.find('買った店')];
+    assert.ok(added.y > above.y);
+    await screenshot('cells.png');
+    const sizes = (xml) => xml.match(/<mxGeometry[^>]*(width|height)[^>]*>/g).sort();
+    const before = sizes(figure.getText());
+    await screen.click(added, 2);
+    await screen.type('注文先');
+    await screen.click(await screen.find('注文'));
+    await until(() => figure.isDirty, '画面での編集が図に入る');
+    await figure.save();
+    const next = doc.getText().replace('買った店', '注文先');
+    await until(() => doc.getText() === next && !doc.isDirty, 'テキストへの取り込み');
+    // Draw.io が並べ直しても、欄の大きさは変わらない
+    const parts = (list) =>
+      list
+        .map((g) =>
+          ['x', 'y', 'width', 'height']
+            .map((k) => new RegExp(`\\b${k}="([^"]*)"`).exec(g)?.[1] ?? '0')
+            .join(),
+        )
+        .sort();
+    assert.deepEqual(parts(sizes(figure.getText())), parts(before));
+    screen.close();
+  };
+
   // @verifies SPEC-PAT-037 SPEC-EXT-018
   tests['SIT-29 テキストだけで書いた状態遷移図が Draw.io に出て、図での編集が戻る'] = async () => {
     await vscode.commands.executeCommand('workbench.action.closeAllEditors');

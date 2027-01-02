@@ -65,6 +65,9 @@ requirements:
       - id: SPEC-DSL-025
         text: "塗りの色を、形の後ろ、@collapsed の前に @fill(red) か @fill(#0f62fe) と書く。名前で書けるのは Draw.io の色見本の 7 色で、同じ色の値は名前と同じものとして扱う。白は色を付けないのと同じとする。使えない色、アイコンと開始点・終了点への色、順の違いは書き間違いとし、近い書き方があれば示す"
         text_en: "Write the fill color after the form and before @collapsed, as @fill(red) or @fill(#0f62fe). The seven colors in the Draw.io palette have names, and their values mean the same as the names. White is the same as no color. An unknown color, a color on an icon or a start or end point, and marks in another order are mistakes, and a close match is suggested"
+      - id: SPEC-DSL-027
+        text: "表の行の、型や説明などの続きの欄を、前後に空白のある | で区切って書く。欄の中では \\| と書き、途中の空の欄は _ とする。行の終わりの空の欄は省ける。前後に空白のない | は、ただの文字とする"
+        text_en: "Write further cells in a row of a table, such as a type or a note, separated by | with a space on both sides. Inside a cell it is written \\|, and an empty cell in the middle is _. Empty cells at the end of a row can be left out. Without spaces around it, | is an ordinary character"
       - id: SPEC-DSL-018
         text: "矢印の両端のラベルを、引用符で囲んで矢印の両側に書く。片方だけでもよく、中央のラベルと一緒に書ける。インターフェースの接続には付けられない"
         text_en: "Write labels at the ends of an arrow in double quotes on either side of it. Each end can be left out, and they can be combined with the label in the middle. Interface connections cannot have them"

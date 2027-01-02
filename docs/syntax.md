@@ -305,7 +305,29 @@ Order [Order]  @table {
 - Adding, deleting or reordering columns does the same to the rows in the diagram, and the table stays where it is
 - To attach an arrow to a column, see [ER diagrams: arrows to columns](#er-diagrams-arrows-to-columns)
 
-Tables placed from the ER palette of Draw.io are read in this form too. A table with three or more cells in a row, or with other words in the left cell, appears as a group that lists its parts. Text from earlier versions that lists a table as groups still works, and rewriting it as `@table` does not change the diagram.
+### Separate cells for types and notes
+
+To put types and notes in cells of their own, separate them with `|` with a space on both sides. A row can have any number of cells.
+
+```text
+orders [Orders]  @table {
+  PK id       | int  | order number
+  FK1 user_id | int  | who ordered
+  memo        | text
+  kind        | a \| b
+}
+```
+
+- Empty cells at the end of a row can be left out. A row such as `memo` above still gets as many cells as the other rows, with the same widths
+- Write `_` for an empty cell in the middle, as in `name | _ | note`
+- Inside a cell, write `\|` for a `|` with spaces around it. Without spaces, as in `a|b`, it needs nothing. A line break is `\n`
+- If a line has more cells than the table, every row gets the new cells and the table grows to the right. Shapes on the right do not move. If they overlap, move them in Draw.io or rearrange the page
+- Removing cells from the text leaves empty cells in the diagram. Delete them in Draw.io if you want them gone
+- If the left cells have words other than keys, a table with three or more cells is read with the left cell as the name
+
+In earlier versions, `type: string | null` was all in one cell. Such a line becomes `type: string \| null` on the next save, and the diagram does not change.
+
+Tables placed from the ER palette of Draw.io are read in this form too. A table whose rows have different numbers of cells, with merged cells, without a title, or with two cells and words other than keys on the left, appears as a group that lists its parts. Text from earlier versions that lists a table as groups still works, and rewriting it as `@table` does not change the diagram.
 
 ## ER diagrams: arrows to columns
 
