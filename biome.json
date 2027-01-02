@@ -7,7 +7,14 @@
       "!_site",
       "!results",
       "!.vscode-test",
-      "!package-lock.json"
+      "!package-lock.json",
+      "!.claude",
+      "!.github/skills",
+      "!.github/agents",
+      "!templates",
+      "!docs/journal.md",
+      "!docs/levels.md",
+      "!docs/organization.md"
     ]
   },
   "formatter": {

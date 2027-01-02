@@ -9,3 +9,6 @@ coverage/
 _site/
 results/
 *.tgz
+__pycache__/
+inbox/*
+!inbox/README.md
