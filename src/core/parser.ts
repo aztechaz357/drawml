@@ -33,6 +33,7 @@ import {
 } from './model';
 
 import { isCard } from './sysml';
+import { tidyColumn } from './tables';
 
 /** 書き間違い。line は 1 から、start / end は 0 からの桁。 */
 export interface ParseError {
@@ -228,7 +229,9 @@ export function parse(text: string): ParseResult {
           return;
         }
       }
-      const member = /^-{2,}$/.test(body) ? DIVIDER : tidy(unescapeLabel(body));
+      const text = tidy(unescapeLabel(body));
+      const isTable = card.node.shape === 'table';
+      const member = /^-{2,}$/.test(body) ? DIVIDER : isTable && text ? tidyColumn(text) : text;
       if (member !== '') card.node.members.push(member);
       return;
     }

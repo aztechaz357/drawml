@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.46.0 (2027-01-02)
+
+- Read and write tables with three or more cells in a row, such as a type and a note: `FK1 user_id | int | who ordered`. A row added in the text gets as many cells as the others, with the same widths. A line with more cells than the table adds them to every row. Arrows to columns work in these tables too
+- Such tables written as groups by earlier versions still work, and rewriting them as `@table` does not change the diagram
+- In a table, `|` with a space on both sides now separates cells. A line written earlier such as `type: string | null` becomes `type: string \| null` on the next save, and the diagram does not change
+
 ## 0.45.0 (2027-01-02)
 
 - New `drawml requirements` command that prints what satisfies and verifies each SysML requirement as a Markdown table, from diagrams or text, without changing anything. Add `--require verify` or `--require satisfy` in CI to fail when a requirement has none

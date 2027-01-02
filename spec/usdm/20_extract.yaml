@@ -80,6 +80,9 @@ requirements:
       - id: SPEC-EXT-021
         text: "図で折りたたんである図形に、@collapsed を付けて出す。折りたたみで隠れている図形と線も、ほかと同じに出す"
         text_en: "Show shapes collapsed in the diagram with @collapsed. Shapes and lines hidden by it are shown like any others"
+      - id: SPEC-EXT-026
+        text: "どの行も同じ数の欄を持つ表は、欄が 3 つ以上でも、欄の桁をそろえて @table として出す。左の欄に印のほかの言葉があれば、左の欄を名前とする。行によって欄の数が違う表と、欄を結合した表は、グループとして出す"
+        text_en: "Show a table with the same number of cells in every row as @table, with the cells lined up, even with three or more cells. If the left cells have words other than keys, the left cell is the name. A table whose rows have different numbers of cells, or with merged cells, is shown as a group"
       - id: SPEC-EXT-018
         text: "開始点・終了点・パッケージ・コンポーネント・定義済み処理・平行四辺形を、その名前で読む。コンポーネントの右上に付く小さな印には、名前を付けない"
         text_en: "Read start and end points, packages, components, predefined processes and parallelograms by name. The small symbol at the top right of a component gets no name"

@@ -58,7 +58,7 @@ import {
   partsOf,
   writtenGroups,
 } from './sysml';
-import { readColumns, rowIndex, updateTable } from './tables';
+import { keepBars, readColumns, rowIndex, updateTable } from './tables';
 import { crossingEdges, drawnLines, reroute, wire } from './wiring';
 
 export interface PatchResult {
@@ -473,6 +473,7 @@ class Patcher {
         members: isSame ? card.members : node.members,
       };
       const { parts, rows, members } = card;
+      if (rows && this.base === undefined) next.members = keepBars(members, next.members);
       const setLabel = (part: Cell, text: string) => this.setLabel(part, text, node.id);
       const isMoved = rows
         ? updateTable(this.file, cell, { rows, members }, next, this.nextNodes, setLabel)

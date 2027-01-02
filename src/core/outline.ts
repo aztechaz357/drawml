@@ -2,6 +2,7 @@ import { isPaintable } from './color';
 import {
   bodyOf,
   escapeLabel,
+  escapeMember,
   fillMark,
   formatEdge,
   groupHead,
@@ -196,7 +197,7 @@ export class Outline {
     const isRow = (text: string) => text !== '' && !(isTable && text.startsWith('#'));
     const written = children.filter((c) => isRow(unescapeLabel(c.text).trim()));
     // 行がないときも行数が合うよう、先頭に空の行を置く
-    const lines = (members: string[] = []) => ['', ...members.map(escapeLabel)].join('\n');
+    const lines = (members: string[] = []) => ['', ...members.map(escapeMember)].join('\n');
     const edits = lineEdits(lines(nodes[0]?.members), lines(node.members));
     for (const edit of edits.reverse()) {
       const old = written.slice(edit.start - 1, edit.end - 1);

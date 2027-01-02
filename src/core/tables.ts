@@ -1,9 +1,9 @@
 import { reuse, stack } from './classes';
-import type { Cell, DrawioFile } from './drawio';
+import type { Cell, DrawioFile, Rect } from './drawio';
 import { textWidth } from './formatter';
 import { labelToText, replaceLabel, tidy } from './label';
 import { header, wrappedLines } from './layout';
-import type { DiagramNode } from './model';
+import { type DiagramNode, SEPARATOR } from './model';
 import { colorsOf, styleValue, withStyles } from './style';
 
 const FRAME =
@@ -20,37 +20,96 @@ const LINE = 16;
 const MARK_WIDTH = 30;
 const MIN_WIDTH = 180;
 const MAX_WIDTH = 360;
+/** 名前より後ろの欄の幅。 */
+const [MIN_CELL, MAX_CELL] = [60, 240];
 /** Draw.io で行を足したすぐ後の、まだ名前のない列。 */
 const UNNAMED = '_';
 
 const KEY = '(?:PK|FK|UK|AK|UQ|NN|IX)\\d*';
-const COLUMN = new RegExp(`^(${KEY}(?:(?:\\s*[,/]\\s*|\\s+)${KEY})*)\\s+(\\S.*)$`, 's');
+const KEYS = `${KEY}(?:(?:\\s*[,/]\\s*|\\s+)${KEY})*`;
+const COLUMN = new RegExp(`^(${KEYS})\\s+(\\S.*)$`, 's');
+const ONLY_KEYS = new RegExp(`^(?:${KEYS})?$`);
 
-/** 表の 1 行。左の欄の印（PK・FK1 など）と、右の欄の名前。 */
+/** 表の 1 行。印（PK・FK1 など）と、名前と、型や説明などの続きの欄。 */
 interface Column {
   mark: string;
   name: string;
+  rest: string[];
 }
 
-/** 「PK id」を印と名前に分ける。印とみなすのは、キーや制約の決まった略号だけ。 */
-// @trace SPEC-DSL-017
+const BAR = new RegExp(SEPARATOR, 'g');
+const WRITTEN_BAR = /(?<=^| )\\\|(?= |$)/g;
+const escapeBar = (cell: string) => cell.replace(BAR, '\\|');
+const unescapeBar = (cell: string) => cell.replace(WRITTEN_BAR, '|');
+const readCell = (written: string) => (written === UNNAMED ? '' : unescapeBar(written));
+const writeCell = (cell: string) => escapeBar(cell) || UNNAMED;
+
+/** 「PK id | int」を、印と名前と、続きの欄に分ける。印とみなすのは、キーや制約の決まった略号だけ。 */
+// @trace SPEC-DSL-017 SPEC-DSL-027
 export function splitColumn(text: string): Column {
-  const [, mark = '', name = text] = COLUMN.exec(text) ?? [];
-  return { mark, name: name === UNNAMED ? '' : name };
+  const [head = '', ...rest] = text.split(SEPARATOR).map((cell) => cell.trim());
+  const [, mark = '', name = head] = COLUMN.exec(head) ?? [];
+  return { mark, name: readCell(name), rest: rest.map(readCell) };
 }
 
-const joinColumn = ({ mark, name }: Column) => `${mark && `${mark} `}${name || UNNAMED}`;
+/** 終わりに続く空の欄は書かない。 */
+function joinColumn({ mark, name, rest }: Column): string {
+  const last = rest.findLastIndex((cell) => cell !== '');
+  const cells = [name, ...rest.slice(0, last + 1)].map(writeCell);
+  return `${mark && `${mark} `}${cells.join(' | ')}`;
+}
+/** 空の欄や空白の書き方をそろえる。 */
+export const tidyColumn = (text: string) => joinColumn(splitColumn(text));
+
+/** 表の行の中で、名前が始まるところ。 */
+export function nameStart(row: string): number {
+  const head = (row.split(SEPARATOR)[0] ?? '').trimEnd();
+  return head.length - (COLUMN.exec(head)?.[2] ?? head).length;
+}
+
+/**
+ * 前回のテキストが分からないとき、欄の中の | を、欄の区切りと取り違えない。
+ * 0.42 までのテキストは「type: string | null」と書いていて、図の 1 つの欄に入っている。
+ */
+// @trace SPEC-PAT-053
+export function keepBars(now: string[], next: string[]): string[] {
+  const old = new Map(now.map((member) => [unescapeBar(member), member]));
+  return next.map((member) => old.get(member) ?? member);
+}
+
 const isKey = ({ mark }: Column) => mark.includes('PK');
+
+/** 行の欄に入れる文字。印の欄がない表では、印も名前と一緒に書く。 */
+function textsOf({ mark, name, rest }: Column, hasMarks: boolean): string[] {
+  if (hasMarks) return [mark, name, ...rest];
+  return [mark ? `${mark} ${name || UNNAMED}` : name, ...rest];
+}
 
 const textOf = (cell: Cell) => tidy(labelToText(cell.label, cell.isHtml));
 const titleHeight = (label: string) => TITLE_HEIGHT + LINE * (label.split('\n').length - 1);
 const markWidth = (mark: string) =>
   Math.max(MARK_WIDTH, Math.ceil((textWidth(mark) * 7 + 6) / 10) * 10);
-const rowHeight = ({ mark, name }: Column, width: number) =>
-  ROW_HEIGHT + LINE * (Math.max(wrappedLines(name, width), mark.split('\n').length) - 1);
+/** 印の欄は折り返さない。 */
+const rowHeight = (texts: string[], widths: number[], hasMarks: boolean) =>
+  ROW_HEIGHT +
+  LINE *
+    (Math.max(
+      ...texts.map((text, i) =>
+        hasMarks && i === 0 ? text.split('\n').length : wrappedLines(text, widths[i] ?? MIN_CELL),
+      ),
+    ) -
+      1);
+const longestOf = (texts: string[]) =>
+  Math.max(0, ...texts.flatMap((text) => text.split('\n').map(textWidth)));
+const fit = (texts: string[]) => Math.ceil((longestOf(texts) * 7 + 24) / 10) * 10;
+/** 続きの欄の、文字が入る幅。 */
+const cellWidth = (texts: string[]) => Math.min(MAX_CELL, Math.max(MIN_CELL, fit(texts)));
 
-/** パレットの表と同じ、見出しの下に「印と名前」の行を並べた図形なら、その行を返す。 */
-// @trace SPEC-EXT-016
+/** 印だけを書いた、左の欄があるか。 */
+const hasMarkCells = (rows: string[][]) => rows.every(([mark = '']) => ONLY_KEYS.test(mark));
+
+/** 見出しの下に、同じ数の欄を持つ行を並べた図形なら、その行を返す。 */
+// @trace SPEC-EXT-016 SPEC-EXT-026
 export function readColumns(
   cell: Cell,
   childrenOf: (cell: Cell) => Cell[],
@@ -60,27 +119,33 @@ export function readColumns(
     return undefined;
   // 同じ表の列どうしをつなぐ線は、表の中に入っている
   const rows = childrenOf(cell).filter((c) => !c.isEdge);
-  const cells: Cell[] = [];
-  const members: string[] = [];
-  for (const row of rows) {
-    const [mark, name, ...rest] = childrenOf(row);
+  const table = rows.map(childrenOf);
+  const size = table[0]?.length ?? 2;
+  for (const [i, row] of rows.entries()) {
+    const cells = table[i] as Cell[];
     // 畳んだ図形からの矢印が列につながっていると、Draw.io はその行だけを隠す。隠れた行も列として読む
     if (styleValue(row.style, 'shape') !== 'tableRow' || row.label !== '') return undefined;
-    if (!mark || !name || rest.length > 0) return undefined;
-    for (const c of [mark, name]) {
+    // 欄の数がそろわない表は、どの欄が抜けているかをテキストに書けない
+    if (cells.length < 2 || cells.length !== size) return undefined;
+    for (const c of cells) {
       const isMerged = ['rowspan', 'colspan'].some((k) => Number(styleValue(c.style, k) ?? 1) > 1);
       if (!c.isVertex || !c.isVisible || isMerged || childrenOf(c).length > 0) return undefined;
     }
-    const column = { mark: textOf(mark), name: textOf(name) };
-    const text = joinColumn(column);
-    const read = splitColumn(text);
+  }
+  const texts = table.map((cells) => cells.map(textOf));
+  const hasMarks = hasMarkCells(texts);
+  if (!hasMarks && size === 2) return undefined;
+  const members: string[] = [];
+  for (const cells of texts) {
+    const [mark = '', name = '', ...rest] = hasMarks ? cells : ['', ...cells];
+    const text = joinColumn({ mark, name, rest });
     // テキストから同じ欄に戻せないもの、コメントや閉じかっこと紛れるものは、1 行で書けない
-    if (read.mark !== column.mark || read.name !== column.name) return undefined;
+    const read = textsOf(splitColumn(text), hasMarks);
+    if (cells.some((was, i) => was !== (read[i] ?? ''))) return undefined;
     if (/^(#|===)|^(\}|-{2,})$/.test(text)) return undefined;
-    cells.push(mark, name);
     members.push(text);
   }
-  return { rows, cells, members };
+  return { rows, cells: table.flat(), members };
 }
 
 /** 線の端 id が、この表のどの行につながっているか。行につながっていなければ -1。 */
@@ -91,38 +156,53 @@ export const rowIndex = (file: DrawioFile, rows: Cell[], id: string): number =>
 /** 行の部品の見た目。 */
 interface Look {
   row: string;
-  mark: string;
-  name: string;
+  cells: string[];
 }
 
-const plain = (style: string) => style.replace(/(^|;)fontStyle=\d+/, '');
-/** 主キーは、印を太字に、名前を太字と下線にする。 */
-const asKey = ({ row, mark, name }: Look): Look => ({
+/** 印と名前の太字と下線を外す。ほかの欄は、人が付けた見た目のまま。 */
+const asPlain = ({ row, cells }: Look, hasMarks: boolean): Look => ({
   row,
-  mark: withStyles(mark, { fontStyle: '1' }),
-  name: withStyles(name, { fontStyle: '5' }),
+  cells: cells.map((style, i) =>
+    i <= Number(hasMarks) ? style.replace(/(^|;)fontStyle=\d+/, '') : style,
+  ),
+});
+/** 主キーは、印を太字に、名前を太字と下線にする。 */
+const asKey = ({ row, cells }: Look, hasMarks: boolean): Look => ({
+  row,
+  cells: cells.map((style, i) => {
+    if (i > Number(hasMarks)) return style;
+    return withStyles(style, { fontStyle: hasMarks && i === 0 ? '1' : '5' });
+  }),
 });
 
-function newRow(
-  file: DrawioFile,
-  frame: Cell,
-  column: Column,
-  look: Look,
-  widths: [number, number],
-  reserved: ReadonlyMap<string, DiagramNode>,
-): Cell {
+/** 部品を足す関数を作る。id は、ほかで使われていないものを付ける。 */
+function adder(file: DrawioFile, frame: Cell, reserved: ReadonlyMap<string, DiagramNode>) {
   let n = 0;
-  const add = (label: string, style: string, parent: string, x: number, width: number) => {
+  return (label: string, style: string, parent: string, rect: Omit<Rect, 'y'>): Cell => {
     let id: string;
     do id = `${frame.id}-part-${++n}`;
     while (file.cells.has(id) || reserved.has(id));
     const { value } = replaceLabel('', label, styleValue(style, 'html') === '1');
-    const height = rowHeight(column, widths[1]);
-    return file.addVertex(id, value, style, parent, { x, y: 0, width, height });
+    return file.addVertex(id, value, style, parent, { ...rect, y: 0 });
   };
-  const row = add('', look.row, frame.id, 0, widths[0] + widths[1]);
-  add(column.mark, look.mark, row.id, 0, widths[0]);
-  add(column.name, look.name, row.id, widths[0], widths[1]);
+}
+
+function newRow(
+  add: ReturnType<typeof adder>,
+  frame: Cell,
+  texts: string[],
+  look: Look,
+  widths: number[],
+  hasMarks: boolean,
+): Cell {
+  const height = rowHeight(texts, widths, hasMarks);
+  const total = widths.reduce((sum, width) => sum + width, 0);
+  const row = add('', look.row, frame.id, { x: 0, width: total, height });
+  let x = 0;
+  widths.forEach((width, i) => {
+    add(texts[i] ?? '', look.cells[i] ?? NAME, row.id, { x, width, height });
+    x += width;
+  });
   return row;
 }
 
@@ -150,19 +230,28 @@ export function buildTable(
   reserved: ReadonlyMap<string, DiagramNode>,
 ): void {
   const columns = members.map(splitColumn);
-  const longest = Math.max(
-    ...[label, ...columns.map((c) => c.name)].flatMap((l) => l.split('\n').map(textWidth)),
-  );
+  const table = columns.map((c) => textsOf(c, true));
   const marks = Math.max(MARK_WIDTH, ...columns.map((c) => markWidth(c.mark)));
-  const wanted = marks + Math.ceil((longest * 7 + 24) / 10) * 10;
-  const width = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, wanted));
+  const size = Math.max(2, ...table.map((texts) => texts.length));
+  const widths = [marks];
+  if (size === 2) {
+    const wanted = marks + fit([label, ...columns.map((c) => c.name)]);
+    widths.push(Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, wanted)) - marks);
+  } else {
+    for (let i = 1; i < size; i++) widths.push(cellWidth(table.map((texts) => texts[i] ?? '')));
+    // 名前が長ければ、最後の欄を広げる
+    const more = Math.min(MAX_WIDTH, fit([label])) - widths.reduce((sum, w) => sum + w, 0);
+    widths.push((widths.pop() as number) + Math.max(0, more));
+  }
+  const width = widths.reduce((sum, w) => sum + w, 0);
   cell.label = replaceLabel('', label, true).value;
   const startSize = String(titleHeight(label));
   cell.style = withStyles(FRAME, { startSize, ...colorsOf(cell.style) });
   cell.rect = { ...cell.rect, width };
-  const look: Look = { row: ROW, mark: CELL, name: NAME };
-  const rows = columns.map((c) =>
-    newRow(file, cell, c, isKey(c) ? asKey(look) : look, [marks, width - marks], reserved),
+  const look: Look = { row: ROW, cells: widths.map((_, i) => (i === 0 ? CELL : NAME)) };
+  const add = adder(file, cell, reserved);
+  const rows = columns.map((c, i) =>
+    newRow(add, cell, table[i] as string[], isKey(c) ? asKey(look, true) : look, widths, true),
   );
   drawRule(rows, columns);
   stack(cell, rows, 0);
@@ -181,7 +270,7 @@ export function updateTable(
   const { rows } = now;
   const before = now.members.map(splitColumn);
   const after = next.members.map(splitColumn);
-  const cellsOf = (row: Cell) => file.children(row.id) as [Cell, Cell];
+  const cellsOf = (row: Cell) => file.children(row.id);
   const height = rows.reduce((sum, r) => sum + r.rect.height, 0);
   const slack = rows.length > 0 ? Math.max(0, frame.rect.height - header(frame) - height) : 0;
   const isRuled = rows.every((row, i) => hasRule(row) === (i === lastKey(before)));
@@ -200,48 +289,73 @@ export function updateTable(
     return isMoved;
   }
 
-  const lookOf = (row: Cell): Look => {
-    const [mark, name] = cellsOf(row);
-    return { row: row.style, mark: mark.style, name: name.style };
-  };
+  const hasMarks = hasMarkCells(rows.map((row) => cellsOf(row).map(textOf)));
+  const add = adder(file, frame, reserved);
+  const texts = after.map((c) => textsOf(c, hasMarks));
+  const widths = rows[0]
+    ? cellsOf(rows[0]).map((c) => c.rect.width)
+    : [MARK_WIDTH, frame.rect.width - MARK_WIDTH];
+  // 今より多くの欄を書いた行があれば、表のすべての行に欄を足す
+  const [count, old] = [Math.max(...texts.map((t) => t.length)), widths.length];
+  for (let i = old; i < count; i++) {
+    const width = cellWidth(texts.map((t) => t[i] ?? ''));
+    widths.push(width);
+    for (const row of rows) {
+      const last = cellsOf(row).at(-1) as Cell;
+      const style = i === Number(hasMarks) + 1 ? NAME : last.style;
+      const x = last.rect.x + last.rect.width;
+      add('', style, row.id, { x, width, height: row.rect.height });
+      row.rect = { ...row.rect, width: row.rect.width + width };
+    }
+    // 折りたたんだ表は、開いたときに Draw.io が合わせる
+    if (!frame.isCollapsed) frame.rect = { ...frame.rect, width: frame.rect.width + width };
+    isMoved = true;
+  }
+
   /** 足す行の見た目。同じ種類の行があれば、それに合わせる。 */
   const sample = (key: boolean): Look => {
     const same = rows.findLast((_, i) => isKey(before[i] as Column) === key);
     const found = same ?? rows.at(-1);
-    const look = found ? lookOf(found) : { row: ROW, mark: CELL, name: NAME };
+    const look = found
+      ? { row: found.style, cells: cellsOf(found).map((c) => c.style) }
+      : { row: ROW, cells: widths.map((_, i) => (i === 0 ? CELL : NAME)) };
     if (key && same) return look;
-    const base = { row: look.row, mark: plain(look.mark), name: plain(look.name) };
-    return key ? asKey(base) : base;
+    const base = asPlain(look, hasMarks);
+    return key ? asKey(base, hasMarks) : base;
   };
   const looks = { key: sample(true), other: sample(false) };
-  const widths = rows[0]
-    ? (cellsOf(rows[0]).map((c) => c.rect.width) as [number, number])
-    : ([MARK_WIDTH, frame.rect.width - MARK_WIDTH] as [number, number]);
 
   const kept = reuse(rows, now.members, next.members);
-  let marks = widths[0];
+  let marks = widths[0] as number;
   const list = after.map((column, i) => {
     const row = kept[i];
     const was = row && (before[rows.indexOf(row)] as Column);
-    if (row && joinColumn(was as Column) === joinColumn(column)) return row;
-    marks = Math.max(marks, markWidth(column.mark));
+    if (was && joinColumn(was) === joinColumn(column)) return row;
+    if (hasMarks) marks = Math.max(marks, markWidth(column.mark));
+    const written = texts[i] as string[];
     if (!row || !was) {
       isMoved = true;
-      return newRow(file, frame, column, isKey(column) ? looks.key : looks.other, widths, reserved);
+      const look = isKey(column) ? looks.key : looks.other;
+      return newRow(add, frame, written, look, widths, hasMarks);
     }
-    const [mark, name] = cellsOf(row);
-    if (was.mark !== column.mark) setLabel(mark, column.mark);
-    if (was.name !== column.name) setLabel(name, column.name);
+    const cells = cellsOf(row);
+    const past = textsOf(was, hasMarks);
+    cells.forEach((cell, n) => {
+      const text = written[n] ?? '';
+      if (text !== (past[n] ?? '')) setLabel(cell, text);
+    });
     if (isKey(was) !== isKey(column)) {
-      const base = { row: row.style, mark: plain(mark.style), name: plain(name.style) };
-      const look = isKey(column) ? asKey(base) : base;
-      mark.style = look.mark;
-      name.style = look.name;
+      const base = asPlain({ row: row.style, cells: cells.map((c) => c.style) }, hasMarks);
+      const look = isKey(column) ? asKey(base, hasMarks) : base;
+      cells.forEach((cell, n) => {
+        const style = look.cells[n] as string;
+        if (cell.style !== style) cell.style = style;
+      });
       isMoved = true;
     }
-    const fitted = rowHeight(column, widths[1]);
-    if (fitted > row.rect.height && fitted > rowHeight(was, widths[1])) {
-      for (const c of [row, mark, name]) c.rect = { ...c.rect, height: fitted };
+    const fitted = rowHeight(written, widths, hasMarks);
+    if (fitted > row.rect.height && fitted > rowHeight(past, widths, hasMarks)) {
+      for (const c of [row, ...cells]) c.rect = { ...c.rect, height: fitted };
       isMoved = true;
     }
     return row;
@@ -262,8 +376,9 @@ export function updateTable(
       if (!rows.includes(row) && hasRule(row)) row.style = withStyles(row.style, { bottom: '0' });
     }
   }
-  if (marks > widths[0]) {
-    widen(frame, list, marks - widths[0], cellsOf);
+  const more = marks - (widths[0] as number);
+  if (more > 0) {
+    widen(frame, list, more, cellsOf);
     isMoved = true;
   }
   if (isMoved) stack(frame, list, slack);
@@ -271,17 +386,13 @@ export function updateTable(
 }
 
 /** 印の欄を広げ、その分だけ表も広げる。 */
-function widen(
-  frame: Cell,
-  rows: Cell[],
-  more: number,
-  cellsOf: (row: Cell) => [Cell, Cell],
-): void {
+function widen(frame: Cell, rows: Cell[], more: number, cellsOf: (row: Cell) => Cell[]): void {
   for (const row of rows) {
-    const [mark, name] = cellsOf(row);
     row.rect = { ...row.rect, width: row.rect.width + more };
-    mark.rect = { ...mark.rect, width: mark.rect.width + more };
-    name.rect = { ...name.rect, x: name.rect.x + more };
+    cellsOf(row).forEach((cell, i) => {
+      const { rect } = cell;
+      cell.rect = i === 0 ? { ...rect, width: rect.width + more } : { ...rect, x: rect.x + more };
+    });
   }
   // 折りたたんだ表は、開いたときに Draw.io が合わせる
   if (!frame.isCollapsed) frame.rect = { ...frame.rect, width: frame.rect.width + more };

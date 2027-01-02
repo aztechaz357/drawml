@@ -13,7 +13,7 @@ import {
   unescapeLabel,
 } from './parser';
 import { bodyOf, splitText } from './sections';
-import { splitColumn } from './tables';
+import { nameStart, splitColumn } from './tables';
 
 /** テキストの中で id が書かれているところ。line と start は 0 から。 */
 export interface Mention {
@@ -82,12 +82,11 @@ function columnMentions(text: string): ColumnMention[] {
       return lines.slice(place.line + 1, place.lastLine).flatMap((row, k): ColumnMention[] => {
         const body = row.trim();
         if (body.startsWith('#') || tidy(unescapeLabel(body)) === '') return [];
-        const typed = splitColumn(body).name || '_';
         return [
           {
             id: columnName(body),
             line: first + place.line + 1 + k,
-            start: row.trimEnd().length - typed.length,
+            start: row.length - row.trimStart().length + nameStart(body),
             page,
             isDefinition: true,
             table: table.id,

@@ -5,11 +5,16 @@ import {
   type DiagramNode,
   endText,
   FILL,
+  SEPARATOR,
 } from './model';
 
 export function escapeLabel(label: string): string {
   return label.replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n');
 }
+
+/** クラスか表の行。\| は、そのままで元の文字に戻せる。 */
+export const escapeMember = (member: string): string =>
+  escapeLabel(member).replace(/(?<=^| )\\\\\|(?= |$)/g, '\\|');
 
 /** 矢印の端のラベル。引用符で囲んで書く。 */
 export const quoteLabel = (label: string) => `"${escapeLabel(label).replace(/"/g, '\\"')}"`;
@@ -80,9 +85,28 @@ function formatLevel(nodes: DiagramNode[], parent: string | null, indent: string
   return lines;
 }
 
+/** 表の欄の桁をそろえる。 */
+function alignCells(rows: string[]): string[] {
+  const table = rows.map((row) => row.split(SEPARATOR).map((cell) => cell.trim()));
+  const widths: number[] = [];
+  for (const cells of table) {
+    // 行の最後の欄は、後ろに続くものがない
+    cells.slice(0, -1).forEach((cell, i) => {
+      widths[i] = Math.max(widths[i] ?? 0, textWidth(cell));
+    });
+  }
+  return table.map((cells) =>
+    cells
+      .map((cell, i) =>
+        i === cells.length - 1 ? cell : cell + ' '.repeat((widths[i] ?? 0) - textWidth(cell)),
+      )
+      .join(' | '),
+  );
+}
+
 /** 要求の欄か、クラスの行か、表の列。中に書くものがなければ undefined。 */
 export function bodyOf(
-  { requirement, members }: DiagramNode,
+  { shape, requirement, members }: DiagramNode,
   indent: string,
 ): string[] | undefined {
   if (requirement) {
@@ -92,7 +116,8 @@ export function bodyOf(
     ];
   }
   if (!members || members.length === 0) return undefined;
-  return members.map((m) => `${indent}  ${escapeLabel(m)}`);
+  const rows = members.map(escapeMember);
+  return (shape === 'table' ? alignCells(rows) : rows).map((row) => `${indent}  ${row}`);
 }
 
 // @trace SPEC-DSL-007
